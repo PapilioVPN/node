@@ -20,11 +20,13 @@ const maxBytes = 1 << 20
 type Config struct {
 	Node Node
 	HTTP HTTP
+	GRPC GRPC
 }
 
 type configFile struct {
-	Node nodeFile  `yaml:"node"`
-	HTTP *httpFile `yaml:"http"`
+	Node nodeFile    `yaml:"node"`
+	HTTP *listenFile `yaml:"http"`
+	GRPC *listenFile `yaml:"grpc"`
 }
 
 // Load reads and validates the selected configuration file.
@@ -66,11 +68,15 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	http, err := source.HTTP.settings()
+	http, err := source.HTTP.address("http.listen")
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{Node: node, HTTP: http}, nil
+	grpc, err := source.GRPC.address("grpc.listen")
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}}, nil
 }
 
 // The decoder's diagnostics can include values from the configuration.

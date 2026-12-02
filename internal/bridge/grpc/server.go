@@ -1,0 +1,59 @@
+// Package grpc owns the Node gRPC listener and its local health service.
+package grpc
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/netip"
+	"time"
+
+	bridge "github.com/PapilioVPN/go-bridge/api/grpc/server"
+	"golang.org/x/net/netutil"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+)
+
+// Serve runs gRPC on the validated address until the context is canceled.
+func Serve(ctx context.Context, address netip.AddrPort) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	listener, err := net.ListenTCP("tcp", net.TCPAddrFromAddrPort(address))
+	if err != nil {
+		return fmt.Errorf("listen gRPC: %w", err)
+	}
+	return serve(ctx, listener)
+}
+
+func serve(ctx context.Context, listener net.Listener) error {
+	defer listener.Close()
+	server, err := bridge.NewServer(bridge.Config{},
+		grpc.ConnectionTimeout(5*time.Second),
+		grpc.MaxRecvMsgSize(1024),
+		grpc.MaxConcurrentStreams(32),
+		grpc.WaitForHandlers(true),
+	)
+	if err != nil {
+		return fmt.Errorf("create gRPC server: %w", err)
+	}
+	healthpb.RegisterHealthServer(server, health.NewServer())
+
+	stopped := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		defer close(stopped)
+		server.Stop()
+	})
+	err = server.Serve(netutil.LimitListener(listener, 128))
+	if stop() {
+		server.Stop()
+	} else {
+		<-stopped
+	}
+	if err != nil && !(errors.Is(err, grpc.ErrServerStopped) && ctx.Err() != nil) {
+		return fmt.Errorf("serve gRPC: %w", err)
+	}
+	return nil
+}
