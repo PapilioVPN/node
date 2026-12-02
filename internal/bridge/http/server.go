@@ -14,19 +14,18 @@ import (
 )
 
 // Serve runs HTTP on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort) error {
-	if err := ctx.Err(); err != nil {
-		return err
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) error {
+	if ctx.Err() != nil {
+		return nil
 	}
 	listener, err := net.ListenTCP("tcp", net.TCPAddrFromAddrPort(address))
 	if err != nil {
 		return fmt.Errorf("listen HTTP: %w", err)
 	}
-	return serve(ctx, listener)
+	return serve(ctx, listener, newApp(), timeout)
 }
 
-func serve(ctx context.Context, listener net.Listener) error {
-	defer listener.Close()
+func newApp() *fiber.App {
 	app := fiber.New(fiber.Config{
 		BodyLimit:    1024,
 		Concurrency:  128,
@@ -39,17 +38,28 @@ func serve(ctx context.Context, listener net.Listener) error {
 		c.Set(fiber.HeaderCacheControl, "no-store")
 		return probe(c)
 	})
+	return app
+}
 
+func serve(ctx context.Context, listener net.Listener, app *fiber.App, timeout time.Duration) error {
+	defer listener.Close()
+	conns := connections{live: make(map[net.Conn]struct{})}
+	app.Server().ConnState = conns.update
 	var shutdownErr error
 	app.Hooks().OnPostShutdown(func(err error) error {
-		shutdownErr = err
+		if err != nil {
+			shutdownErr = errors.Join(fmt.Errorf("drain HTTP: %w", err), conns.close())
+		}
 		return nil
 	})
 	// Listener joins its context-driven shutdown before returning.
 	err := app.Listener(listener, fiber.ListenConfig{
 		GracefulContext:       ctx,
-		ShutdownTimeout:       2 * time.Second,
+		ShutdownTimeout:       timeout,
 		DisableStartupMessage: true,
 	})
-	return errors.Join(err, shutdownErr)
+	if err != nil {
+		return errors.Join(fmt.Errorf("serve HTTP: %w", err), shutdownErr, conns.close())
+	}
+	return shutdownErr
 }

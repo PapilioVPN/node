@@ -17,18 +17,18 @@ import (
 )
 
 // Serve runs gRPC on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort) error {
-	if err := ctx.Err(); err != nil {
-		return err
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) error {
+	if ctx.Err() != nil {
+		return nil
 	}
 	listener, err := net.ListenTCP("tcp", net.TCPAddrFromAddrPort(address))
 	if err != nil {
 		return fmt.Errorf("listen gRPC: %w", err)
 	}
-	return serve(ctx, listener)
+	return serve(ctx, listener, timeout)
 }
 
-func serve(ctx context.Context, listener net.Listener) error {
+func serve(ctx context.Context, listener net.Listener, timeout time.Duration) error {
 	defer listener.Close()
 	server, err := bridge.NewServer(bridge.Config{},
 		grpc.ConnectionTimeout(5*time.Second),
@@ -39,21 +39,37 @@ func serve(ctx context.Context, listener net.Listener) error {
 	if err != nil {
 		return fmt.Errorf("create gRPC server: %w", err)
 	}
-	healthpb.RegisterHealthServer(server, health.NewServer())
+	probe := health.NewServer()
+	healthpb.RegisterHealthServer(server, probe)
 
-	stopped := make(chan struct{})
+	stopped := make(chan error, 1)
 	stop := context.AfterFunc(ctx, func() {
-		defer close(stopped)
-		server.Stop()
+		probe.Shutdown()
+		stopped <- drain(server, timeout)
 	})
 	err = server.Serve(netutil.LimitListener(listener, 128))
+	var drainErr error
 	if stop() {
 		server.Stop()
 	} else {
-		<-stopped
+		drainErr = <-stopped
 	}
 	if err != nil && !(errors.Is(err, grpc.ErrServerStopped) && ctx.Err() != nil) {
-		return fmt.Errorf("serve gRPC: %w", err)
+		return errors.Join(fmt.Errorf("serve gRPC: %w", err), drainErr)
 	}
-	return nil
+	return drainErr
+}
+
+func drain(server *grpc.Server, timeout time.Duration) error {
+	forced := make(chan struct{})
+	timer := time.AfterFunc(timeout, func() {
+		defer close(forced)
+		server.Stop()
+	})
+	server.GracefulStop()
+	if timer.Stop() {
+		return nil
+	}
+	<-forced
+	return fmt.Errorf("drain gRPC: %w", context.DeadlineExceeded)
 }

@@ -18,7 +18,7 @@ func TestServeLiveness(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(done)
-		serveErr = serve(ctx, listener)
+		serveErr = serve(ctx, listener, newApp(), time.Second)
 	}()
 	defer func() {
 		cancel()
@@ -90,7 +90,7 @@ func TestServeReportsBindFailure(t *testing.T) {
 	addr := listener.Addr().(*net.TCPAddr).AddrPort()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := Serve(ctx, addr); !errors.Is(err, syscall.EADDRINUSE) {
+	if err := Serve(ctx, addr, time.Second); !errors.Is(err, syscall.EADDRINUSE) {
 		t.Errorf("Serve error = %v, want address in use", err)
 	}
 }

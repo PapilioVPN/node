@@ -38,6 +38,7 @@ func TestRunReleasesSiblingOnBindFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	err = Run(ctx, settings.Config{
+		Node: settings.Node{ShutdownTimeout: time.Second},
 		HTTP: settings.HTTP{Listen: address.AddrPort()},
 		GRPC: settings.GRPC{Listen: occupied.Addr().(*net.TCPAddr).AddrPort()},
 	})

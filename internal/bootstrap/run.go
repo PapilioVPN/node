@@ -18,15 +18,21 @@ func Run(ctx context.Context, cfg settings.Config) error {
 		return errors.New("http.listen or grpc.listen is required for serve")
 	}
 	group, serveCtx := errgroup.WithContext(ctx)
+	timeout := cfg.Node.ShutdownTimeout
+	var httpErr, grpcErr error
 	if http.IsValid() {
-		group.Go(func() error { return httpbridge.Serve(serveCtx, http) })
+		group.Go(func() error {
+			httpErr = httpbridge.Serve(serveCtx, http, timeout)
+			return httpErr
+		})
 	}
 	if grpc.IsValid() {
-		group.Go(func() error { return grpcbridge.Serve(serveCtx, grpc) })
+		group.Go(func() error {
+			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout)
+			return grpcErr
+		})
 	}
-	err := group.Wait()
-	if ctx.Err() != nil && errors.Is(err, ctx.Err()) {
-		return nil
-	}
-	return err
+	// The group cancels siblings on the first failure. Retain all stop errors.
+	_ = group.Wait()
+	return errors.Join(httpErr, grpcErr)
 }

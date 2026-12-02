@@ -22,7 +22,7 @@ func TestServeHealth(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(done)
-		serveErr = serve(ctx, listener)
+		serveErr = serve(ctx, listener, time.Second)
 	}()
 	awaitStop := func() {
 		cancel()
@@ -52,17 +52,21 @@ func TestServeHealth(t *testing.T) {
 	if _, err := client.Check(rpc, &healthpb.HealthCheckRequest{Service: "unknown"}); status.Code(err) != codes.NotFound {
 		t.Errorf("Check unknown service error = %v, want NotFound", err)
 	}
-	watch, err := client.Watch(rpc, &healthpb.HealthCheckRequest{})
+	watchCtx, cancelWatch := context.WithCancel(rpc)
+	defer cancelWatch()
+	watch, err := client.Watch(watchCtx, &healthpb.HealthCheckRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if response, err := watch.Recv(); err != nil || response.GetStatus() != healthpb.HealthCheckResponse_SERVING {
 		t.Fatalf("Watch = %v, %v, want SERVING", response, err)
 	}
-	awaitStop()
-	if _, err := watch.Recv(); status.Code(err) != codes.Unavailable {
-		t.Errorf("Watch after stop error = %v, want Unavailable", err)
+	cancel()
+	if response, err := watch.Recv(); err != nil || response.GetStatus() != healthpb.HealthCheckResponse_NOT_SERVING {
+		t.Fatalf("Watch during drain = %v, %v, want NOT_SERVING", response, err)
 	}
+	cancelWatch()
+	awaitStop()
 	if conn, err := net.DialTimeout("tcp", listener.Addr().String(), time.Second); err == nil {
 		conn.Close()
 		t.Error("listener still accepts connections after stop")
@@ -74,8 +78,57 @@ func TestServeReportsBindFailure(t *testing.T) {
 	addr := listener.Addr().(*net.TCPAddr).AddrPort()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := Serve(ctx, addr); !errors.Is(err, syscall.EADDRINUSE) {
+	if err := Serve(ctx, addr, time.Second); !errors.Is(err, syscall.EADDRINUSE) {
 		t.Errorf("Serve error = %v, want address in use", err)
+	}
+}
+
+func TestServeForcesDrainOnDeadline(t *testing.T) {
+	listener := localListener(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	served := make(chan struct{})
+	var serveErr error
+	go func() {
+		defer close(served)
+		serveErr = serve(ctx, listener, 150*time.Millisecond)
+	}()
+	defer func() {
+		cancel()
+		select {
+		case <-served:
+		case <-time.After(3 * time.Second):
+			t.Error("gRPC server did not stop")
+		}
+	}()
+
+	conn, err := grpc.NewClient("passthrough:///"+listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	rpc, cancelRPC := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancelRPC()
+	watch, err := healthpb.NewHealthClient(conn).Watch(rpc, &healthpb.HealthCheckRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response, err := watch.Recv(); err != nil || response.GetStatus() != healthpb.HealthCheckResponse_SERVING {
+		t.Fatalf("Watch = %v, %v, want SERVING", response, err)
+	}
+	cancel()
+	select {
+	case <-served:
+		if !errors.Is(serveErr, context.DeadlineExceeded) {
+			t.Errorf("drain error = %v, want deadline exceeded", serveErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("gRPC did not finish forced shutdown")
+	}
+	if _, err = watch.Recv(); err == nil {
+		_, err = watch.Recv()
+	}
+	if status.Code(err) != codes.Unavailable {
+		t.Errorf("Watch after forced shutdown = %v, want Unavailable", err)
 	}
 }
 
