@@ -83,17 +83,21 @@ selections require the exact email or tag. A missing counter is omitted.
 A present zero is returned as zero. Values are signed 64-bit byte counters.
 
 Use `traffic.stats.read` to observe counters and `traffic.stats.reset`
-for read-and-reset. The latter returns the value acknowledged immediately
-before each reset. One read scans the native counters once and filters
-results by exact scope and name. Node does not sample the host or
-open a new connection for these requests.
+for read-and-reset. A reset returns the value observed when the counter
+was cleared or was already zero. One read scans the native counters once
+and filters results by exact scope and name. Node does not sample the
+host or open a new connection for these requests.
 
 Xray matches native group patterns by substring. Node does not use this
 pattern to reset counters. A named reset uses exact uplink and downlink
 keys. A group reset discovers the group without mutation and clears only
-the exact keys in that result. Group reset supports up to 1024 selected
-counters, with up to eight exact calls at a time and one reset operation
-in progress per Node. A collection response over 4 MiB fails rather than
+the exact keys observed with nonzero values. A counter observed at zero
+is already reset at that instant and remains present as zero in the
+response. Bytes arriving after that observation remain in the counter.
+Group reset therefore needs one discovery RPC plus one RPC per observed
+nonzero counter. Group reset supports up to 1024 selected counters, with
+up to eight exact calls at a time and one reset operation in progress per
+Node. A collection response over 4 MiB fails rather than
 returning a partial success.
 
 Resets are per-counter operations, not an atomic transaction or a billing

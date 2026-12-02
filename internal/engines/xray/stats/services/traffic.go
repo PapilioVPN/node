@@ -45,42 +45,50 @@ func (s *Traffic) Get(ctx context.Context, req domain.TrafficRequest) ([]domain.
 
 	ctx, cancel := context.WithTimeout(ctx, resetTimeout)
 	defer cancel()
-	var targets []domain.Counter
 	if req.Name != "" {
-		targets = []domain.Counter{{Name: req.Name, Direction: domain.Uplink}, {Name: req.Name, Direction: domain.Downlink}}
-	} else {
-		// Native matching is by substring and resets before responding, so
-		// detection must be non-destructive and each effect use an exact key.
-		var err error
-		req.Reset = false
-		targets, err = s.source.Traffic(ctx, req)
-		if err != nil {
-			return nil, err
+		targets := []domain.Counter{{Name: req.Name, Direction: domain.Uplink}, {Name: req.Name, Direction: domain.Downlink}}
+		return s.clear(ctx, req.Scope, targets, []int{0, 1})
+	}
+
+	// Native matching is by substring and resets before responding, so
+	// discovery must be read-only and writes must use exact keys.
+	req.Reset = false
+	targets, err := s.source.Traffic(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if len(targets) > resetLimit {
+		return nil, domain.ErrResetLimit
+	}
+	type key struct {
+		name      string
+		direction domain.Direction
+	}
+	seen := make(map[key]struct{}, len(targets))
+	var pending []int
+	for i, target := range targets {
+		id := key{target.Name, target.Direction}
+		if _, found := seen[id]; found || target.Name == "" || (target.Direction != domain.Uplink && target.Direction != domain.Downlink) {
+			return nil, domain.ErrResetTargets
 		}
-		if len(targets) > resetLimit {
-			return nil, domain.ErrResetLimit
-		}
-		type key struct {
-			name      string
-			direction domain.Direction
-		}
-		seen := make(map[key]struct{}, len(targets))
-		for _, target := range targets {
-			id := key{target.Name, target.Direction}
-			if _, found := seen[id]; found || target.Name == "" || (target.Direction != domain.Uplink && target.Direction != domain.Downlink) {
-				return nil, domain.ErrResetTargets
-			}
-			seen[id] = struct{}{}
+		seen[id] = struct{}{}
+		// At an atomic zero observation, a swap to zero would have no
+		// effect. Keep that zero and leave any later increments intact.
+		if target.Bytes != 0 {
+			pending = append(pending, i)
 		}
 	}
-	return s.clear(ctx, req.Scope, targets)
+	return s.clear(ctx, req.Scope, targets, pending)
 }
 
-func (s *Traffic) clear(ctx context.Context, scope domain.Scope, targets []domain.Counter) ([]domain.Counter, error) {
+func (s *Traffic) clear(ctx context.Context, scope domain.Scope, targets []domain.Counter, pending []int) ([]domain.Counter, error) {
+	if len(pending) == 0 {
+		return targets, nil
+	}
 	group, run := errgroup.WithContext(ctx)
 	group.SetLimit(resetWorkers)
 	admitted := 0
-	for i, target := range targets {
+	for _, i := range pending {
 		if run.Err() != nil {
 			break
 		}
@@ -89,7 +97,7 @@ func (s *Traffic) clear(ctx context.Context, scope domain.Scope, targets []domai
 			if err := run.Err(); err != nil {
 				return err
 			}
-			value, present, err := s.source.Clear(run, scope, target)
+			value, present, err := s.source.Clear(run, scope, targets[i])
 			if err != nil {
 				return err
 			}
@@ -105,7 +113,7 @@ func (s *Traffic) clear(ctx context.Context, scope domain.Scope, targets []domai
 	if err := group.Wait(); err != nil {
 		return nil, fmt.Errorf("%w: %w", domain.ErrResetIncomplete, err)
 	}
-	if admitted != len(targets) {
+	if admitted != len(pending) {
 		return nil, fmt.Errorf("%w: %w", domain.ErrResetIncomplete, ctx.Err())
 	}
 	out := targets[:0]

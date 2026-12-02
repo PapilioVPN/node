@@ -36,7 +36,7 @@
 
 ## Quick start
 
-This branch is the `2.0.0-alpha.1` rebuild. It does not include an installer or engine lifecycle management. For the previous installable release, use [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1).
+This branch is the `2.0.0-alpha.2` rebuild. It does not include an installer or engine lifecycle management. For the previous installable release, use [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1).
 
 ```bash
 go build -o node ./cmd/node

@@ -38,7 +38,7 @@
 
 ## 快速开始
 
-此分支是 `2.0.0-alpha.1` 重写版，不包含安装程序或引擎生命周期管理。上一个可安装版本请参见 [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1)。
+此分支是 `2.0.0-alpha.2` 重写版，不包含安装程序或引擎生命周期管理。上一个可安装版本请参见 [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1)。
 
 ```bash
 go build -o node ./cmd/node
