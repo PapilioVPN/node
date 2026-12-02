@@ -57,14 +57,14 @@ func TestGetUsesBackendUptime(t *testing.T) {
 		wantMem     uint64
 		unavailable error
 	}{
-		{name: "missing", unavailable: ErrNoBackend},
-		{name: "stopped", backend: backendStub{}, unavailable: ErrBackendStopped},
+		{name: "missing", unavailable: domain.ErrNoBackend},
+		{name: "stopped", backend: backendStub{}, unavailable: domain.ErrBackendStopped},
 		{name: "cold sample", backend: backendStub{started: true, uptime: 42}, wantUptime: 42},
 		{name: "ready", backend: backendStub{started: true, uptime: 44}, host: &domain.Stats{MemTotal: 1024}, wantUptime: 44, wantMem: 1024},
 		{name: "uptime unavailable", backend: backendStub{started: true, err: errors.New("backend read")}, host: &domain.Stats{MemTotal: 1024}, wantMem: 1024},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewStats(nil, func() Backend { return tt.backend })
+			s := NewStats(nil, tt.backend)
 			s.latest.Store(tt.host)
 			got, err := s.Get(t.Context())
 			if !errors.Is(err, tt.unavailable) || got.Uptime != tt.wantUptime || got.MemTotal != tt.wantMem {

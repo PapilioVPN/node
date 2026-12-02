@@ -3,14 +3,18 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/PapilioVPN/node/internal/host"
+	hostbridge "github.com/PapilioVPN/node/internal/host/bridge"
+	"github.com/PapilioVPN/node/internal/host/services"
 	"github.com/PapilioVPN/node/internal/server"
 	grpcbridge "github.com/PapilioVPN/node/internal/server/grpc"
 	httpbridge "github.com/PapilioVPN/node/internal/server/http"
+	"github.com/gofiber/fiber/v3"
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 	grpcgo "google.golang.org/grpc"
@@ -49,21 +53,41 @@ func serveNode(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
+	var backend services.Backend
+	if cfg.XraySocket != "" && security != nil && cfg.Access.Has(server.HostStats) {
+		engine, err := hostbridge.OpenXray(cfg.XraySocket)
+		if err != nil {
+			return fmt.Errorf("connect Xray stats: %w", err)
+		}
+		defer engine.Close()
+		backend = engine
+	}
+	stats := host.New(backend)
 	group, serveCtx := errgroup.WithContext(ctx)
+	if backend != nil {
+		group.Go(func() error {
+			stats.Run(serveCtx)
+			return nil
+		})
+	}
 	timeout := cfg.Node.ShutdownTimeout
 	var httpErr, grpcErr error
 	if http.IsValid() {
 		group.Go(func() error {
-			httpErr = httpbridge.Serve(serveCtx, http, timeout, security, cfg.Access)
+			httpErr = httpbridge.Serve(serveCtx, http, timeout, security, cfg.Access, func(app *fiber.App) {
+				host.RegisterHTTP(app, serveCtx, stats, func(c fiber.Ctx) bool {
+					return httpbridge.Allows(c, cfg.Access, server.HostStats)
+				})
+			})
 			return httpErr
 		})
 	}
 	if grpc.IsValid() {
 		group.Go(func() error {
 			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout, security, cfg.Access, func(reg grpcgo.ServiceRegistrar) {
-				host.Register(reg, func(ctx context.Context) bool {
+				host.RegisterGRPC(reg, stats, func(ctx context.Context) bool {
 					return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.HostStats)
-				}, nil)
+				})
 			})
 			return grpcErr
 		})

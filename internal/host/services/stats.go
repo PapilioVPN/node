@@ -15,11 +15,6 @@ const (
 	refresh = 1500 * time.Millisecond
 )
 
-var (
-	ErrNoBackend      = errors.New("backend not initialized")
-	ErrBackendStopped = errors.New("core is not started yet")
-)
-
 // Backend supplies the active engine state and uptime in seconds.
 type Backend interface {
 	Started() bool
@@ -36,32 +31,33 @@ type Source interface {
 // Stats serves the latest complete sample while one Run owns native reads.
 type Stats struct {
 	source  Source
-	backend func() Backend
+	backend Backend
 	latest  atomic.Pointer[domain.Stats]
 }
 
-func NewStats(source Source, backend func() Backend) *Stats {
+func NewStats(source Source, backend Backend) *Stats {
 	return &Stats{source: source, backend: backend}
 }
 
 // Get returns the last host sample together with the active engine uptime.
 func (s *Stats) Get(ctx context.Context) (domain.Stats, error) {
-	if s.backend == nil {
-		return domain.Stats{}, ErrNoBackend
-	}
-	backend := s.backend()
+	backend := s.backend
 	if backend == nil {
-		return domain.Stats{}, ErrNoBackend
+		return domain.Stats{}, domain.ErrNoBackend
 	}
 	if !backend.Started() {
-		return domain.Stats{}, ErrBackendStopped
+		return domain.Stats{}, domain.ErrBackendStopped
 	}
 	var result domain.Stats
 	if stats := s.latest.Load(); stats != nil {
 		result = *stats
 	}
-	if uptime, err := backend.Uptime(ctx); err == nil {
+	uptime, err := backend.Uptime(ctx)
+	switch {
+	case err == nil:
 		result.Uptime = uptime
+	case errors.Is(err, domain.ErrBackendStopped):
+		return domain.Stats{}, domain.ErrBackendStopped
 	}
 	return result, nil
 }

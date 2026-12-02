@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,4 +69,55 @@ func TestRunReleasesSiblingOnBindFailure(t *testing.T) {
 		t.Fatalf("HTTP listener was not released: %v", err)
 	}
 	rebound.Close()
+}
+
+func TestServeHostHTTPRequiresGrant(t *testing.T) {
+	address := freePort(t)
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- serveNode(ctx, Config{
+			Node: Node{ShutdownTimeout: time.Second},
+			HTTP: HTTP{Listen: address},
+		})
+	}()
+	t.Cleanup(func() {
+		stop()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	})
+	resp := awaitHTTP(t, &http.Client{Timeout: time.Second}, "http://"+address.String()+"/stats/system")
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("GET /stats/system without a controller certificate = %d, want 403", resp.StatusCode)
+	}
+}
+
+func freePort(t *testing.T) netip.AddrPort {
+	t.Helper()
+	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := listener.Addr().(*net.TCPAddr).AddrPort()
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return address
+}
+
+func awaitHTTP(t *testing.T, client *http.Client, url string) *http.Response {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		resp, err := client.Get(url)
+		if err == nil {
+			return resp
+		}
+		if time.Now().After(deadline) {
+			t.Fatal(err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }

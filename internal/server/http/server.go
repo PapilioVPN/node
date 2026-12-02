@@ -15,7 +15,7 @@ import (
 )
 
 // Serve runs HTTP on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config, policy server.Policy) error {
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config, policy server.Policy, register func(*fiber.App)) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -27,7 +27,11 @@ func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, s
 	if security != nil {
 		gate = &policy
 	}
-	return serve(ctx, listener, newApp(gate), timeout, security)
+	app := newApp(gate)
+	if register != nil {
+		register(app)
+	}
+	return serve(ctx, listener, app, timeout, security)
 }
 
 func newApp(gate *server.Policy) *fiber.App {
@@ -68,4 +72,10 @@ func serve(ctx context.Context, listener net.Listener, app *fiber.App, timeout t
 		return errors.Join(fmt.Errorf("serve HTTP: %w", err), shutdownErr, conns.close())
 	}
 	return shutdownErr
+}
+
+// Allows checks the operation against the verified TLS peer.
+func Allows(c fiber.Ctx, policy server.Policy, op server.Operation) bool {
+	state := c.RequestCtx().TLSConnectionState()
+	return state != nil && policy.Allows(state.VerifiedChains, op)
 }

@@ -92,7 +92,7 @@ func TestServeReportsBindFailure(t *testing.T) {
 	addr := listener.Addr().(*net.TCPAddr).AddrPort()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := Serve(ctx, addr, time.Second, nil, server.Policy{}); !errors.Is(err, syscall.EADDRINUSE) {
+	if err := Serve(ctx, addr, time.Second, nil, server.Policy{}, nil); !errors.Is(err, syscall.EADDRINUSE) {
 		t.Errorf("Serve error = %v, want address in use", err)
 	}
 }

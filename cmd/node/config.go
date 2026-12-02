@@ -42,11 +42,12 @@ const maxBytes = 1 << 20
 
 // Config contains the process settings from a single YAML document.
 type Config struct {
-	Node   Node
-	HTTP   HTTP
-	GRPC   GRPC
-	TLS    *server.TLS
-	Access server.Policy
+	Node       Node
+	HTTP       HTTP
+	GRPC       GRPC
+	TLS        *server.TLS
+	Access     server.Policy
+	XraySocket string
 }
 
 // HTTP and GRPC hold optional numeric listener endpoints.
@@ -59,6 +60,7 @@ type configFile struct {
 	GRPC   *ListenFile `yaml:"grpc"`
 	TLS    *TLSFile    `yaml:"tls"`
 	Access *accessFile `yaml:"access"`
+	Host   *hostFile   `yaml:"host"`
 }
 
 // loadConfig reads and validates the selected configuration file.
@@ -116,7 +118,11 @@ func loadConfig(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}, TLS: security, Access: policy}, nil
+	socket, err := source.Host.socket(path)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{Node: node, XraySocket: socket, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}, TLS: security, Access: policy}, nil
 }
 
 // The decoder's diagnostics can include values from the configuration.

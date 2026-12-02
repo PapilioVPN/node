@@ -7,7 +7,6 @@ import (
 	"time"
 
 	v1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/host/services"
 	"github.com/PapilioVPN/node/internal/server"
 	nodebridge "github.com/PapilioVPN/node/internal/server"
 	grpcbridge "github.com/PapilioVPN/node/internal/server/grpc"
@@ -35,10 +34,10 @@ func TestSystemStatsWithBackend(t *testing.T) {
 		t.Fatal(err)
 	}
 	rpc := grpc.NewServer(grpc.Creds(credentials.NewTLS(security)))
-	sampler := Register(rpc, func(ctx context.Context) bool {
+	sampler := New(runningBackend(42))
+	RegisterGRPC(rpc, sampler, func(ctx context.Context) bool {
 		return grpcbridge.AllowsGRPC(ctx, policy, server.HostStats)
-	},
-		func() services.Backend { return runningBackend(42) })
+	})
 	ctx, cancel := context.WithCancel(t.Context())
 	sampled, served := make(chan struct{}), make(chan struct{})
 	go func() {

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/PapilioVPN/node/internal/host/bridge"
 	v1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/host/domain"
-	"github.com/PapilioVPN/node/internal/host/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -28,18 +28,10 @@ func (s stats) GetSystemStats(ctx context.Context, _ *v1.Empty) (*v1.SystemStats
 	}
 	latest, err := s.get(ctx)
 	switch {
-	case errors.Is(err, services.ErrNoBackend), errors.Is(err, services.ErrBackendStopped):
+	case errors.Is(err, domain.ErrNoBackend), errors.Is(err, domain.ErrBackendStopped):
 		return nil, status.Error(codes.Unavailable, err.Error())
 	case err != nil:
 		return nil, status.Error(codes.Internal, "read system stats")
 	}
-	return &v1.SystemStatsResponse{
-		MemTotal:               latest.MemTotal,
-		MemUsed:                latest.MemUsed,
-		CpuCores:               latest.CPUCores,
-		CpuUsage:               latest.CPUUsage,
-		IncomingBandwidthSpeed: latest.Incoming,
-		OutgoingBandwidthSpeed: latest.Outgoing,
-		Uptime:                 latest.Uptime,
-	}, nil
+	return bridge.Response(latest), nil
 }

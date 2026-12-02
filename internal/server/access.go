@@ -84,3 +84,13 @@ func (p Policy) Allows(chains [][]*x509.Certificate, op Operation) bool {
 	_, ok := p.grants[Identity{uri: *uris[0]}][op]
 	return ok
 }
+
+// Has reports whether any configured controller may use an operation.
+func (p Policy) Has(op Operation) bool {
+	for _, ops := range p.grants {
+		if _, ok := ops[op]; ok {
+			return true
+		}
+	}
+	return false
+}
