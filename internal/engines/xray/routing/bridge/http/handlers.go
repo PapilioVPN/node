@@ -62,19 +62,39 @@ func Register(router chi.Router, service *services.Service) {
 }
 
 type routeProbe struct {
-	InboundTag   string            `json:"inbound_tag"`
-	Network      string            `json:"network"`
-	TargetIP     netip.Addr        `json:"target_ip"`
-	TargetPort   uint32            `json:"target_port"`
-	TargetDomain string            `json:"target_domain"`
-	Protocol     string            `json:"protocol"`
-	User         string            `json:"user"`
-	Attributes   map[string]string `json:"attributes"`
+	InboundTag     string            `json:"inbound_tag"`
+	Network        string            `json:"network"`
+	TargetIP       netip.Addr        `json:"target_ip"`
+	TargetPort     uint32            `json:"target_port"`
+	TargetDomain   string            `json:"target_domain"`
+	Protocol       string            `json:"protocol"`
+	User           string            `json:"user"`
+	Attributes     map[string]string `json:"attributes"`
+	FieldSelectors []string          `json:"field_selectors"`
+	PublishResult  bool              `json:"publish_result"`
+	SourceIPs      []netip.Addr      `json:"source_ips"`
+	TargetIPs      []netip.Addr      `json:"target_ips"`
+	LocalIPs       []netip.Addr      `json:"local_ips"`
+	SourcePort     uint32            `json:"source_port"`
+	LocalPort      uint32            `json:"local_port"`
+	VLESSRoute     uint32            `json:"vless_route"`
 }
 
 type routeSelection struct {
-	OutboundTag       string   `json:"outbound_tag"`
-	OutboundGroupTags []string `json:"outbound_group_tags,omitempty"`
+	OutboundTag       string            `json:"outbound_tag"`
+	OutboundGroupTags []string          `json:"outbound_group_tags,omitempty"`
+	InboundTag        string            `json:"inbound_tag,omitempty"`
+	Network           string            `json:"network,omitempty"`
+	TargetDomain      string            `json:"target_domain,omitempty"`
+	Protocol          string            `json:"protocol,omitempty"`
+	User              string            `json:"user,omitempty"`
+	Attributes        map[string]string `json:"attributes,omitempty"`
+	SourceIPs         []netip.Addr      `json:"source_ips,omitempty"`
+	TargetIPs         []netip.Addr      `json:"target_ips,omitempty"`
+	LocalIPs          []netip.Addr      `json:"local_ips,omitempty"`
+	SourcePort        uint32            `json:"source_port,omitempty"`
+	TargetPort        uint32            `json:"target_port,omitempty"`
+	LocalPort         uint32            `json:"local_port,omitempty"`
 }
 
 func testRoute(service *services.Service) http.HandlerFunc {

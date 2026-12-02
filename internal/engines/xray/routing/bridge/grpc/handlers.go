@@ -56,6 +56,14 @@ func (h *handlers) TestRoute(ctx context.Context, req *routingv1.XrayTestRouteRe
 	probe := domain.RouteProbe{
 		InboundTag: req.GetInboundTag(), Network: req.GetNetwork(), TargetDomain: req.GetTargetDomain(),
 		TargetPort: req.GetTargetPort(), Protocol: req.GetProtocol(), User: req.GetUser(), Attributes: req.GetAttributes(),
+		SourcePort: req.GetSourcePort(), LocalPort: req.GetLocalPort(), VLESSRoute: req.GetVlessRoute(),
+		PublishResult: req.GetPublishResult(),
+	}
+	if fields := req.GetFieldSelectors(); fields != nil {
+		probe.FieldSelectors = fields.GetPrefixes()
+		if probe.FieldSelectors == nil {
+			probe.FieldSelectors = []string{}
+		}
 	}
 	if rawIP := req.GetTargetIp(); rawIP != "" {
 		var err error
@@ -64,11 +72,57 @@ func (h *handlers) TestRoute(ctx context.Context, req *routingv1.XrayTestRouteRe
 			return nil, routingError(domain.ErrInvalid)
 		}
 	}
+	var ok bool
+	if probe.SourceIPs, ok = parseProbeIPs(req.GetSourceIps()); !ok {
+		return nil, routingError(domain.ErrInvalid)
+	}
+	if probe.TargetIPs, ok = parseProbeIPs(req.GetTargetIps()); !ok {
+		return nil, routingError(domain.ErrInvalid)
+	}
+	if probe.LocalIPs, ok = parseProbeIPs(req.GetLocalIps()); !ok {
+		return nil, routingError(domain.ErrInvalid)
+	}
 	selection, err := h.service.TestRoute(ctx, req.GetId(), probe)
 	if err != nil {
 		return nil, routingError(err)
 	}
-	return &routingv1.XrayRouteSelection{OutboundTag: selection.OutboundTag, OutboundGroupTags: selection.OutboundGroupTags}, nil
+	return &routingv1.XrayRouteSelection{
+		OutboundTag: selection.OutboundTag, OutboundGroupTags: selection.OutboundGroupTags,
+		InboundTag: selection.InboundTag, Network: selection.Network, TargetDomain: selection.TargetDomain,
+		Protocol: selection.Protocol, User: selection.User, Attributes: selection.Attributes,
+		SourceIps: probeIPStrings(selection.SourceIPs), TargetIps: probeIPStrings(selection.TargetIPs),
+		LocalIps: probeIPStrings(selection.LocalIPs), SourcePort: selection.SourcePort,
+		TargetPort: selection.TargetPort, LocalPort: selection.LocalPort,
+	}, nil
+}
+
+func parseProbeIPs(raw []string) ([]netip.Addr, bool) {
+	if len(raw) == 0 {
+		return nil, true
+	}
+	if len(raw) > domain.MaxProbeIPs {
+		return nil, false
+	}
+	ips := make([]netip.Addr, len(raw))
+	for i, value := range raw {
+		ip, err := netip.ParseAddr(value)
+		if err != nil {
+			return nil, false
+		}
+		ips[i] = ip
+	}
+	return ips, true
+}
+
+func probeIPStrings(ips []netip.Addr) []string {
+	if len(ips) == 0 {
+		return nil
+	}
+	names := make([]string, len(ips))
+	for i, ip := range ips {
+		names[i] = ip.String()
+	}
+	return names
 }
 
 func (h *handlers) OverrideBalancerTarget(ctx context.Context, req *routingv1.XrayOverrideBalancerTargetRequest) (*emptypb.Empty, error) {

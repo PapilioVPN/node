@@ -12,48 +12,13 @@ import (
 )
 
 const (
-	testRouteMethod = "/xray.app.router.command.RoutingService/TestRoute"
-	overrideMethod  = "/xray.app.router.command.RoutingService/OverrideBalancerTarget"
+	overrideMethod = "/xray.app.router.command.RoutingService/OverrideBalancerTarget"
 )
 
 var (
-	probeOptions = []grpc.CallOption{grpc.StaticMethod(), grpc.MaxCallRecvMsgSize(64 << 10)}
 	// A sent mutation is never eligible for grpc-go's replay buffer.
 	mutationOptions = []grpc.CallOption{grpc.StaticMethod(), grpc.MaxCallRecvMsgSize(1024), grpc.MaxRetryRPCBufferSize(0)}
-	probeFields     = []string{"outbound"}
 )
-
-func (c *Client) TestRoute(ctx context.Context, id string, probe domain.RouteProbe) (domain.RouteSelection, error) {
-	var network int32
-	switch probe.Network {
-	case "tcp":
-		network = 2
-	case "udp":
-		network = 3
-	}
-	var probeRequest struct {
-		context RouteContext
-		request TestRouteRequest
-	}
-	probeRequest.context = RouteContext{
-		InboundTag: probe.InboundTag, Network: network, TargetPort: probe.TargetPort,
-		TargetDomain: probe.TargetDomain, Protocol: probe.Protocol, User: probe.User,
-		Attributes: probe.Attributes,
-	}
-	if probe.TargetIP.IsValid() {
-		probeRequest.context.TargetIps = [][]byte{probe.TargetIP.Unmap().AsSlice()}
-	}
-	probeRequest.request.RoutingContext = &probeRequest.context
-	probeRequest.request.FieldSelectors = probeFields
-	var result RouteContext
-	if err := c.invoke(ctx, id, testRouteMethod, &probeRequest.request, &result, probeOptions); err != nil {
-		if exactNativeError(err, "common: not enough information for making a decision") {
-			return domain.RouteSelection{}, errors.Join(domain.ErrNoRoute, err)
-		}
-		return domain.RouteSelection{}, err
-	}
-	return domain.RouteSelection{OutboundTag: result.OutboundTag, OutboundGroupTags: result.OutboundGroupTags}, nil
-}
 
 func (c *Client) OverrideBalancerTarget(ctx context.Context, id, tag, target string) error {
 	request := &OverrideBalancerTargetRequest{BalancerTag: tag, Target: target}

@@ -348,12 +348,14 @@ func (x *Targets) GetTags() []string {
 	return nil
 }
 
-// Wire projection of the probe context and the selected outbound fields.
+// Wire projection of the probe context and the native result fields.
 type RouteContext struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	InboundTag        string                 `protobuf:"bytes,1,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
 	Network           int32                  `protobuf:"varint,2,opt,name=network,proto3" json:"network,omitempty"`
+	SourceIps         [][]byte               `protobuf:"bytes,3,rep,name=source_ips,json=sourceIps,proto3" json:"source_ips,omitempty"`
 	TargetIps         [][]byte               `protobuf:"bytes,4,rep,name=target_ips,json=targetIps,proto3" json:"target_ips,omitempty"`
+	SourcePort        uint32                 `protobuf:"varint,5,opt,name=source_port,json=sourcePort,proto3" json:"source_port,omitempty"`
 	TargetPort        uint32                 `protobuf:"varint,6,opt,name=target_port,json=targetPort,proto3" json:"target_port,omitempty"`
 	TargetDomain      string                 `protobuf:"bytes,7,opt,name=target_domain,json=targetDomain,proto3" json:"target_domain,omitempty"`
 	Protocol          string                 `protobuf:"bytes,8,opt,name=protocol,proto3" json:"protocol,omitempty"`
@@ -361,6 +363,9 @@ type RouteContext struct {
 	Attributes        map[string]string      `protobuf:"bytes,10,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	OutboundGroupTags []string               `protobuf:"bytes,11,rep,name=outbound_group_tags,json=outboundGroupTags,proto3" json:"outbound_group_tags,omitempty"`
 	OutboundTag       string                 `protobuf:"bytes,12,opt,name=outbound_tag,json=outboundTag,proto3" json:"outbound_tag,omitempty"`
+	LocalIps          [][]byte               `protobuf:"bytes,13,rep,name=local_ips,json=localIps,proto3" json:"local_ips,omitempty"`
+	LocalPort         uint32                 `protobuf:"varint,14,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	VlessRoute        uint32                 `protobuf:"varint,15,opt,name=vless_route,json=vlessRoute,proto3" json:"vless_route,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -409,11 +414,25 @@ func (x *RouteContext) GetNetwork() int32 {
 	return 0
 }
 
+func (x *RouteContext) GetSourceIps() [][]byte {
+	if x != nil {
+		return x.SourceIps
+	}
+	return nil
+}
+
 func (x *RouteContext) GetTargetIps() [][]byte {
 	if x != nil {
 		return x.TargetIps
 	}
 	return nil
+}
+
+func (x *RouteContext) GetSourcePort() uint32 {
+	if x != nil {
+		return x.SourcePort
+	}
+	return 0
 }
 
 func (x *RouteContext) GetTargetPort() uint32 {
@@ -465,10 +484,32 @@ func (x *RouteContext) GetOutboundTag() string {
 	return ""
 }
 
+func (x *RouteContext) GetLocalIps() [][]byte {
+	if x != nil {
+		return x.LocalIps
+	}
+	return nil
+}
+
+func (x *RouteContext) GetLocalPort() uint32 {
+	if x != nil {
+		return x.LocalPort
+	}
+	return 0
+}
+
+func (x *RouteContext) GetVlessRoute() uint32 {
+	if x != nil {
+		return x.VlessRoute
+	}
+	return 0
+}
+
 type TestRouteRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	RoutingContext *RouteContext          `protobuf:"bytes,1,opt,name=routing_context,json=routingContext,proto3" json:"routing_context,omitempty"`
 	FieldSelectors []string               `protobuf:"bytes,2,rep,name=field_selectors,json=fieldSelectors,proto3" json:"field_selectors,omitempty"`
+	PublishResult  bool                   `protobuf:"varint,3,opt,name=publish_result,json=publishResult,proto3" json:"publish_result,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -515,6 +556,13 @@ func (x *TestRouteRequest) GetFieldSelectors() []string {
 		return x.FieldSelectors
 	}
 	return nil
+}
+
+func (x *TestRouteRequest) GetPublishResult() bool {
+	if x != nil {
+		return x.PublishResult
+	}
+	return false
 }
 
 type OverrideBalancerTargetRequest struct {
@@ -589,13 +637,17 @@ const file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc = "
 	"\bOverride\x12\x16\n" +
 	"\x06target\x18\x02 \x01(\tR\x06target\"\x1d\n" +
 	"\aTargets\x12\x12\n" +
-	"\x04tags\x18\x01 \x03(\tR\x04tags\"\xc6\x03\n" +
+	"\x04tags\x18\x01 \x03(\tR\x04tags\"\xe3\x04\n" +
 	"\fRouteContext\x12\x1f\n" +
 	"\vinbound_tag\x18\x01 \x01(\tR\n" +
 	"inboundTag\x12\x18\n" +
 	"\anetwork\x18\x02 \x01(\x05R\anetwork\x12\x1d\n" +
 	"\n" +
+	"source_ips\x18\x03 \x03(\fR\tsourceIps\x12\x1d\n" +
+	"\n" +
 	"target_ips\x18\x04 \x03(\fR\ttargetIps\x12\x1f\n" +
+	"\vsource_port\x18\x05 \x01(\rR\n" +
+	"sourcePort\x12\x1f\n" +
 	"\vtarget_port\x18\x06 \x01(\rR\n" +
 	"targetPort\x12#\n" +
 	"\rtarget_domain\x18\a \x01(\tR\ftargetDomain\x12\x1a\n" +
@@ -606,13 +658,19 @@ const file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc = "
 	" \x03(\v24.papiliovpn.xray.native.RouteContext.AttributesEntryR\n" +
 	"attributes\x12.\n" +
 	"\x13outbound_group_tags\x18\v \x03(\tR\x11outboundGroupTags\x12!\n" +
-	"\foutbound_tag\x18\f \x01(\tR\voutboundTag\x1a=\n" +
+	"\foutbound_tag\x18\f \x01(\tR\voutboundTag\x12\x1b\n" +
+	"\tlocal_ips\x18\r \x03(\fR\blocalIps\x12\x1d\n" +
+	"\n" +
+	"local_port\x18\x0e \x01(\rR\tlocalPort\x12\x1f\n" +
+	"\vvless_route\x18\x0f \x01(\rR\n" +
+	"vlessRoute\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8a\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb1\x01\n" +
 	"\x10TestRouteRequest\x12M\n" +
 	"\x0frouting_context\x18\x01 \x01(\v2$.papiliovpn.xray.native.RouteContextR\x0eroutingContext\x12'\n" +
-	"\x0ffield_selectors\x18\x02 \x03(\tR\x0efieldSelectors\"Z\n" +
+	"\x0ffield_selectors\x18\x02 \x03(\tR\x0efieldSelectors\x12%\n" +
+	"\x0epublish_result\x18\x03 \x01(\bR\rpublishResult\"Z\n" +
 	"\x1dOverrideBalancerTargetRequest\x12!\n" +
 	"\fbalancer_tag\x18\x01 \x01(\tR\vbalancerTag\x12\x16\n" +
 	"\x06target\x18\x02 \x01(\tR\x06targetBHZFgithub.com/PapilioVPN/node/internal/engines/xray/routing/bridge/nativeb\x06proto3"

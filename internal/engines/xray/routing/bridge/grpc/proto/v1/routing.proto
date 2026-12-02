@@ -36,6 +36,11 @@ message XrayBalancerInfo {
   XrayBalancerTargets reported_targets = 2;
 }
 
+message XrayRouteFieldSelectors {
+  // Xray's case-sensitive field prefixes. Empty selects all native fields.
+  repeated string prefixes = 1;
+}
+
 message XrayTestRouteRequest {
   string id = 1;
   string inbound_tag = 2;
@@ -46,11 +51,36 @@ message XrayTestRouteRequest {
   string protocol = 7;
   string user = 8;
   map<string, string> attributes = 9;
+  // Omit to keep the legacy outbound-only projection.
+  XrayRouteFieldSelectors field_selectors = 10;
+  // Requests native publication if supported. Stock Xray does not publish.
+  bool publish_result = 11;
+  repeated string source_ips = 12;
+  // Use either target_ip or target_ips.
+  repeated string target_ips = 13;
+  repeated string local_ips = 14;
+  uint32 source_port = 15;
+  uint32 local_port = 16;
+  // Native route input. The pinned Xray does not return it as a result field.
+  uint32 vless_route = 17;
 }
 
 message XrayRouteSelection {
+  // Values come from Xray's projection. Unselected fields have default values.
   string outbound_tag = 1;
   repeated string outbound_group_tags = 2;
+  string inbound_tag = 3;
+  string network = 4;
+  string target_domain = 5;
+  string protocol = 6;
+  string user = 7;
+  map<string, string> attributes = 8;
+  repeated string source_ips = 9;
+  repeated string target_ips = 10;
+  repeated string local_ips = 11;
+  uint32 source_port = 12;
+  uint32 target_port = 13;
+  uint32 local_port = 14;
 }
 
 message XrayOverrideBalancerTargetRequest {

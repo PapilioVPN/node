@@ -363,24 +363,81 @@ func (x *XrayBalancerInfo) GetReportedTargets() *XrayBalancerTargets {
 	return nil
 }
 
+type XrayRouteFieldSelectors struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Xray's case-sensitive field prefixes. Empty selects all native fields.
+	Prefixes      []string `protobuf:"bytes,1,rep,name=prefixes,proto3" json:"prefixes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *XrayRouteFieldSelectors) Reset() {
+	*x = XrayRouteFieldSelectors{}
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *XrayRouteFieldSelectors) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*XrayRouteFieldSelectors) ProtoMessage() {}
+
+func (x *XrayRouteFieldSelectors) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use XrayRouteFieldSelectors.ProtoReflect.Descriptor instead.
+func (*XrayRouteFieldSelectors) Descriptor() ([]byte, []int) {
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *XrayRouteFieldSelectors) GetPrefixes() []string {
+	if x != nil {
+		return x.Prefixes
+	}
+	return nil
+}
+
 type XrayTestRouteRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	InboundTag    string                 `protobuf:"bytes,2,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
-	Network       string                 `protobuf:"bytes,3,opt,name=network,proto3" json:"network,omitempty"`
-	TargetIp      string                 `protobuf:"bytes,4,opt,name=target_ip,json=targetIp,proto3" json:"target_ip,omitempty"`
-	TargetDomain  string                 `protobuf:"bytes,5,opt,name=target_domain,json=targetDomain,proto3" json:"target_domain,omitempty"`
-	TargetPort    uint32                 `protobuf:"varint,6,opt,name=target_port,json=targetPort,proto3" json:"target_port,omitempty"`
-	Protocol      string                 `protobuf:"bytes,7,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	User          string                 `protobuf:"bytes,8,opt,name=user,proto3" json:"user,omitempty"`
-	Attributes    map[string]string      `protobuf:"bytes,9,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Id           string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	InboundTag   string                 `protobuf:"bytes,2,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
+	Network      string                 `protobuf:"bytes,3,opt,name=network,proto3" json:"network,omitempty"`
+	TargetIp     string                 `protobuf:"bytes,4,opt,name=target_ip,json=targetIp,proto3" json:"target_ip,omitempty"`
+	TargetDomain string                 `protobuf:"bytes,5,opt,name=target_domain,json=targetDomain,proto3" json:"target_domain,omitempty"`
+	TargetPort   uint32                 `protobuf:"varint,6,opt,name=target_port,json=targetPort,proto3" json:"target_port,omitempty"`
+	Protocol     string                 `protobuf:"bytes,7,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	User         string                 `protobuf:"bytes,8,opt,name=user,proto3" json:"user,omitempty"`
+	Attributes   map[string]string      `protobuf:"bytes,9,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Omit to keep the legacy outbound-only projection.
+	FieldSelectors *XrayRouteFieldSelectors `protobuf:"bytes,10,opt,name=field_selectors,json=fieldSelectors,proto3" json:"field_selectors,omitempty"`
+	// Requests native publication if supported. Stock Xray does not publish.
+	PublishResult bool     `protobuf:"varint,11,opt,name=publish_result,json=publishResult,proto3" json:"publish_result,omitempty"`
+	SourceIps     []string `protobuf:"bytes,12,rep,name=source_ips,json=sourceIps,proto3" json:"source_ips,omitempty"`
+	// Use either target_ip or target_ips.
+	TargetIps  []string `protobuf:"bytes,13,rep,name=target_ips,json=targetIps,proto3" json:"target_ips,omitempty"`
+	LocalIps   []string `protobuf:"bytes,14,rep,name=local_ips,json=localIps,proto3" json:"local_ips,omitempty"`
+	SourcePort uint32   `protobuf:"varint,15,opt,name=source_port,json=sourcePort,proto3" json:"source_port,omitempty"`
+	LocalPort  uint32   `protobuf:"varint,16,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	// Native route input. The pinned Xray does not return it as a result field.
+	VlessRoute    uint32 `protobuf:"varint,17,opt,name=vless_route,json=vlessRoute,proto3" json:"vless_route,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *XrayTestRouteRequest) Reset() {
 	*x = XrayTestRouteRequest{}
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[6]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -392,7 +449,7 @@ func (x *XrayTestRouteRequest) String() string {
 func (*XrayTestRouteRequest) ProtoMessage() {}
 
 func (x *XrayTestRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[6]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -405,7 +462,7 @@ func (x *XrayTestRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XrayTestRouteRequest.ProtoReflect.Descriptor instead.
 func (*XrayTestRouteRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{6}
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *XrayTestRouteRequest) GetId() string {
@@ -471,17 +528,86 @@ func (x *XrayTestRouteRequest) GetAttributes() map[string]string {
 	return nil
 }
 
+func (x *XrayTestRouteRequest) GetFieldSelectors() *XrayRouteFieldSelectors {
+	if x != nil {
+		return x.FieldSelectors
+	}
+	return nil
+}
+
+func (x *XrayTestRouteRequest) GetPublishResult() bool {
+	if x != nil {
+		return x.PublishResult
+	}
+	return false
+}
+
+func (x *XrayTestRouteRequest) GetSourceIps() []string {
+	if x != nil {
+		return x.SourceIps
+	}
+	return nil
+}
+
+func (x *XrayTestRouteRequest) GetTargetIps() []string {
+	if x != nil {
+		return x.TargetIps
+	}
+	return nil
+}
+
+func (x *XrayTestRouteRequest) GetLocalIps() []string {
+	if x != nil {
+		return x.LocalIps
+	}
+	return nil
+}
+
+func (x *XrayTestRouteRequest) GetSourcePort() uint32 {
+	if x != nil {
+		return x.SourcePort
+	}
+	return 0
+}
+
+func (x *XrayTestRouteRequest) GetLocalPort() uint32 {
+	if x != nil {
+		return x.LocalPort
+	}
+	return 0
+}
+
+func (x *XrayTestRouteRequest) GetVlessRoute() uint32 {
+	if x != nil {
+		return x.VlessRoute
+	}
+	return 0
+}
+
 type XrayRouteSelection struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	OutboundTag       string                 `protobuf:"bytes,1,opt,name=outbound_tag,json=outboundTag,proto3" json:"outbound_tag,omitempty"`
-	OutboundGroupTags []string               `protobuf:"bytes,2,rep,name=outbound_group_tags,json=outboundGroupTags,proto3" json:"outbound_group_tags,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Values come from Xray's projection. Unselected fields have default values.
+	OutboundTag       string            `protobuf:"bytes,1,opt,name=outbound_tag,json=outboundTag,proto3" json:"outbound_tag,omitempty"`
+	OutboundGroupTags []string          `protobuf:"bytes,2,rep,name=outbound_group_tags,json=outboundGroupTags,proto3" json:"outbound_group_tags,omitempty"`
+	InboundTag        string            `protobuf:"bytes,3,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
+	Network           string            `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
+	TargetDomain      string            `protobuf:"bytes,5,opt,name=target_domain,json=targetDomain,proto3" json:"target_domain,omitempty"`
+	Protocol          string            `protobuf:"bytes,6,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	User              string            `protobuf:"bytes,7,opt,name=user,proto3" json:"user,omitempty"`
+	Attributes        map[string]string `protobuf:"bytes,8,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	SourceIps         []string          `protobuf:"bytes,9,rep,name=source_ips,json=sourceIps,proto3" json:"source_ips,omitempty"`
+	TargetIps         []string          `protobuf:"bytes,10,rep,name=target_ips,json=targetIps,proto3" json:"target_ips,omitempty"`
+	LocalIps          []string          `protobuf:"bytes,11,rep,name=local_ips,json=localIps,proto3" json:"local_ips,omitempty"`
+	SourcePort        uint32            `protobuf:"varint,12,opt,name=source_port,json=sourcePort,proto3" json:"source_port,omitempty"`
+	TargetPort        uint32            `protobuf:"varint,13,opt,name=target_port,json=targetPort,proto3" json:"target_port,omitempty"`
+	LocalPort         uint32            `protobuf:"varint,14,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *XrayRouteSelection) Reset() {
 	*x = XrayRouteSelection{}
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[7]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +619,7 @@ func (x *XrayRouteSelection) String() string {
 func (*XrayRouteSelection) ProtoMessage() {}
 
 func (x *XrayRouteSelection) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[7]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +632,7 @@ func (x *XrayRouteSelection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XrayRouteSelection.ProtoReflect.Descriptor instead.
 func (*XrayRouteSelection) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{7}
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *XrayRouteSelection) GetOutboundTag() string {
@@ -523,6 +649,90 @@ func (x *XrayRouteSelection) GetOutboundGroupTags() []string {
 	return nil
 }
 
+func (x *XrayRouteSelection) GetInboundTag() string {
+	if x != nil {
+		return x.InboundTag
+	}
+	return ""
+}
+
+func (x *XrayRouteSelection) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *XrayRouteSelection) GetTargetDomain() string {
+	if x != nil {
+		return x.TargetDomain
+	}
+	return ""
+}
+
+func (x *XrayRouteSelection) GetProtocol() string {
+	if x != nil {
+		return x.Protocol
+	}
+	return ""
+}
+
+func (x *XrayRouteSelection) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
+}
+
+func (x *XrayRouteSelection) GetAttributes() map[string]string {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
+func (x *XrayRouteSelection) GetSourceIps() []string {
+	if x != nil {
+		return x.SourceIps
+	}
+	return nil
+}
+
+func (x *XrayRouteSelection) GetTargetIps() []string {
+	if x != nil {
+		return x.TargetIps
+	}
+	return nil
+}
+
+func (x *XrayRouteSelection) GetLocalIps() []string {
+	if x != nil {
+		return x.LocalIps
+	}
+	return nil
+}
+
+func (x *XrayRouteSelection) GetSourcePort() uint32 {
+	if x != nil {
+		return x.SourcePort
+	}
+	return 0
+}
+
+func (x *XrayRouteSelection) GetTargetPort() uint32 {
+	if x != nil {
+		return x.TargetPort
+	}
+	return 0
+}
+
+func (x *XrayRouteSelection) GetLocalPort() uint32 {
+	if x != nil {
+		return x.LocalPort
+	}
+	return 0
+}
+
 type XrayOverrideBalancerTargetRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -535,7 +745,7 @@ type XrayOverrideBalancerTargetRequest struct {
 
 func (x *XrayOverrideBalancerTargetRequest) Reset() {
 	*x = XrayOverrideBalancerTargetRequest{}
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[8]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +757,7 @@ func (x *XrayOverrideBalancerTargetRequest) String() string {
 func (*XrayOverrideBalancerTargetRequest) ProtoMessage() {}
 
 func (x *XrayOverrideBalancerTargetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[8]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +770,7 @@ func (x *XrayOverrideBalancerTargetRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use XrayOverrideBalancerTargetRequest.ProtoReflect.Descriptor instead.
 func (*XrayOverrideBalancerTargetRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{8}
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *XrayOverrideBalancerTargetRequest) GetId() string {
@@ -598,7 +808,7 @@ type XrayAddRoutingRuleRequest struct {
 
 func (x *XrayAddRoutingRuleRequest) Reset() {
 	*x = XrayAddRoutingRuleRequest{}
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[9]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +820,7 @@ func (x *XrayAddRoutingRuleRequest) String() string {
 func (*XrayAddRoutingRuleRequest) ProtoMessage() {}
 
 func (x *XrayAddRoutingRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[9]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +833,7 @@ func (x *XrayAddRoutingRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XrayAddRoutingRuleRequest.ProtoReflect.Descriptor instead.
 func (*XrayAddRoutingRuleRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{9}
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *XrayAddRoutingRuleRequest) GetId() string {
@@ -664,7 +874,7 @@ type XrayRemoveRoutingRuleRequest struct {
 
 func (x *XrayRemoveRoutingRuleRequest) Reset() {
 	*x = XrayRemoveRoutingRuleRequest{}
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[10]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -676,7 +886,7 @@ func (x *XrayRemoveRoutingRuleRequest) String() string {
 func (*XrayRemoveRoutingRuleRequest) ProtoMessage() {}
 
 func (x *XrayRemoveRoutingRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[10]
+	mi := &file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -689,7 +899,7 @@ func (x *XrayRemoveRoutingRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XrayRemoveRoutingRuleRequest.ProtoReflect.Descriptor instead.
 func (*XrayRemoveRoutingRuleRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{10}
+	return file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *XrayRemoveRoutingRuleRequest) GetId() string {
@@ -726,7 +936,9 @@ const file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawD
 	"\x10XrayBalancerInfo\x12,\n" +
 	"\x0foverride_target\x18\x01 \x01(\tH\x00R\x0eoverrideTarget\x88\x01\x01\x12R\n" +
 	"\x10reported_targets\x18\x02 \x01(\v2'.papiliovpn.node.v1.XrayBalancerTargetsR\x0freportedTargetsB\x12\n" +
-	"\x10_override_target\"\x8d\x03\n" +
+	"\x10_override_target\"5\n" +
+	"\x17XrayRouteFieldSelectors\x12\x1a\n" +
+	"\bprefixes\x18\x01 \x03(\tR\bprefixes\"\xc6\x05\n" +
 	"\x14XrayTestRouteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vinbound_tag\x18\x02 \x01(\tR\n" +
@@ -740,13 +952,51 @@ const file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawD
 	"\x04user\x18\b \x01(\tR\x04user\x12X\n" +
 	"\n" +
 	"attributes\x18\t \x03(\v28.papiliovpn.node.v1.XrayTestRouteRequest.AttributesEntryR\n" +
-	"attributes\x1a=\n" +
+	"attributes\x12T\n" +
+	"\x0ffield_selectors\x18\n" +
+	" \x01(\v2+.papiliovpn.node.v1.XrayRouteFieldSelectorsR\x0efieldSelectors\x12%\n" +
+	"\x0epublish_result\x18\v \x01(\bR\rpublishResult\x12\x1d\n" +
+	"\n" +
+	"source_ips\x18\f \x03(\tR\tsourceIps\x12\x1d\n" +
+	"\n" +
+	"target_ips\x18\r \x03(\tR\ttargetIps\x12\x1b\n" +
+	"\tlocal_ips\x18\x0e \x03(\tR\blocalIps\x12\x1f\n" +
+	"\vsource_port\x18\x0f \x01(\rR\n" +
+	"sourcePort\x12\x1d\n" +
+	"\n" +
+	"local_port\x18\x10 \x01(\rR\tlocalPort\x12\x1f\n" +
+	"\vvless_route\x18\x11 \x01(\rR\n" +
+	"vlessRoute\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"g\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xca\x04\n" +
 	"\x12XrayRouteSelection\x12!\n" +
 	"\foutbound_tag\x18\x01 \x01(\tR\voutboundTag\x12.\n" +
-	"\x13outbound_group_tags\x18\x02 \x03(\tR\x11outboundGroupTags\"m\n" +
+	"\x13outbound_group_tags\x18\x02 \x03(\tR\x11outboundGroupTags\x12\x1f\n" +
+	"\vinbound_tag\x18\x03 \x01(\tR\n" +
+	"inboundTag\x12\x18\n" +
+	"\anetwork\x18\x04 \x01(\tR\anetwork\x12#\n" +
+	"\rtarget_domain\x18\x05 \x01(\tR\ftargetDomain\x12\x1a\n" +
+	"\bprotocol\x18\x06 \x01(\tR\bprotocol\x12\x12\n" +
+	"\x04user\x18\a \x01(\tR\x04user\x12V\n" +
+	"\n" +
+	"attributes\x18\b \x03(\v26.papiliovpn.node.v1.XrayRouteSelection.AttributesEntryR\n" +
+	"attributes\x12\x1d\n" +
+	"\n" +
+	"source_ips\x18\t \x03(\tR\tsourceIps\x12\x1d\n" +
+	"\n" +
+	"target_ips\x18\n" +
+	" \x03(\tR\ttargetIps\x12\x1b\n" +
+	"\tlocal_ips\x18\v \x03(\tR\blocalIps\x12\x1f\n" +
+	"\vsource_port\x18\f \x01(\rR\n" +
+	"sourcePort\x12\x1f\n" +
+	"\vtarget_port\x18\r \x01(\rR\n" +
+	"targetPort\x12\x1d\n" +
+	"\n" +
+	"local_port\x18\x0e \x01(\rR\tlocalPort\x1a=\n" +
+	"\x0fAttributesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
 	"!XrayOverrideBalancerTargetRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03tag\x18\x02 \x01(\tR\x03tag\x12\x1b\n" +
@@ -785,7 +1035,7 @@ func file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDe
 }
 
 var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_goTypes = []any{
 	(XrayRoutingRuleMode)(0),                  // 0: papiliovpn.node.v1.XrayRoutingRuleMode
 	(*XrayRoutingRulesRequest)(nil),           // 1: papiliovpn.node.v1.XrayRoutingRulesRequest
@@ -794,36 +1044,40 @@ var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_goType
 	(*XrayBalancerInfoRequest)(nil),           // 4: papiliovpn.node.v1.XrayBalancerInfoRequest
 	(*XrayBalancerTargets)(nil),               // 5: papiliovpn.node.v1.XrayBalancerTargets
 	(*XrayBalancerInfo)(nil),                  // 6: papiliovpn.node.v1.XrayBalancerInfo
-	(*XrayTestRouteRequest)(nil),              // 7: papiliovpn.node.v1.XrayTestRouteRequest
-	(*XrayRouteSelection)(nil),                // 8: papiliovpn.node.v1.XrayRouteSelection
-	(*XrayOverrideBalancerTargetRequest)(nil), // 9: papiliovpn.node.v1.XrayOverrideBalancerTargetRequest
-	(*XrayAddRoutingRuleRequest)(nil),         // 10: papiliovpn.node.v1.XrayAddRoutingRuleRequest
-	(*XrayRemoveRoutingRuleRequest)(nil),      // 11: papiliovpn.node.v1.XrayRemoveRoutingRuleRequest
-	nil,                                       // 12: papiliovpn.node.v1.XrayTestRouteRequest.AttributesEntry
-	(*emptypb.Empty)(nil),                     // 13: google.protobuf.Empty
+	(*XrayRouteFieldSelectors)(nil),           // 7: papiliovpn.node.v1.XrayRouteFieldSelectors
+	(*XrayTestRouteRequest)(nil),              // 8: papiliovpn.node.v1.XrayTestRouteRequest
+	(*XrayRouteSelection)(nil),                // 9: papiliovpn.node.v1.XrayRouteSelection
+	(*XrayOverrideBalancerTargetRequest)(nil), // 10: papiliovpn.node.v1.XrayOverrideBalancerTargetRequest
+	(*XrayAddRoutingRuleRequest)(nil),         // 11: papiliovpn.node.v1.XrayAddRoutingRuleRequest
+	(*XrayRemoveRoutingRuleRequest)(nil),      // 12: papiliovpn.node.v1.XrayRemoveRoutingRuleRequest
+	nil,                                       // 13: papiliovpn.node.v1.XrayTestRouteRequest.AttributesEntry
+	nil,                                       // 14: papiliovpn.node.v1.XrayRouteSelection.AttributesEntry
+	(*emptypb.Empty)(nil),                     // 15: google.protobuf.Empty
 }
 var file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_depIdxs = []int32{
 	2,  // 0: papiliovpn.node.v1.XrayRoutingRules.rules:type_name -> papiliovpn.node.v1.XrayRoutingRule
 	5,  // 1: papiliovpn.node.v1.XrayBalancerInfo.reported_targets:type_name -> papiliovpn.node.v1.XrayBalancerTargets
-	12, // 2: papiliovpn.node.v1.XrayTestRouteRequest.attributes:type_name -> papiliovpn.node.v1.XrayTestRouteRequest.AttributesEntry
-	0,  // 3: papiliovpn.node.v1.XrayAddRoutingRuleRequest.mode:type_name -> papiliovpn.node.v1.XrayRoutingRuleMode
-	1,  // 4: papiliovpn.node.v1.XrayRoutingService.ListRoutingRules:input_type -> papiliovpn.node.v1.XrayRoutingRulesRequest
-	4,  // 5: papiliovpn.node.v1.XrayRoutingService.GetBalancerInfo:input_type -> papiliovpn.node.v1.XrayBalancerInfoRequest
-	7,  // 6: papiliovpn.node.v1.XrayRoutingService.TestRoute:input_type -> papiliovpn.node.v1.XrayTestRouteRequest
-	9,  // 7: papiliovpn.node.v1.XrayRoutingService.OverrideBalancerTarget:input_type -> papiliovpn.node.v1.XrayOverrideBalancerTargetRequest
-	10, // 8: papiliovpn.node.v1.XrayRoutingService.AddRoutingRule:input_type -> papiliovpn.node.v1.XrayAddRoutingRuleRequest
-	11, // 9: papiliovpn.node.v1.XrayRoutingService.RemoveRoutingRule:input_type -> papiliovpn.node.v1.XrayRemoveRoutingRuleRequest
-	3,  // 10: papiliovpn.node.v1.XrayRoutingService.ListRoutingRules:output_type -> papiliovpn.node.v1.XrayRoutingRules
-	6,  // 11: papiliovpn.node.v1.XrayRoutingService.GetBalancerInfo:output_type -> papiliovpn.node.v1.XrayBalancerInfo
-	8,  // 12: papiliovpn.node.v1.XrayRoutingService.TestRoute:output_type -> papiliovpn.node.v1.XrayRouteSelection
-	13, // 13: papiliovpn.node.v1.XrayRoutingService.OverrideBalancerTarget:output_type -> google.protobuf.Empty
-	13, // 14: papiliovpn.node.v1.XrayRoutingService.AddRoutingRule:output_type -> google.protobuf.Empty
-	13, // 15: papiliovpn.node.v1.XrayRoutingService.RemoveRoutingRule:output_type -> google.protobuf.Empty
-	10, // [10:16] is the sub-list for method output_type
-	4,  // [4:10] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	13, // 2: papiliovpn.node.v1.XrayTestRouteRequest.attributes:type_name -> papiliovpn.node.v1.XrayTestRouteRequest.AttributesEntry
+	7,  // 3: papiliovpn.node.v1.XrayTestRouteRequest.field_selectors:type_name -> papiliovpn.node.v1.XrayRouteFieldSelectors
+	14, // 4: papiliovpn.node.v1.XrayRouteSelection.attributes:type_name -> papiliovpn.node.v1.XrayRouteSelection.AttributesEntry
+	0,  // 5: papiliovpn.node.v1.XrayAddRoutingRuleRequest.mode:type_name -> papiliovpn.node.v1.XrayRoutingRuleMode
+	1,  // 6: papiliovpn.node.v1.XrayRoutingService.ListRoutingRules:input_type -> papiliovpn.node.v1.XrayRoutingRulesRequest
+	4,  // 7: papiliovpn.node.v1.XrayRoutingService.GetBalancerInfo:input_type -> papiliovpn.node.v1.XrayBalancerInfoRequest
+	8,  // 8: papiliovpn.node.v1.XrayRoutingService.TestRoute:input_type -> papiliovpn.node.v1.XrayTestRouteRequest
+	10, // 9: papiliovpn.node.v1.XrayRoutingService.OverrideBalancerTarget:input_type -> papiliovpn.node.v1.XrayOverrideBalancerTargetRequest
+	11, // 10: papiliovpn.node.v1.XrayRoutingService.AddRoutingRule:input_type -> papiliovpn.node.v1.XrayAddRoutingRuleRequest
+	12, // 11: papiliovpn.node.v1.XrayRoutingService.RemoveRoutingRule:input_type -> papiliovpn.node.v1.XrayRemoveRoutingRuleRequest
+	3,  // 12: papiliovpn.node.v1.XrayRoutingService.ListRoutingRules:output_type -> papiliovpn.node.v1.XrayRoutingRules
+	6,  // 13: papiliovpn.node.v1.XrayRoutingService.GetBalancerInfo:output_type -> papiliovpn.node.v1.XrayBalancerInfo
+	9,  // 14: papiliovpn.node.v1.XrayRoutingService.TestRoute:output_type -> papiliovpn.node.v1.XrayRouteSelection
+	15, // 15: papiliovpn.node.v1.XrayRoutingService.OverrideBalancerTarget:output_type -> google.protobuf.Empty
+	15, // 16: papiliovpn.node.v1.XrayRoutingService.AddRoutingRule:output_type -> google.protobuf.Empty
+	15, // 17: papiliovpn.node.v1.XrayRoutingService.RemoveRoutingRule:output_type -> google.protobuf.Empty
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_init() }
@@ -832,14 +1086,14 @@ func file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_init(
 		return
 	}
 	file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[5].OneofWrappers = []any{}
-	file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[8].OneofWrappers = []any{}
+	file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDesc), len(file_internal_engines_xray_routing_bridge_grpc_proto_v1_routing_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
