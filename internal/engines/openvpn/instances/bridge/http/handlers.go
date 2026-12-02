@@ -6,11 +6,12 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/services"
 	"github.com/go-chi/chi/v5"
 )
 
-type handlers struct{ service *lifecycle.Service }
+type handlers struct{ service *services.Service }
 
 func (h handlers) status(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.GetStatus(chi.URLParam(r, "id"))
@@ -24,7 +25,7 @@ func (h handlers) start(w http.ResponseWriter, r *http.Request) {
 			Config *string `json:"config_text"`
 		}
 		// Control characters may be encoded as six JSON bytes per input byte.
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 6*lifecycle.MaxSourceBytes+4096))
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 6*domain.MaxSourceBytes+4096))
 		dec.DisallowUnknownFields()
 		err := dec.Decode(&body)
 		if err == nil {
@@ -56,7 +57,7 @@ func (h handlers) validate(w http.ResponseWriter, r *http.Request) {
 	var source []byte
 	if r.ContentLength != 0 {
 		var err error
-		source, err = io.ReadAll(http.MaxBytesReader(w, r.Body, lifecycle.MaxSourceBytes))
+		source, err = io.ReadAll(http.MaxBytesReader(w, r.Body, domain.MaxSourceBytes))
 		if err != nil {
 			writeInputError(w, err)
 			return
@@ -64,7 +65,7 @@ func (h handlers) validate(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := h.service.Validate(r.Context(), chi.URLParam(r, "id"), source)
 	if err != nil {
-		writeStatus(w, lifecycle.Status{}, err)
+		writeStatus(w, domain.Status{}, err)
 		return
 	}
 	reply := validationResponse{ID: result.ID, Valid: result.Issue.Code == ""}
@@ -77,7 +78,7 @@ func (h handlers) validate(w http.ResponseWriter, r *http.Request) {
 func writeInputError(w http.ResponseWriter, err error) {
 	var limit *http.MaxBytesError
 	if errors.As(err, &limit) {
-		writeStatus(w, lifecycle.Status{}, lifecycle.ErrTooLarge)
+		writeStatus(w, domain.Status{}, domain.ErrTooLarge)
 		return
 	}
 	writeJSON(w, http.StatusBadRequest, failureResponse{Message: "invalid OpenVPN request body"})

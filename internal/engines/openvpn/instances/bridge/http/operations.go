@@ -6,14 +6,14 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 	"github.com/go-chi/chi/v5"
 )
 
 func (h handlers) sessions(w http.ResponseWriter, r *http.Request) {
 	report, err := h.service.Sessions(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		writeStatus(w, lifecycle.Status{}, err)
+		writeStatus(w, domain.Status{}, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
@@ -27,7 +27,7 @@ func (h handlers) disconnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.service.Disconnect(r.Context(), chi.URLParam(r, "id"), execution, session); err != nil {
-		writeStatus(w, lifecycle.Status{}, err)
+		writeStatus(w, domain.Status{}, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -48,7 +48,7 @@ func (h handlers) logs(w http.ResponseWriter, r *http.Request) {
 	controller := http.NewResponseController(w)
 	encoder := json.NewEncoder(w)
 	started := false
-	err := h.service.FollowLogs(r.Context(), chi.URLParam(r, "id"), query.Get("execution_id"), after, func(batch lifecycle.LogBatch) error {
+	err := h.service.FollowLogs(r.Context(), chi.URLParam(r, "id"), query.Get("execution_id"), after, func(batch domain.LogBatch) error {
 		if err := controller.SetWriteDeadline(time.Now().Add(2 * time.Second)); err != nil {
 			return err
 		}
@@ -64,6 +64,6 @@ func (h handlers) logs(w http.ResponseWriter, r *http.Request) {
 		return controller.Flush()
 	})
 	if err != nil && !started {
-		writeStatus(w, lifecycle.Status{}, err)
+		writeStatus(w, domain.Status{}, err)
 	}
 }

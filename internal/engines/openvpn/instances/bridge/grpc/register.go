@@ -5,11 +5,11 @@ package grpc
 
 import (
 	pb "github.com/PapilioVPN/node/internal/engines/openvpn/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/services"
 	"google.golang.org/grpc"
 )
 
-func Register(server grpc.ServiceRegistrar, service *lifecycle.Service) {
+func Register(server grpc.ServiceRegistrar, service *services.Service) {
 	handler := &handlers{service: service}
 	pb.RegisterOpenVPNInstancesServiceServer(server, handler)
 	pb.RegisterOpenVPNConfigsServiceServer(server, handler)

@@ -3,8 +3,8 @@ package grpc
 import (
 	"context"
 
+	accessdomain "github.com/PapilioVPN/node/internal/engines/openvpn/access/domain"
 	pb "github.com/PapilioVPN/node/internal/engines/openvpn/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
 )
 
 func (h *handlers) GetRevocationList(_ context.Context, req *pb.OpenVPNInstanceRequest) (*pb.OpenVPNRevocationStatus, error) {
@@ -17,7 +17,7 @@ func (h *handlers) ReplaceRevocationList(ctx context.Context, req *pb.ReplaceOpe
 	return revocationResult(result, err)
 }
 
-func revocationResult(result lifecycle.RevocationStatus, err error) (*pb.OpenVPNRevocationStatus, error) {
+func revocationResult(result accessdomain.RevocationStatus, err error) (*pb.OpenVPNRevocationStatus, error) {
 	if err != nil {
 		return nil, rpcError(err).Err()
 	}

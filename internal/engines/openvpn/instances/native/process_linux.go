@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 )
 
 type process struct {
@@ -29,7 +29,7 @@ type process struct {
 }
 
 // Start waits for the management state of this child before returning it.
-func (d Driver) Start(ctx context.Context, source []byte) (lifecycle.Execution, error) {
+func (d Driver) Start(ctx context.Context, source []byte) (domain.Execution, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -40,16 +40,16 @@ func (d Driver) Start(ctx context.Context, source []byte) (lifecycle.Execution, 
 	}
 	dir, err := os.MkdirTemp(d.RuntimeDirectory, "node-ovpn-")
 	if err != nil {
-		return nil, errors.Join(lifecycle.ErrStartFailed, err)
+		return nil, errors.Join(domain.ErrStartFailed, err)
 	}
 	path := filepath.Join(dir, "control.sock")
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
 	if err != nil {
-		return nil, errors.Join(lifecycle.ErrStartFailed, err, os.RemoveAll(dir))
+		return nil, errors.Join(domain.ErrStartFailed, err, os.RemoveAll(dir))
 	}
 	file := filepath.Join(dir, "server.conf")
 	if err := os.WriteFile(file, source, 0600); err != nil {
-		return nil, errors.Join(lifecycle.ErrStartFailed, err, listener.Close(), os.RemoveAll(dir))
+		return nil, errors.Join(domain.ErrStartFailed, err, listener.Close(), os.RemoveAll(dir))
 	}
 	args := []string{"--config", file, "--mode", "server", "--management", path, "unix", "--management-client", "--management-hold"}
 	if d.Revocations != nil {
@@ -63,7 +63,7 @@ func (d Driver) Start(ctx context.Context, source []byte) (lifecycle.Execution, 
 	go run.startAndWait(started)
 	if err := <-started; err != nil {
 		<-run.done
-		return nil, errors.Join(lifecycle.ErrStartFailed, err)
+		return nil, errors.Join(domain.ErrStartFailed, err)
 	}
 
 	err = run.waitReady(ctx)
@@ -73,7 +73,7 @@ func (d Driver) Start(ctx context.Context, source []byte) (lifecycle.Execution, 
 	if err != nil {
 		clean, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
-		return nil, errors.Join(lifecycle.ErrStartFailed, err, run.Stop(clean))
+		return nil, errors.Join(domain.ErrStartFailed, err, run.Stop(clean))
 	}
 	return run, nil
 }
@@ -99,7 +99,8 @@ func (p *process) startAndWait(started chan<- error) {
 }
 
 func (p *process) Done() <-chan struct{} { return p.done }
-func (p *process) Version() string       { return p.version }
+
+func (p *process) Version() string { return p.version }
 
 func (p *process) Stop(ctx context.Context) error {
 	select {
@@ -109,7 +110,7 @@ func (p *process) Stop(ctx context.Context) error {
 	}
 	pid := p.cmd.Process
 	if err := pid.Signal(syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) {
-		return errors.Join(lifecycle.ErrStopFailed, err)
+		return errors.Join(domain.ErrStopFailed, err)
 	}
 	grace := time.NewTimer(500 * time.Millisecond)
 	defer grace.Stop()
@@ -120,7 +121,7 @@ func (p *process) Stop(ctx context.Context) error {
 	case <-ctx.Done():
 	}
 	if err := pid.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
-		return errors.Join(lifecycle.ErrStopFailed, err)
+		return errors.Join(domain.ErrStopFailed, err)
 	}
 	// Confirm reaping even when the requester disconnected mid-stop.
 	join := time.NewTimer(time.Second)
@@ -129,6 +130,6 @@ func (p *process) Stop(ctx context.Context) error {
 	case <-p.done:
 		return nil
 	case <-join.C:
-		return lifecycle.ErrStopFailed
+		return domain.ErrStopFailed
 	}
 }

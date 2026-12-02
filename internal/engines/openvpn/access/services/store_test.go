@@ -1,4 +1,4 @@
-package access
+package services
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	accessdomain "github.com/PapilioVPN/node/internal/engines/openvpn/access/domain"
 )
 
 func TestReplaceRejectsForeignAndStaleLists(t *testing.T) {
@@ -39,7 +39,7 @@ func TestReplaceRejectsForeignAndStaleLists(t *testing.T) {
 	for name, candidate := range map[string][]byte{"foreign": signed(t, foreign, foreignKey, now, 2), "stale": signed(t, ca, key, now, 0)} {
 		t.Run(name, func(t *testing.T) {
 			_, err := store.Replace(t.Context(), candidate)
-			if !errors.Is(err, lifecycle.ErrRevocationRejected) {
+			if !errors.Is(err, accessdomain.ErrRevocationRejected) {
 				t.Fatalf("Replace = %v", err)
 			}
 			got, err := store.Read()

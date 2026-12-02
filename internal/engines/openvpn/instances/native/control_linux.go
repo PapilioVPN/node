@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 )
 
 const (
@@ -29,7 +29,7 @@ type management struct {
 
 	mu      sync.Mutex
 	changed chan struct{}
-	log     [logCapacity]lifecycle.Log
+	log     [logCapacity]domain.Log
 	last    uint64
 }
 
@@ -82,28 +82,28 @@ func (m *management) notification(line string) bool {
 	message = strings.ToValidUTF8(message, "�")
 	m.mu.Lock()
 	m.last++
-	m.log[(m.last-1)%logCapacity] = lifecycle.Log{Sequence: m.last, Timestamp: unix, Level: level, Message: message}
+	m.log[(m.last-1)%logCapacity] = domain.Log{Sequence: m.last, Timestamp: unix, Level: level, Message: message}
 	close(m.changed)
 	m.changed = make(chan struct{})
 	m.mu.Unlock()
 	return true
 }
 
-func (m *management) logs(ctx context.Context, after uint64) (lifecycle.LogBatch, error) {
+func (m *management) logs(ctx context.Context, after uint64) (domain.LogBatch, error) {
 	for {
 		m.mu.Lock()
 		last := m.last
 		if after > last {
 			m.mu.Unlock()
-			return lifecycle.LogBatch{}, lifecycle.ErrExecutionChanged
+			return domain.LogBatch{}, domain.ErrExecutionChanged
 		}
 		if after < last {
-			report := lifecycle.LogBatch{ExecutionID: m.id}
+			report := domain.LogBatch{ExecutionID: m.id}
 			if last-after > logCapacity {
 				report.Dropped = last - after - logCapacity
 				after = last - logCapacity
 			}
-			report.Entries = make([]lifecycle.Log, 0, last-after)
+			report.Entries = make([]domain.Log, 0, last-after)
 			for n := after; n < last; n++ {
 				report.Entries = append(report.Entries, m.log[n%logCapacity])
 			}
@@ -115,9 +115,9 @@ func (m *management) logs(ctx context.Context, after uint64) (lifecycle.LogBatch
 		select {
 		case <-changed:
 		case <-ctx.Done():
-			return lifecycle.LogBatch{}, ctx.Err()
+			return domain.LogBatch{}, ctx.Err()
 		case <-m.done:
-			return lifecycle.LogBatch{}, lifecycle.ErrNotReady
+			return domain.LogBatch{}, domain.ErrNotReady
 		}
 	}
 }
@@ -130,19 +130,19 @@ func (m *management) request(ctx context.Context, command string, multiline bool
 	case m.gate <- struct{}{}:
 		defer func() { <-m.gate }()
 	default:
-		return nil, lifecycle.ErrBusy
+		return nil, domain.ErrBusy
 	}
 	select {
 	case <-m.done:
-		return nil, lifecycle.ErrNotReady
+		return nil, domain.ErrNotReady
 	default:
 	}
 	if err := m.conn.SetWriteDeadline(time.Now().Add(managementTimeout)); err != nil {
-		return nil, errors.Join(lifecycle.ErrManagement, err)
+		return nil, errors.Join(domain.ErrManagement, err)
 	}
 	if _, err := io.WriteString(m.conn, command+"\n"); err != nil {
 		_ = m.conn.Close()
-		return nil, errors.Join(lifecycle.ErrManagement, err)
+		return nil, errors.Join(domain.ErrManagement, err)
 	}
 
 	// Once dispatched, consume the complete response even if the caller
@@ -157,13 +157,13 @@ func (m *management) request(ctx context.Context, command string, multiline bool
 		case line := <-m.replies:
 			if strings.HasPrefix(line, "ERROR:") {
 				if multiline {
-					return nil, lifecycle.ErrManagement
+					return nil, domain.ErrManagement
 				}
-				return nil, lifecycle.ErrSessionNotFound
+				return nil, domain.ErrSessionNotFound
 			}
 			if (multiline && line == "END") || (!multiline && strings.HasPrefix(line, "SUCCESS:")) {
 				if overflow {
-					return nil, lifecycle.ErrManagement
+					return nil, domain.ErrManagement
 				}
 				return lines, ctx.Err()
 			}
@@ -178,9 +178,9 @@ func (m *management) request(ctx context.Context, command string, multiline bool
 			lines = append(lines, line)
 		case <-timer.C:
 			_ = m.conn.Close()
-			return nil, lifecycle.ErrManagement
+			return nil, domain.ErrManagement
 		case <-m.done:
-			return nil, lifecycle.ErrManagement
+			return nil, domain.ErrManagement
 		}
 	}
 }

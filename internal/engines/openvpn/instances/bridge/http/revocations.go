@@ -5,7 +5,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	accessdomain "github.com/PapilioVPN/node/internal/engines/openvpn/access/domain"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -15,11 +16,11 @@ func (h handlers) getRevocationList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handlers) replaceRevocationList(w http.ResponseWriter, r *http.Request) {
-	source, err := io.ReadAll(http.MaxBytesReader(w, r.Body, lifecycle.MaxRevocationBytes))
+	source, err := io.ReadAll(http.MaxBytesReader(w, r.Body, accessdomain.MaxRevocationBytes))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			writeStatus(w, lifecycle.Status{}, lifecycle.ErrTooLarge)
+			writeStatus(w, domain.Status{}, domain.ErrTooLarge)
 		} else {
 			writeInputError(w, err)
 		}
@@ -29,9 +30,9 @@ func (h handlers) replaceRevocationList(w http.ResponseWriter, r *http.Request) 
 	writeRevocationResult(w, result, err)
 }
 
-func writeRevocationResult(w http.ResponseWriter, result lifecycle.RevocationStatus, err error) {
+func writeRevocationResult(w http.ResponseWriter, result accessdomain.RevocationStatus, err error) {
 	if err != nil {
-		writeStatus(w, lifecycle.Status{}, err)
+		writeStatus(w, domain.Status{}, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

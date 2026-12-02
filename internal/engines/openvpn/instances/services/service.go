@@ -1,18 +1,15 @@
-// Package lifecycle owns the state of the configured OpenVPN instance.
-package lifecycle
+// Package services owns the state of the configured OpenVPN instance.
+package services
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
-	"io"
-	"os"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/PapilioVPN/node/internal/buildinfo"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 	"golang.org/x/sync/semaphore"
 )
 
@@ -27,8 +24,8 @@ type Service struct {
 	cancel      context.CancelFunc
 
 	mu     sync.RWMutex
-	status Status
-	run    Execution
+	status domain.Status
+	run    domain.Execution
 }
 
 func New(id, configFile string, driver Driver, revocations Revocations) *Service {
@@ -36,34 +33,20 @@ func New(id, configFile string, driver Driver, revocations Revocations) *Service
 	return &Service{
 		id: id, configFile: configFile, driver: driver, revocations: revocations,
 		control: semaphore.NewWeighted(1), logReaders: make(chan struct{}, 8), shutdown: shutdown, cancel: cancel,
-		status: Status{ID: id, State: Stopped, NodeVersion: buildinfo.Version},
+		status: domain.Status{ID: id, State: domain.Stopped, NodeVersion: buildinfo.Version},
 	}
 }
 
-func (s *Service) GetStatus(id string) (Status, error) {
+func (s *Service) GetStatus(id string) (domain.Status, error) {
 	if !s.matches(id) {
-		return Status{}, ErrNotFound
+		return domain.Status{}, domain.ErrNotFound
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.status, nil
 }
 
-func (s *Service) Validate(ctx context.Context, id string, proposed []byte) (Validation, error) {
-	ctx, done, err := s.begin(ctx, id, 4*time.Second)
-	if err != nil {
-		return Validation{}, err
-	}
-	defer done()
-	source, err := s.source(proposed)
-	if err != nil {
-		return Validation{}, err
-	}
-	issue, err := s.driver.Check(ctx, source)
-	return Validation{ID: id, Issue: issue}, err
-}
-
-func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status, error) {
+func (s *Service) Start(ctx context.Context, id string, proposed []byte) (domain.Status, error) {
 	ctx, done, err := s.begin(ctx, id, 8*time.Second)
 	if err != nil {
 		return s.result(id, "", err)
@@ -79,8 +62,8 @@ func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status
 	run, state, applied := s.run, s.status.State, s.status.AppliedConfigSHA256
 	s.mu.RUnlock()
 
-	if state == Ready && applied == digest && running(run) {
-		return s.result(id, Heartbeat, nil)
+	if state == domain.Ready && applied == digest && running(run) {
+		return s.result(id, domain.Heartbeat, nil)
 	}
 
 	issue, err := s.driver.Check(ctx, source)
@@ -88,10 +71,10 @@ func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status
 		return s.result(id, "", err)
 	}
 	if issue.Code != "" {
-		return s.result(id, "", ErrRejected)
+		return s.result(id, "", domain.ErrRejected)
 	}
 
-	action := Started
+	action := domain.Started
 	if running(run) {
 		if err := ctx.Err(); err != nil {
 			return s.result(id, "", err)
@@ -99,13 +82,13 @@ func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status
 		if err := s.stop(ctx); err != nil {
 			return s.result(id, "", err)
 		}
-		action = Restarted
-	} else if state == Failed || run != nil {
-		action = Recovered
+		action = domain.Restarted
+	} else if state == domain.Failed || run != nil {
+		action = domain.Recovered
 	}
 	s.mu.Lock()
 	s.run = nil
-	s.status.State = Starting
+	s.status.State = domain.Starting
 	s.status.AppliedConfigSHA256 = ""
 	s.status.OpenVPNVersion = ""
 	s.status.ExecutionID = ""
@@ -113,13 +96,13 @@ func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status
 	run, err = s.driver.Start(ctx, source)
 	if err != nil {
 		s.mu.Lock()
-		s.status.State = Failed
+		s.status.State = domain.Failed
 		s.mu.Unlock()
 		return s.result(id, action, err)
 	}
 	s.mu.Lock()
 	s.run = run
-	s.status.State = Ready
+	s.status.State = domain.Ready
 	s.status.AppliedConfigSHA256 = digest
 	s.status.OpenVPNVersion = run.Version()
 	s.status.ExecutionID = run.ExecutionID()
@@ -128,12 +111,12 @@ func (s *Service) Start(ctx context.Context, id string, proposed []byte) (Status
 	result, err := s.result(id, action, nil)
 	if !running(run) {
 		s.exited(run)
-		return s.result(id, action, ErrStartFailed)
+		return s.result(id, action, domain.ErrStartFailed)
 	}
 	return result, err
 }
 
-func (s *Service) Stop(ctx context.Context, id string) (Status, error) {
+func (s *Service) Stop(ctx context.Context, id string) (domain.Status, error) {
 	ctx, done, err := s.begin(ctx, id, 4*time.Second)
 	if err != nil {
 		return s.result(id, "", err)
@@ -155,13 +138,13 @@ func (s *Service) matches(id string) bool { return id != "" && s.id == id }
 
 func (s *Service) begin(ctx context.Context, id string, timeout time.Duration) (context.Context, func(), error) {
 	if !s.matches(id) {
-		return nil, nil, ErrNotFound
+		return nil, nil, domain.ErrNotFound
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
 	if !s.control.TryAcquire(1) {
-		return nil, nil, ErrBusy
+		return nil, nil, domain.ErrBusy
 	}
 	if s.shutdown.Err() != nil {
 		s.control.Release(1)
@@ -176,29 +159,7 @@ func (s *Service) begin(ctx context.Context, id string, timeout time.Duration) (
 	}, nil
 }
 
-func (s *Service) source(proposed []byte) ([]byte, error) {
-	if proposed == nil {
-		file, err := os.OpenFile(s.configFile, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-		if err != nil {
-			return nil, errors.Join(ErrSourceUnavailable, err)
-		}
-		defer file.Close()
-		stat, err := file.Stat()
-		if err != nil || !stat.Mode().IsRegular() {
-			return nil, errors.Join(ErrSourceUnavailable, err)
-		}
-		proposed, err = io.ReadAll(io.LimitReader(file, MaxSourceBytes+1))
-		if err != nil {
-			return nil, errors.Join(ErrSourceUnavailable, err)
-		}
-	}
-	if len(proposed) > MaxSourceBytes {
-		return nil, ErrTooLarge
-	}
-	return proposed, nil
-}
-
-func (s *Service) result(id string, action StartAction, err error) (Status, error) {
+func (s *Service) result(id string, action domain.StartAction, err error) (domain.Status, error) {
 	result, _ := s.GetStatus(id)
 	result.StartAction = action
 	return result, err
@@ -211,11 +172,11 @@ func (s *Service) stop(ctx context.Context) error {
 	s.status.OpenVPNVersion = ""
 	s.status.ExecutionID = ""
 	if run == nil {
-		s.status.State = Stopped
+		s.status.State = domain.Stopped
 		s.mu.Unlock()
 		return nil
 	}
-	s.status.State = Stopping
+	s.status.State = domain.Stopping
 	s.mu.Unlock()
 
 	if err := run.Stop(ctx); err != nil {
@@ -223,26 +184,26 @@ func (s *Service) stop(ctx context.Context) error {
 	}
 	s.mu.Lock()
 	s.run = nil
-	s.status.State = Stopped
+	s.status.State = domain.Stopped
 	s.mu.Unlock()
 	return nil
 }
 
-func (s *Service) observe(run Execution) {
+func (s *Service) observe(run domain.Execution) {
 	<-run.Done()
 	s.exited(run)
 }
 
-func (s *Service) exited(run Execution) {
+func (s *Service) exited(run domain.Execution) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.run != run {
 		return
 	}
-	if s.status.State == Stopping {
-		s.status.State = Stopped
+	if s.status.State == domain.Stopping {
+		s.status.State = domain.Stopped
 	} else {
-		s.status.State = Failed
+		s.status.State = domain.Failed
 	}
 	s.status.AppliedConfigSHA256 = ""
 	s.status.OpenVPNVersion = ""
@@ -250,7 +211,7 @@ func (s *Service) exited(run Execution) {
 	s.run = nil
 }
 
-func running(run Execution) bool {
+func running(run domain.Execution) bool {
 	if run == nil {
 		return false
 	}
@@ -260,4 +221,19 @@ func running(run Execution) bool {
 	default:
 		return true
 	}
+}
+
+func (s *Service) active(id, expected string) (domain.Execution, error) {
+	if !s.matches(id) {
+		return nil, domain.ErrNotFound
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.status.State != domain.Ready || !running(s.run) {
+		return nil, domain.ErrNotReady
+	}
+	if expected != "" && expected != s.run.ExecutionID() {
+		return nil, domain.ErrExecutionChanged
+	}
+	return s.run, nil
 }

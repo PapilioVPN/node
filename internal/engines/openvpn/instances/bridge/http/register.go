@@ -2,11 +2,11 @@
 package http
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/services"
 	"github.com/go-chi/chi/v5"
 )
 
-func Register(router chi.Router, service *lifecycle.Service) {
+func Register(router chi.Router, service *services.Service) {
 	const path = "/v1/openvpn/instances/{id}"
 	h := handlers{service: service}
 	router.Get(path, h.status)

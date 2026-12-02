@@ -6,17 +6,18 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	accessdomain "github.com/PapilioVPN/node/internal/engines/openvpn/access/domain"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 )
 
 type statusResponse struct {
-	ID                  string                `json:"id"`
-	State               lifecycle.State       `json:"state"`
-	NodeVersion         string                `json:"node_version"`
-	OpenVPNVersion      string                `json:"openvpn_version,omitempty"`
-	ExecutionID         string                `json:"execution_id,omitempty"`
-	AppliedConfigSHA256 string                `json:"applied_config_sha256,omitempty"`
-	StartAction         lifecycle.StartAction `json:"start_action,omitempty"`
+	ID                  string             `json:"id"`
+	State               domain.State       `json:"state"`
+	NodeVersion         string             `json:"node_version"`
+	OpenVPNVersion      string             `json:"openvpn_version,omitempty"`
+	ExecutionID         string             `json:"execution_id,omitempty"`
+	AppliedConfigSHA256 string             `json:"applied_config_sha256,omitempty"`
+	StartAction         domain.StartAction `json:"start_action,omitempty"`
 }
 
 type failureResponse struct {
@@ -35,7 +36,7 @@ type issueResponse struct {
 	Line uint32 `json:"line,omitempty"`
 }
 
-func writeStatus(w http.ResponseWriter, result lifecycle.Status, err error) {
+func writeStatus(w http.ResponseWriter, result domain.Status, err error) {
 	status := statusResponse(result)
 	if err == nil {
 		writeJSON(w, http.StatusOK, status)
@@ -58,39 +59,39 @@ func writeJSON(w http.ResponseWriter, code int, body any) {
 
 func publicError(err error) (int, string) {
 	switch {
-	case errors.Is(err, lifecycle.ErrRevocationDisabled):
-		return http.StatusConflict, lifecycle.ErrRevocationDisabled.Error()
-	case errors.Is(err, lifecycle.ErrRevocationRejected):
-		return http.StatusBadRequest, lifecycle.ErrRevocationRejected.Error()
-	case errors.Is(err, lifecycle.ErrRevocationUnavailable):
-		return http.StatusServiceUnavailable, lifecycle.ErrRevocationUnavailable.Error()
-	case errors.Is(err, lifecycle.ErrSessionNotFound):
-		return http.StatusNotFound, lifecycle.ErrSessionNotFound.Error()
-	case errors.Is(err, lifecycle.ErrNotReady):
-		return http.StatusConflict, lifecycle.ErrNotReady.Error()
-	case errors.Is(err, lifecycle.ErrExecutionChanged):
-		return http.StatusConflict, lifecycle.ErrExecutionChanged.Error()
-	case errors.Is(err, lifecycle.ErrManagement):
-		return http.StatusServiceUnavailable, lifecycle.ErrManagement.Error()
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return http.StatusNotFound, lifecycle.ErrNotFound.Error()
-	case errors.Is(err, lifecycle.ErrBusy):
-		return http.StatusConflict, lifecycle.ErrBusy.Error()
-	case errors.Is(err, lifecycle.ErrTooLarge):
-		return http.StatusRequestEntityTooLarge, lifecycle.ErrTooLarge.Error()
-	case errors.Is(err, lifecycle.ErrRejected):
-		return http.StatusBadRequest, lifecycle.ErrRejected.Error()
+	case errors.Is(err, accessdomain.ErrRevocationDisabled):
+		return http.StatusConflict, accessdomain.ErrRevocationDisabled.Error()
+	case errors.Is(err, accessdomain.ErrRevocationRejected):
+		return http.StatusBadRequest, accessdomain.ErrRevocationRejected.Error()
+	case errors.Is(err, accessdomain.ErrRevocationUnavailable):
+		return http.StatusServiceUnavailable, accessdomain.ErrRevocationUnavailable.Error()
+	case errors.Is(err, domain.ErrSessionNotFound):
+		return http.StatusNotFound, domain.ErrSessionNotFound.Error()
+	case errors.Is(err, domain.ErrNotReady):
+		return http.StatusConflict, domain.ErrNotReady.Error()
+	case errors.Is(err, domain.ErrExecutionChanged):
+		return http.StatusConflict, domain.ErrExecutionChanged.Error()
+	case errors.Is(err, domain.ErrManagement):
+		return http.StatusServiceUnavailable, domain.ErrManagement.Error()
+	case errors.Is(err, domain.ErrNotFound):
+		return http.StatusNotFound, domain.ErrNotFound.Error()
+	case errors.Is(err, domain.ErrBusy):
+		return http.StatusConflict, domain.ErrBusy.Error()
+	case errors.Is(err, domain.ErrTooLarge):
+		return http.StatusRequestEntityTooLarge, domain.ErrTooLarge.Error()
+	case errors.Is(err, domain.ErrRejected):
+		return http.StatusBadRequest, domain.ErrRejected.Error()
 	case errors.Is(err, context.DeadlineExceeded):
 		return http.StatusGatewayTimeout, "openvpn operation deadline exceeded"
 	case errors.Is(err, context.Canceled):
 		return http.StatusRequestTimeout, "openvpn operation canceled"
-	case errors.Is(err, lifecycle.ErrSourceUnavailable):
-		return http.StatusServiceUnavailable, lifecycle.ErrSourceUnavailable.Error()
-	case errors.Is(err, lifecycle.ErrCheckFailed):
-		return http.StatusServiceUnavailable, lifecycle.ErrCheckFailed.Error()
-	case errors.Is(err, lifecycle.ErrStopFailed):
-		return http.StatusServiceUnavailable, lifecycle.ErrStopFailed.Error()
+	case errors.Is(err, domain.ErrSourceUnavailable):
+		return http.StatusServiceUnavailable, domain.ErrSourceUnavailable.Error()
+	case errors.Is(err, domain.ErrCheckFailed):
+		return http.StatusServiceUnavailable, domain.ErrCheckFailed.Error()
+	case errors.Is(err, domain.ErrStopFailed):
+		return http.StatusServiceUnavailable, domain.ErrStopFailed.Error()
 	default:
-		return http.StatusServiceUnavailable, lifecycle.ErrStartFailed.Error()
+		return http.StatusServiceUnavailable, domain.ErrStartFailed.Error()
 	}
 }

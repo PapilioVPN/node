@@ -7,8 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/access"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	access "github.com/PapilioVPN/node/internal/engines/openvpn/access/services"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 )
 
 type Driver struct {
@@ -18,9 +18,9 @@ type Driver struct {
 	RuntimeDirectory string
 }
 
-func (d Driver) Check(ctx context.Context, source []byte) (lifecycle.Issue, error) {
+func (d Driver) Check(ctx context.Context, source []byte) (domain.Issue, error) {
 	if err := ctx.Err(); err != nil {
-		return lifecycle.Issue{}, err
+		return domain.Issue{}, err
 	}
 	if issue := checkSource(source, d.Revocations != nil); issue.Code != "" {
 		return issue, nil
@@ -32,13 +32,13 @@ func (d Driver) Check(ctx context.Context, source []byte) (lifecycle.Issue, erro
 	cmd.Stdin = bytes.NewReader(source)
 	if err := cmd.Run(); err != nil {
 		if cause := ctx.Err(); cause != nil {
-			return lifecycle.Issue{}, cause
+			return domain.Issue{}, cause
 		}
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && exit.ExitCode() == 1 {
-			return lifecycle.Issue{Code: "options_rejected"}, nil
+			return domain.Issue{Code: "options_rejected"}, nil
 		}
-		return lifecycle.Issue{}, errors.Join(lifecycle.ErrCheckFailed, err)
+		return domain.Issue{}, errors.Join(domain.ErrCheckFailed, err)
 	}
-	return lifecycle.Issue{}, nil
+	return domain.Issue{}, nil
 }

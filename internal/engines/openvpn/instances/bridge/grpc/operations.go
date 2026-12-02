@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "github.com/PapilioVPN/node/internal/engines/openvpn/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -40,7 +40,7 @@ func (h *handlers) DisconnectSession(ctx context.Context, req *pb.DisconnectOpen
 }
 
 func (h *handlers) GetLogs(req *pb.OpenVPNLogsRequest, stream pb.OpenVPNOperationsService_GetLogsServer) error {
-	err := h.service.FollowLogs(stream.Context(), req.GetId(), req.GetExecutionId(), req.GetAfterSequence(), func(batch lifecycle.LogBatch) error {
+	err := h.service.FollowLogs(stream.Context(), req.GetId(), req.GetExecutionId(), req.GetAfterSequence(), func(batch domain.LogBatch) error {
 		r := &pb.OpenVPNLogBatch{ExecutionId: batch.ExecutionID, Dropped: batch.Dropped, Entries: make([]*pb.OpenVPNLog, 0, len(batch.Entries))}
 		for _, entry := range batch.Entries {
 			r.Entries = append(r.Entries, &pb.OpenVPNLog{

@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 
+	accessdomain "github.com/PapilioVPN/node/internal/engines/openvpn/access/domain"
 	pb "github.com/PapilioVPN/node/internal/engines/openvpn/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func instanceResult(value lifecycle.Status, err error) (*pb.OpenVPNInstanceStatus, error) {
+func instanceResult(value domain.Status, err error) (*pb.OpenVPNInstanceStatus, error) {
 	r := &pb.OpenVPNInstanceStatus{
 		Id: value.ID, State: instanceState(value.State), NodeVersion: value.NodeVersion,
 		OpenvpnVersion: value.OpenVPNVersion, ExecutionId: value.ExecutionID, StartAction: startAction(value.StartAction),
@@ -32,69 +33,69 @@ func instanceResult(value lifecycle.Status, err error) (*pb.OpenVPNInstanceStatu
 
 func rpcError(err error) *status.Status {
 	switch {
-	case errors.Is(err, lifecycle.ErrRevocationDisabled):
-		return status.New(codes.FailedPrecondition, lifecycle.ErrRevocationDisabled.Error())
-	case errors.Is(err, lifecycle.ErrRevocationRejected):
-		return status.New(codes.InvalidArgument, lifecycle.ErrRevocationRejected.Error())
-	case errors.Is(err, lifecycle.ErrRevocationUnavailable):
-		return status.New(codes.Unavailable, lifecycle.ErrRevocationUnavailable.Error())
-	case errors.Is(err, lifecycle.ErrSessionNotFound):
-		return status.New(codes.NotFound, lifecycle.ErrSessionNotFound.Error())
-	case errors.Is(err, lifecycle.ErrNotReady):
-		return status.New(codes.FailedPrecondition, lifecycle.ErrNotReady.Error())
-	case errors.Is(err, lifecycle.ErrExecutionChanged):
-		return status.New(codes.FailedPrecondition, lifecycle.ErrExecutionChanged.Error())
-	case errors.Is(err, lifecycle.ErrManagement):
-		return status.New(codes.Unavailable, lifecycle.ErrManagement.Error())
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return status.New(codes.NotFound, lifecycle.ErrNotFound.Error())
-	case errors.Is(err, lifecycle.ErrBusy):
-		return status.New(codes.Aborted, lifecycle.ErrBusy.Error())
-	case errors.Is(err, lifecycle.ErrTooLarge):
-		return status.New(codes.ResourceExhausted, lifecycle.ErrTooLarge.Error())
-	case errors.Is(err, lifecycle.ErrRejected):
-		return status.New(codes.InvalidArgument, lifecycle.ErrRejected.Error())
+	case errors.Is(err, accessdomain.ErrRevocationDisabled):
+		return status.New(codes.FailedPrecondition, accessdomain.ErrRevocationDisabled.Error())
+	case errors.Is(err, accessdomain.ErrRevocationRejected):
+		return status.New(codes.InvalidArgument, accessdomain.ErrRevocationRejected.Error())
+	case errors.Is(err, accessdomain.ErrRevocationUnavailable):
+		return status.New(codes.Unavailable, accessdomain.ErrRevocationUnavailable.Error())
+	case errors.Is(err, domain.ErrSessionNotFound):
+		return status.New(codes.NotFound, domain.ErrSessionNotFound.Error())
+	case errors.Is(err, domain.ErrNotReady):
+		return status.New(codes.FailedPrecondition, domain.ErrNotReady.Error())
+	case errors.Is(err, domain.ErrExecutionChanged):
+		return status.New(codes.FailedPrecondition, domain.ErrExecutionChanged.Error())
+	case errors.Is(err, domain.ErrManagement):
+		return status.New(codes.Unavailable, domain.ErrManagement.Error())
+	case errors.Is(err, domain.ErrNotFound):
+		return status.New(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrBusy):
+		return status.New(codes.Aborted, domain.ErrBusy.Error())
+	case errors.Is(err, domain.ErrTooLarge):
+		return status.New(codes.ResourceExhausted, domain.ErrTooLarge.Error())
+	case errors.Is(err, domain.ErrRejected):
+		return status.New(codes.InvalidArgument, domain.ErrRejected.Error())
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.New(codes.DeadlineExceeded, "openvpn operation deadline exceeded")
 	case errors.Is(err, context.Canceled):
 		return status.New(codes.Canceled, "openvpn operation canceled")
-	case errors.Is(err, lifecycle.ErrSourceUnavailable):
-		return status.New(codes.Unavailable, lifecycle.ErrSourceUnavailable.Error())
-	case errors.Is(err, lifecycle.ErrCheckFailed):
-		return status.New(codes.Unavailable, lifecycle.ErrCheckFailed.Error())
-	case errors.Is(err, lifecycle.ErrStopFailed):
-		return status.New(codes.Unavailable, lifecycle.ErrStopFailed.Error())
+	case errors.Is(err, domain.ErrSourceUnavailable):
+		return status.New(codes.Unavailable, domain.ErrSourceUnavailable.Error())
+	case errors.Is(err, domain.ErrCheckFailed):
+		return status.New(codes.Unavailable, domain.ErrCheckFailed.Error())
+	case errors.Is(err, domain.ErrStopFailed):
+		return status.New(codes.Unavailable, domain.ErrStopFailed.Error())
 	default:
-		return status.New(codes.Unavailable, lifecycle.ErrStartFailed.Error())
+		return status.New(codes.Unavailable, domain.ErrStartFailed.Error())
 	}
 }
 
-func instanceState(s lifecycle.State) pb.OpenVPNInstanceState {
+func instanceState(s domain.State) pb.OpenVPNInstanceState {
 	switch s {
-	case lifecycle.Stopped:
+	case domain.Stopped:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_STOPPED
-	case lifecycle.Starting:
+	case domain.Starting:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_STARTING
-	case lifecycle.Ready:
+	case domain.Ready:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_READY
-	case lifecycle.Stopping:
+	case domain.Stopping:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_STOPPING
-	case lifecycle.Failed:
+	case domain.Failed:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_FAILED
 	default:
 		return pb.OpenVPNInstanceState_OPEN_VPN_INSTANCE_STATE_UNSPECIFIED
 	}
 }
 
-func startAction(action lifecycle.StartAction) pb.OpenVPNStartAction {
+func startAction(action domain.StartAction) pb.OpenVPNStartAction {
 	switch action {
-	case lifecycle.Started:
+	case domain.Started:
 		return pb.OpenVPNStartAction_OPEN_VPN_START_ACTION_STARTED
-	case lifecycle.Heartbeat:
+	case domain.Heartbeat:
 		return pb.OpenVPNStartAction_OPEN_VPN_START_ACTION_HEARTBEAT
-	case lifecycle.Restarted:
+	case domain.Restarted:
 		return pb.OpenVPNStartAction_OPEN_VPN_START_ACTION_RESTARTED
-	case lifecycle.Recovered:
+	case domain.Recovered:
 		return pb.OpenVPNStartAction_OPEN_VPN_START_ACTION_RECOVERED
 	default:
 		return pb.OpenVPNStartAction_OPEN_VPN_START_ACTION_UNSPECIFIED

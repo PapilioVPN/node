@@ -1,6 +1,8 @@
 package native
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestStatus3ParsesFullWidthCountersAndSessionIdentity(t *testing.T) {
 	lines := []string{

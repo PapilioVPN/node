@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "github.com/PapilioVPN/node/internal/engines/openvpn/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/services"
 )
 
 type handlers struct {
@@ -12,7 +12,7 @@ type handlers struct {
 	pb.UnimplementedOpenVPNConfigsServiceServer
 	pb.UnimplementedOpenVPNOperationsServiceServer
 	pb.UnimplementedOpenVPNAccessServiceServer
-	service *lifecycle.Service
+	service *services.Service
 }
 
 func (h *handlers) Start(ctx context.Context, req *pb.OpenVPNStartRequest) (*pb.OpenVPNInstanceStatus, error) {

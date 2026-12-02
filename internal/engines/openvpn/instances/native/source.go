@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/openvpn/instances/domain"
 )
 
 // Managed server profiles permit data-plane and TLS options. Node owns the
@@ -23,13 +23,14 @@ var directives = strings.Fields(
 		"tls-crypt-v2 tls-groups tls-server tls-timeout tls-version-max tls-version-min topology " +
 		"tran-window tun-mtu tun-mtu-extra txqueuelen user username-as-common-name verb verify-client-cert " +
 		"verify-x509-name x509-username-field")
+
 var inlineFiles = []string{"ca", "cert", "crl-verify", "dh", "extra-certs", "key", "tls-auth", "tls-crypt", "tls-crypt-v2"}
 
-func checkSource(source []byte, managedRevocations bool) lifecycle.Issue {
+func checkSource(source []byte, managedRevocations bool) domain.Issue {
 	// Keep the framing below OpenVPN 2.6's fgets buffer limit in both the
 	// outer options and inline reader. They must see the same line boundaries.
 	if len(bytes.TrimSpace(source)) == 0 || bytes.IndexByte(source, 0) >= 0 {
-		return lifecycle.Issue{Code: "invalid_source"}
+		return domain.Issue{Code: "invalid_source"}
 	}
 	var closing []byte
 	var line uint32
@@ -39,7 +40,7 @@ func checkSource(source []byte, managedRevocations bool) lifecycle.Issue {
 		raw, rest, _ := bytes.Cut(source, []byte{'\n'})
 		source = rest
 		if len(raw) >= 255 {
-			return lifecycle.Issue{Code: "invalid_source", Line: line}
+			return domain.Issue{Code: "invalid_source", Line: line}
 		}
 		if line == 1 {
 			raw = bytes.TrimPrefix(raw, []byte{0xef, 0xbb, 0xbf})
@@ -48,7 +49,7 @@ func checkSource(source []byte, managedRevocations bool) lifecycle.Issue {
 		if closing != nil {
 			if bytes.HasPrefix(value, closing) {
 				if !bytes.Equal(value, closing) {
-					return lifecycle.Issue{Code: "invalid_source", Line: line}
+					return domain.Issue{Code: "invalid_source", Line: line}
 				}
 				closing = nil
 			}
@@ -59,7 +60,7 @@ func checkSource(source []byte, managedRevocations bool) lifecycle.Issue {
 		}
 		if value[0] == '<' && value[len(value)-1] == '>' && slices.Contains(inlineFiles, string(value[1:len(value)-1])) {
 			if managedRevocations && (bytes.Equal(value, []byte("<ca>")) || bytes.Equal(value, []byte("<crl-verify>"))) {
-				return lifecycle.Issue{Code: "unsupported_directive", Line: line}
+				return domain.Issue{Code: "unsupported_directive", Line: line}
 			}
 			closing = append([]byte("</"), value[1:]...)
 			hasDirective = true
@@ -74,17 +75,17 @@ func checkSource(source []byte, managedRevocations bool) lifecycle.Issue {
 		first = bytes.TrimPrefix(first, []byte("--"))
 		if !slices.Contains(directives, string(first)) ||
 			managedRevocations && slices.Contains([]string{"ca", "capath", "crl-verify"}, string(first)) {
-			return lifecycle.Issue{Code: "unsupported_directive", Line: line}
+			return domain.Issue{Code: "unsupported_directive", Line: line}
 		}
 		// The managed profile uses client certificates. A future external
 		// authentication policy can own other verification modes.
 		if bytes.Equal(first, []byte("verify-client-cert")) && !bytes.Equal(args, []byte("require")) {
-			return lifecycle.Issue{Code: "unsupported_directive", Line: line}
+			return domain.Issue{Code: "unsupported_directive", Line: line}
 		}
 		hasDirective = true
 	}
 	if closing != nil || !hasDirective {
-		return lifecycle.Issue{Code: "invalid_source", Line: line}
+		return domain.Issue{Code: "invalid_source", Line: line}
 	}
-	return lifecycle.Issue{}
+	return domain.Issue{}
 }
