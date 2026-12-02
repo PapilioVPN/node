@@ -5,7 +5,7 @@ import (
 	grpcapi "github.com/PapilioVPN/node/internal/engines/hysteria/configs/bridge/grpc"
 	httpapi "github.com/PapilioVPN/node/internal/engines/hysteria/configs/bridge/http"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/preflight"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/validation"
+	validation "github.com/PapilioVPN/node/internal/engines/hysteria/configs/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 )

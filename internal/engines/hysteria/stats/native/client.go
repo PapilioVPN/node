@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
-	stats "github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/domain"
 )
 
 // OpenOwned checks the child owns the bound listener before sending the
@@ -26,7 +26,7 @@ import (
 func OpenOwned(ctx context.Context, pid int, address netip.AddrPort, secret string) (*Client, error) {
 	socket, ok := findListener(pid, address)
 	if !ok {
-		return nil, stats.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	client := newStatsClient(address.String(), secret, socket)
 	if err := client.probe(ctx); err != nil {
@@ -133,12 +133,12 @@ func (s *Client) probe(ctx context.Context) error {
 	return err
 }
 
-func (s *Client) Traffic(ctx context.Context, clear bool) (map[string]stats.Counter, error) {
+func (s *Client) Traffic(ctx context.Context, clear bool) (map[string]domain.Counter, error) {
 	path := "/traffic"
 	if clear {
 		path += "?clear=1"
 	}
-	return nativeJSON[stats.Counter](ctx, s, path, clear)
+	return nativeJSON[domain.Counter](ctx, s, path, clear)
 }
 
 func (s *Client) Online(ctx context.Context) (map[string]uint64, error) {
@@ -148,7 +148,7 @@ func (s *Client) Online(ctx context.Context) (map[string]uint64, error) {
 func (s *Client) Kick(ctx context.Context, ids []string) error {
 	b, err := json.Marshal(ids)
 	if err != nil {
-		return stats.ErrInvalid
+		return domain.ErrInvalid
 	}
 	_, err = s.request(ctx, "POST", "/kick", bytes.NewReader(b), true, 0)
 	return err
@@ -162,9 +162,9 @@ func nativeJSON[V any](ctx context.Context, s *Client, path string, mutation boo
 	var rows map[string]V
 	if json.Unmarshal(data, &rows) != nil || rows == nil {
 		if mutation {
-			return nil, stats.ErrEffectUnknown
+			return nil, domain.ErrEffectUnknown
 		}
-		return nil, stats.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	return rows, nil
 }
@@ -175,17 +175,17 @@ func (s *Client) request(ctx context.Context, method, path string, body io.Reade
 	}
 	req, err := http.NewRequestWithContext(ctx, method, s.base+path, body)
 	if err != nil {
-		return nil, stats.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	req.Header.Set("Authorization", s.secret)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	client := s.read
-	failure := stats.ErrUnavailable
+	failure := domain.ErrUnavailable
 	if mutation {
 		client = s.mutate
-		failure = stats.ErrEffectUnknown
+		failure = domain.ErrEffectUnknown
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -204,9 +204,9 @@ func (s *Client) request(ctx context.Context, method, path string, body io.Reade
 	}
 	if int64(len(data)) > max {
 		if mutation {
-			return nil, stats.ErrEffectUnknown
+			return nil, domain.ErrEffectUnknown
 		}
-		return nil, stats.ErrTooLarge
+		return nil, domain.ErrTooLarge
 	}
 	return data, nil
 }

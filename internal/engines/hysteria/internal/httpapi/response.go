@@ -9,8 +9,8 @@ import (
 	"net/http"
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	logsdomain "github.com/PapilioVPN/node/internal/engines/hysteria/logs/domain"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/domain"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -55,22 +55,22 @@ func WriteError(w http.ResponseWriter, err error) {
 
 func ErrorStatus(err error) (int, string) {
 	switch {
-	case errors.Is(err, fault.ErrNotFound), errors.Is(err, observations.ErrNotFound):
+	case errors.Is(err, fault.ErrNotFound), errors.Is(err, domain.ErrNotFound):
 		return http.StatusNotFound, fault.ErrNotFound.Error()
-	case errors.Is(err, fault.ErrInvalid), errors.Is(err, observations.ErrInvalid):
+	case errors.Is(err, fault.ErrInvalid), errors.Is(err, domain.ErrInvalid):
 		return http.StatusBadRequest, fault.ErrInvalid.Error()
 	case errors.Is(err, fault.ErrTooLarge):
 		return http.StatusRequestEntityTooLarge, fault.ErrTooLarge.Error()
 	case errors.Is(err, fault.ErrBusy):
 		return http.StatusConflict, fault.ErrBusy.Error()
-	case errors.Is(err, fault.ErrInactive), errors.Is(err, observations.ErrInactive), errors.Is(err, live.ErrInactive):
+	case errors.Is(err, fault.ErrInactive), errors.Is(err, domain.ErrInactive), errors.Is(err, logsdomain.ErrInactive):
 		return http.StatusConflict, fault.ErrInactive.Error()
-	case errors.Is(err, observations.ErrCapacity), errors.Is(err, live.ErrCapacity):
+	case errors.Is(err, domain.ErrCapacity), errors.Is(err, logsdomain.ErrCapacity):
 		return http.StatusTooManyRequests, "Hysteria operation capacity reached"
-	case errors.Is(err, observations.ErrTooLarge):
-		return http.StatusUnprocessableEntity, observations.ErrTooLarge.Error()
-	case errors.Is(err, observations.ErrEffectUnknown):
-		return http.StatusServiceUnavailable, observations.ErrEffectUnknown.Error()
+	case errors.Is(err, domain.ErrTooLarge):
+		return http.StatusUnprocessableEntity, domain.ErrTooLarge.Error()
+	case errors.Is(err, domain.ErrEffectUnknown):
+		return http.StatusServiceUnavailable, domain.ErrEffectUnknown.Error()
 	case errors.Is(err, context.Canceled):
 		return http.StatusRequestTimeout, "Hysteria operation canceled"
 	case errors.Is(err, context.DeadlineExceeded):

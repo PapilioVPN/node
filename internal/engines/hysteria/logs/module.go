@@ -4,10 +4,10 @@ package logs
 import (
 	"context"
 
-	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	grpcapi "github.com/PapilioVPN/node/internal/engines/hysteria/logs/bridge/grpc"
 	httpapi "github.com/PapilioVPN/node/internal/engines/hysteria/logs/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/hysteria/logs/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 )

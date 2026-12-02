@@ -17,30 +17,12 @@ import (
 	"syscall"
 	"unicode"
 
+	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/domain"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
 	"go.yaml.in/yaml/v3"
 )
 
 type Source struct{ Path string }
-
-const MaxBytes = 1 << 20
-
-type Prepared struct {
-	StatsAddress netip.AddrPort
-	StatsSecret  string
-}
-
-type Issue string
-
-const (
-	InvalidYAML       Issue = "invalid_yaml"
-	UnsupportedSource Issue = "unsupported_source"
-	InvalidListener   Issue = "invalid_listener"
-	InvalidStats      Issue = "invalid_traffic_stats"
-	InvalidTLS        Issue = "invalid_tls"
-	InvalidAuth       Issue = "invalid_auth"
-)
-const ValidationScope = "node_preflight"
 
 func (b Source) Read(ctx context.Context, source []byte) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
@@ -48,7 +30,7 @@ func (b Source) Read(ctx context.Context, source []byte) ([]byte, error) {
 	}
 	if source == nil {
 		var err error
-		source, err = readFile(b.Path, MaxBytes)
+		source, err = readFile(b.Path, domain.MaxBytes)
 		if err != nil {
 			return nil, err
 		}
@@ -56,7 +38,7 @@ func (b Source) Read(ctx context.Context, source []byte) ([]byte, error) {
 	if len(source) == 0 {
 		return nil, fault.ErrInvalid
 	}
-	if len(source) > MaxBytes {
+	if len(source) > domain.MaxBytes {
 		return nil, fault.ErrTooLarge
 	}
 	return source, ctx.Err()
@@ -150,21 +132,21 @@ func safeTree(root *yaml.Node) bool {
 	return true
 }
 
-func (b Source) Check(ctx context.Context, source []byte) (Prepared, Issue, error) {
+func (b Source) Check(ctx context.Context, source []byte) (domain.Prepared, domain.Issue, error) {
 	if err := ctx.Err(); err != nil {
-		return Prepared{}, "", err
+		return domain.Prepared{}, "", err
 	}
-	reject := func(issue Issue) (Prepared, Issue, error) {
-		return Prepared{}, issue, ctx.Err()
+	reject := func(issue domain.Issue) (domain.Prepared, domain.Issue, error) {
+		return domain.Prepared{}, issue, ctx.Err()
 	}
 	d := yaml.NewDecoder(bytes.NewReader(source))
 	var doc, extra yaml.Node
 	if d.Decode(&doc) != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode || d.Decode(&extra) != io.EOF {
-		return reject(InvalidYAML)
+		return reject(domain.InvalidYAML)
 	}
 	root := doc.Content[0]
 	if !safeTree(root) {
-		return reject(UnsupportedSource)
+		return reject(domain.UnsupportedSource)
 	}
 	m := fields(root)
 	auth := fields(m["auth"])
@@ -173,17 +155,17 @@ func (b Source) Check(ctx context.Context, source []byte) (Prepared, Issue, erro
 	for _, section := range []mapping{m, auth, authHTTP, mimic, masq, fields(m["trafficstats"]), fields(m["tls"])} {
 		for key := range section {
 			if strings.ContainsRune(key, '.') {
-				return reject(UnsupportedSource)
+				return reject(domain.UnsupportedSource)
 			}
 		}
 	}
 	if m["acme"] != nil || m["realm"] != nil || m["mimic"] != nil && (mimic == nil || !mimic.falseOrAbsent("enabled")) ||
 		m["masquerade"] != nil && (masq == nil || !masq.stringField("type") || !masq.stringField("listenhttp") || !masq.stringField("listenhttps") ||
 			strings.EqualFold(masq.text("type"), "file") || masq.text("listenhttp") != "" || masq.text("listenhttps") != "") {
-		return reject(UnsupportedSource)
+		return reject(domain.UnsupportedSource)
 	}
 	if !m.stringField("listen") || !singleUDP(m.text("listen")) {
-		return reject(InvalidListener)
+		return reject(domain.InvalidListener)
 	}
 	stats := fields(m["trafficstats"])
 	address, err := netip.ParseAddrPort(stats.text("listen"))
@@ -191,18 +173,18 @@ func (b Source) Check(ctx context.Context, source []byte) (Prepared, Issue, erro
 	if err != nil || address.Port() == 0 || !address.Addr().Is4() || !address.Addr().IsLoopback() ||
 		strings.TrimSpace(secret) != secret || len(secret) < 1 || len(secret) > 512 ||
 		strings.IndexFunc(secret, func(r rune) bool { return unicode.IsControl(r) }) >= 0 {
-		return reject(InvalidStats)
+		return reject(domain.InvalidStats)
 	}
 	if !validAuth(auth) {
-		return reject(InvalidAuth)
+		return reject(domain.InvalidAuth)
 	}
 	if !checkTLS(filepath.Dir(b.Path), fields(m["tls"])) {
-		return reject(InvalidTLS)
+		return reject(domain.InvalidTLS)
 	}
 	if err := ctx.Err(); err != nil {
-		return Prepared{}, "", err
+		return domain.Prepared{}, "", err
 	}
-	return Prepared{StatsAddress: address, StatsSecret: secret}, "", nil
+	return domain.Prepared{StatsAddress: address, StatsSecret: secret}, "", nil
 }
 
 func singleUDP(addr string) bool {

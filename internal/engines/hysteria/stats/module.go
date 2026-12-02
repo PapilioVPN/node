@@ -4,10 +4,10 @@ package stats
 import (
 	"context"
 
-	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	grpcapi "github.com/PapilioVPN/node/internal/engines/hysteria/stats/bridge/grpc"
 	httpapi "github.com/PapilioVPN/node/internal/engines/hysteria/stats/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	observations "github.com/PapilioVPN/node/internal/engines/hysteria/stats/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 )

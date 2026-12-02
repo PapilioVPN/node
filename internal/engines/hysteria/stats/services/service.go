@@ -1,4 +1,4 @@
-package observations
+package services
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/domain"
 )
 
 type Service struct {
@@ -18,30 +20,30 @@ func New(current func(context.Context, string) (Execution, error)) *Service {
 	return &Service{current: current, slots: make(chan struct{}, 8)}
 }
 
-func (s *Service) GetRuntimeStats(ctx context.Context, id string) (Runtime, error) {
+func (s *Service) GetRuntimeStats(ctx context.Context, id string) (domain.Runtime, error) {
 	ex, err := s.current(ctx, id)
 	if err != nil {
-		return Runtime{}, err
+		return domain.Runtime{}, err
 	}
-	return Runtime{Execution: ex.Number, ReadySinceUnixNano: ex.ReadyAt.UnixNano(), UptimeSeconds: uint64(time.Since(ex.ReadyAt) / time.Second)}, nil
+	return domain.Runtime{Execution: ex.Number, ReadySinceUnixNano: ex.ReadyAt.UnixNano(), UptimeSeconds: uint64(time.Since(ex.ReadyAt) / time.Second)}, nil
 }
 
-func (s *Service) GetTraffic(ctx context.Context, id, user string) (Entry, error) {
+func (s *Service) GetTraffic(ctx context.Context, id, user string) (domain.Entry, error) {
 	if !validUser(user) {
-		return Entry{}, ErrInvalid
+		return domain.Entry{}, domain.ErrInvalid
 	}
 	rows, err := s.traffic(ctx, id, false)
 	if err != nil {
-		return Entry{}, err
+		return domain.Entry{}, err
 	}
 	r, ok := rows[user]
 	if !ok {
-		return Entry{}, ErrNotFound
+		return domain.Entry{}, domain.ErrNotFound
 	}
-	return Entry{UserID: user, Counter: r}, nil
+	return domain.Entry{UserID: user, Counter: r}, nil
 }
 
-func (s *Service) ListTraffic(ctx context.Context, id string) ([]Entry, error) {
+func (s *Service) ListTraffic(ctx context.Context, id string) ([]domain.Entry, error) {
 	rows, err := s.traffic(ctx, id, false)
 	if err != nil {
 		return nil, err
@@ -49,7 +51,7 @@ func (s *Service) ListTraffic(ctx context.Context, id string) ([]Entry, error) {
 	return entries(rows), nil
 }
 
-func (s *Service) ResetTraffic(ctx context.Context, id string) ([]Entry, error) {
+func (s *Service) ResetTraffic(ctx context.Context, id string) ([]domain.Entry, error) {
 	rows, err := s.traffic(ctx, id, true)
 	if err != nil {
 		return nil, err
@@ -57,7 +59,7 @@ func (s *Service) ResetTraffic(ctx context.Context, id string) ([]Entry, error) 
 	return entries(rows), nil
 }
 
-func (s *Service) traffic(ctx context.Context, id string, clear bool) (map[string]Counter, error) {
+func (s *Service) traffic(ctx context.Context, id string, clear bool) (map[string]domain.Counter, error) {
 	ex, call, release, err := s.admit(ctx, id)
 	if err != nil {
 		return nil, err
@@ -67,7 +69,7 @@ func (s *Service) traffic(ctx context.Context, id string, clear bool) (map[strin
 	return rows, finish(ctx, call, ex, err, clear)
 }
 
-func (s *Service) ListOnlineUsers(ctx context.Context, id string) ([]OnlineUser, error) {
+func (s *Service) ListOnlineUsers(ctx context.Context, id string) ([]domain.OnlineUser, error) {
 	ex, call, release, err := s.admit(ctx, id)
 	if err != nil {
 		return nil, err
@@ -77,22 +79,22 @@ func (s *Service) ListOnlineUsers(ctx context.Context, id string) ([]OnlineUser,
 	if err := finish(ctx, call, ex, err, false); err != nil {
 		return nil, err
 	}
-	res := make([]OnlineUser, 0, len(rows))
+	res := make([]domain.OnlineUser, 0, len(rows))
 	for id, n := range rows {
-		res = append(res, OnlineUser{UserID: id, Devices: n})
+		res = append(res, domain.OnlineUser{UserID: id, Devices: n})
 	}
-	slices.SortFunc(res, func(a, b OnlineUser) int { return strings.Compare(a.UserID, b.UserID) })
+	slices.SortFunc(res, func(a, b domain.OnlineUser) int { return strings.Compare(a.UserID, b.UserID) })
 	return res, nil
 }
 
 func (s *Service) DisconnectUsers(ctx context.Context, id string, ids []string) error {
-	if len(ids) == 0 || len(ids) > MaxKickIDs {
-		return ErrInvalid
+	if len(ids) == 0 || len(ids) > domain.MaxKickIDs {
+		return domain.ErrInvalid
 	}
 	seen := make(map[string]struct{}, len(ids))
 	for _, name := range ids {
 		if _, ok := seen[name]; ok || !validUser(name) {
-			return ErrInvalid
+			return domain.ErrInvalid
 		}
 		seen[name] = struct{}{}
 	}
@@ -105,15 +107,15 @@ func (s *Service) DisconnectUsers(ctx context.Context, id string, ids []string) 
 }
 
 func validUser(s string) bool {
-	return s != "" && len(s) <= MaxUserIDBytes && utf8.ValidString(s) && strings.IndexFunc(s, unicode.IsControl) < 0
+	return s != "" && len(s) <= domain.MaxUserIDBytes && utf8.ValidString(s) && strings.IndexFunc(s, unicode.IsControl) < 0
 }
 
-func entries(rows map[string]Counter) []Entry {
-	res := make([]Entry, 0, len(rows))
+func entries(rows map[string]domain.Counter) []domain.Entry {
+	res := make([]domain.Entry, 0, len(rows))
 	for id, c := range rows {
-		res = append(res, Entry{UserID: id, Counter: c})
+		res = append(res, domain.Entry{UserID: id, Counter: c})
 	}
-	slices.SortFunc(res, func(a, b Entry) int { return strings.Compare(a.UserID, b.UserID) })
+	slices.SortFunc(res, func(a, b domain.Entry) int { return strings.Compare(a.UserID, b.UserID) })
 	return res
 }
 
@@ -125,7 +127,7 @@ func (s *Service) admit(ctx context.Context, id string) (Execution, context.Cont
 	select {
 	case s.slots <- struct{}{}:
 	default:
-		return Execution{}, nil, nil, ErrCapacity
+		return Execution{}, nil, nil, domain.ErrCapacity
 	}
 	call, cancel := context.WithTimeout(ctx, 2*time.Second)
 	stop := context.AfterFunc(ex.Lifetime, cancel)
@@ -138,7 +140,7 @@ func (s *Service) admit(ctx context.Context, id string) (Execution, context.Cont
 		if ctx.Err() != nil {
 			return Execution{}, nil, nil, ctx.Err()
 		}
-		return Execution{}, nil, nil, ErrInactive
+		return Execution{}, nil, nil, domain.ErrInactive
 	}
 	return ex, call, release, nil
 }
@@ -149,7 +151,7 @@ func finish(parent, call context.Context, ex Execution, err error, mutating bool
 			return err
 		}
 		if call.Err() != nil || ex.Lifetime.Err() != nil {
-			return ErrEffectUnknown
+			return domain.ErrEffectUnknown
 		}
 		return nil
 	}
@@ -157,7 +159,7 @@ func finish(parent, call context.Context, ex Execution, err error, mutating bool
 		return parent.Err()
 	}
 	if ex.Lifetime.Err() != nil {
-		return ErrInactive
+		return domain.ErrInactive
 	}
 	if call.Err() != nil {
 		return call.Err()

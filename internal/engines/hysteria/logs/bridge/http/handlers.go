@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/httpapi"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/hysteria/logs/services"
 	"github.com/go-chi/chi/v5"
 )
 

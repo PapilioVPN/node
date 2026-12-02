@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
-	logs "github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
+	logs "github.com/PapilioVPN/node/internal/engines/hysteria/logs/services"
 	statsnative "github.com/PapilioVPN/node/internal/engines/hysteria/stats/native"
-	stats "github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	stats "github.com/PapilioVPN/node/internal/engines/hysteria/stats/services"
 )
 
 const (

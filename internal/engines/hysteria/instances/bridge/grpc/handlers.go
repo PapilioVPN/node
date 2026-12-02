@@ -9,7 +9,8 @@ import (
 
 	"github.com/PapilioVPN/node/internal/buildinfo"
 	v1 "github.com/PapilioVPN/node/internal/engines/hysteria/instances/bridge/grpc/proto/v1"
-	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/domain"
+	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/grpcapi"
 	"google.golang.org/grpc"
 )
@@ -27,12 +28,12 @@ func (h *instanceHandler) GetStatus(ctx context.Context, r *v1.HysteriaInstanceR
 	return statusResult(h.service.GetStatus(ctx, r.GetId()))
 }
 func (h *instanceHandler) Start(ctx context.Context, r *v1.StartHysteriaRequest) (*v1.HysteriaInstanceStatus, error) {
-	return statusResult(h.service.Start(ctx, instances.ConfigRequest{ID: r.GetId(), Source: r.GetConfigYaml()}))
+	return statusResult(h.service.Start(ctx, domain.ConfigRequest{ID: r.GetId(), Source: r.GetConfigYaml()}))
 }
 func (h *instanceHandler) Stop(ctx context.Context, r *v1.HysteriaInstanceRequest) (*v1.HysteriaInstanceStatus, error) {
 	return statusResult(h.service.Stop(ctx, r.GetId()))
 }
-func statusResult(s instances.Status, err error) (*v1.HysteriaInstanceStatus, error) {
+func statusResult(s domain.Status, err error) (*v1.HysteriaInstanceStatus, error) {
 	r := &v1.HysteriaInstanceStatus{Id: s.ID, State: v1.HysteriaInstanceState(s.State), HysteriaVersion: s.Version, NodeVersion: buildinfo.Version, StartAction: v1.HysteriaStartAction(s.Action)}
 	if s.Digest != nil {
 		r.AppliedConfigSha256 = new(hex.EncodeToString(s.Digest[:]))

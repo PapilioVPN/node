@@ -8,8 +8,8 @@ import (
 
 	grpcapi "github.com/PapilioVPN/node/internal/engines/hysteria/instances/bridge/grpc"
 	httpapi "github.com/PapilioVPN/node/internal/engines/hysteria/instances/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/process"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 )

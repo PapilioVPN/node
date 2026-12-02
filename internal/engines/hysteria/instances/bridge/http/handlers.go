@@ -6,8 +6,9 @@ import (
 	"net/http"
 
 	"github.com/PapilioVPN/node/internal/buildinfo"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/preflight"
-	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/domain"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/hysteria/instances/domain"
+	instances "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/httpapi"
 	"github.com/go-chi/chi/v5"
@@ -19,12 +20,12 @@ func Register(router chi.Router, service *instances.Service) {
 		writeStatus(w, status, err)
 	})
 	router.Put(httpapi.InstancePath+"/execution", func(w http.ResponseWriter, r *http.Request) {
-		source, err := httpapi.ReadBody(w, r, preflight.MaxBytes)
+		source, err := httpapi.ReadBody(w, r, domain.MaxBytes)
 		if err != nil {
 			httpapi.WriteError(w, err)
 			return
 		}
-		status, err := service.Start(r.Context(), instances.ConfigRequest{ID: httpapi.ID(r), Source: source})
+		status, err := service.Start(r.Context(), instancesdomain.ConfigRequest{ID: httpapi.ID(r), Source: source})
 		writeStatus(w, status, err)
 	})
 	router.Delete(httpapi.InstancePath+"/execution", func(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +50,7 @@ type statusResponse struct {
 var stateNames = [...]string{"", "stopped", "starting", "ready", "stopping", "failed"}
 var actionNames = [...]string{"", "started", "heartbeat", "restarted", "recovered"}
 
-func writeStatus(w http.ResponseWriter, s instances.Status, err error) {
+func writeStatus(w http.ResponseWriter, s instancesdomain.Status, err error) {
 	if s.ID == "" && err != nil {
 		httpapi.WriteError(w, err)
 		return

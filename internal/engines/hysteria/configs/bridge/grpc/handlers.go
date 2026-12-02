@@ -7,8 +7,8 @@ import (
 	"context"
 
 	v1 "github.com/PapilioVPN/node/internal/engines/hysteria/configs/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/preflight"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/validation"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/domain"
+	validation "github.com/PapilioVPN/node/internal/engines/hysteria/configs/services"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/grpcapi"
 	"google.golang.org/grpc"
 )
@@ -23,9 +23,9 @@ type handler struct {
 }
 
 func (h *handler) ValidateConfig(ctx context.Context, r *v1.ValidateHysteriaConfigRequest) (*v1.HysteriaConfigValidation, error) {
-	result, err := h.service.ValidateConfig(ctx, validation.Request{ID: r.GetId(), Source: r.GetConfigYaml()})
+	result, err := h.service.ValidateConfig(ctx, domain.Request{ID: r.GetId(), Source: r.GetConfigYaml()})
 	if err != nil {
 		return nil, grpcapi.ErrorStatus(err).Err()
 	}
-	return &v1.HysteriaConfigValidation{Id: result.ID, Valid: result.Issue == "", Scope: preflight.ValidationScope, Issue: string(result.Issue)}, nil
+	return &v1.HysteriaConfigValidation{Id: result.ID, Valid: result.Issue == "", Scope: domain.ValidationScope, Issue: string(result.Issue)}, nil
 }

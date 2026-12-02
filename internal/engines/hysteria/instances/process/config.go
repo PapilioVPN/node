@@ -3,8 +3,9 @@ package process
 import (
 	"context"
 
+	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/domain"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/configs/preflight"
-	lifecycle "github.com/PapilioVPN/node/internal/engines/hysteria/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/hysteria/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
 )
 
@@ -15,7 +16,7 @@ type Backend struct {
 type candidate struct {
 	backend  Backend
 	source   []byte
-	prepared preflight.Prepared
+	prepared domain.Prepared
 }
 
 func (b Backend) Source(ctx context.Context, source []byte) ([]byte, error) {

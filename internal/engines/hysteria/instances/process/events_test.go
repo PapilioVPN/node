@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/hysteria/logs/services"
 )
 
 func TestOnlyCanonicalNativeEventsArePublished(t *testing.T) {

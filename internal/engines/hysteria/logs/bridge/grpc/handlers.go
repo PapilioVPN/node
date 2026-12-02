@@ -10,7 +10,7 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/grpcapi"
 	v1 "github.com/PapilioVPN/node/internal/engines/hysteria/logs/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/hysteria/logs/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

@@ -1,4 +1,4 @@
-package lifecycle
+package services
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PapilioVPN/node/internal/engines/hysteria/instances/domain"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
 )
 
@@ -21,7 +22,7 @@ type entry struct {
 	backend  Backend
 	gate     chan struct{}
 	mu       sync.RWMutex
-	state    State
+	state    domain.State
 	sequence uint64
 	current  Execution
 	digest   [sha256.Size]byte
@@ -31,7 +32,7 @@ func New(backends map[string]Backend) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Service{entries: make(map[string]*entry, len(backends)), ctx: ctx, cancel: cancel}
 	for id, backend := range backends {
-		s.entries[id] = &entry{backend: backend, gate: make(chan struct{}, 1), state: Stopped}
+		s.entries[id] = &entry{backend: backend, gate: make(chan struct{}, 1), state: domain.Stopped}
 	}
 	return s
 }
@@ -50,9 +51,9 @@ func (s *Service) lookup(ctx context.Context, id string) (*entry, error) {
 	return e, nil
 }
 
-func (e *entry) observed() State {
-	if e.state == Ready && ended(e.current.Run) {
-		return Failed
+func (e *entry) observed() domain.State {
+	if e.state == domain.Ready && ended(e.current.Run) {
+		return domain.Failed
 	}
 	return e.state
 }
@@ -66,22 +67,22 @@ func ended(run Run) bool {
 	}
 }
 
-func (e *entry) status(id string, action Action) Status {
+func (e *entry) status(id string, action domain.Action) domain.Status {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	state := e.observed()
-	status := Status{ID: id, State: state, Action: action}
-	if state == Ready {
+	status := domain.Status{ID: id, State: state, Action: action}
+	if state == domain.Ready {
 		digest := e.digest
 		status.Version, status.Digest = e.current.Run.Version(), &digest
 	}
 	return status
 }
 
-func (s *Service) GetStatus(ctx context.Context, id string) (Status, error) {
+func (s *Service) GetStatus(ctx context.Context, id string) (domain.Status, error) {
 	e, err := s.lookup(ctx, id)
 	if err != nil {
-		return Status{}, err
+		return domain.Status{}, err
 	}
 	return e.status(id, 0), nil
 }
@@ -93,7 +94,7 @@ func (s *Service) Current(ctx context.Context, id string) (Execution, error) {
 	}
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	if e.observed() != Ready {
+	if e.observed() != domain.Ready {
 		return Execution{}, fault.ErrInactive
 	}
 	return e.current, nil
@@ -107,6 +108,7 @@ func (e *entry) admit() bool {
 		return false
 	}
 }
+
 func (e *entry) release() { <-e.gate }
 
 func (s *Service) operation(parent context.Context) (context.Context, func()) {
@@ -118,10 +120,10 @@ func (s *Service) operation(parent context.Context) (context.Context, func()) {
 	return ctx, func() { stop(); cancel() }
 }
 
-func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) {
+func (s *Service) Start(ctx context.Context, req domain.ConfigRequest) (domain.Status, error) {
 	e, err := s.lookup(ctx, req.ID)
 	if err != nil {
-		return Status{}, err
+		return domain.Status{}, err
 	}
 	if !e.admit() {
 		return e.status(req.ID, 0), fault.ErrBusy
@@ -138,9 +140,9 @@ func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) 
 	e.mu.RLock()
 	state, same := e.observed(), e.digest == digest
 	e.mu.RUnlock()
-	if state == Ready && same {
-		replay := e.status(req.ID, Heartbeat)
-		if replay.State == Ready {
+	if state == domain.Ready && same {
+		replay := e.status(req.ID, domain.Heartbeat)
+		if replay.State == domain.Ready {
 			return replay, ctx.Err()
 		}
 		state = replay.State
@@ -153,13 +155,13 @@ func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) 
 		return e.status(req.ID, 0), err
 	}
 
-	action := Started
+	action := domain.Started
 	switch state {
-	case Ready:
-		action = Restarted
+	case domain.Ready:
+		action = domain.Restarted
 		e.stop(ctx)
-	case Failed:
-		action = Recovered
+	case domain.Failed:
+		action = domain.Recovered
 	}
 	if err := ctx.Err(); err != nil {
 		return e.status(req.ID, action), err
@@ -167,7 +169,7 @@ func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) 
 	e.mu.Lock()
 	e.sequence++
 	sequence := e.sequence
-	e.state, e.current = Starting, Execution{}
+	e.state, e.current = domain.Starting, Execution{}
 	e.mu.Unlock()
 
 	run, err := candidate.Launch(ctx, sequence)
@@ -179,7 +181,7 @@ func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) 
 		case ended(run):
 			err = fault.ErrUnavailable
 		default:
-			e.state = Ready
+			e.state = domain.Ready
 			e.current = Execution{Number: sequence, ReadyAt: time.Now(), Run: run}
 			e.digest = digest
 		}
@@ -191,14 +193,14 @@ func (s *Service) Start(ctx context.Context, req ConfigRequest) (Status, error) 
 			run.Stop(ctx)
 		}
 		e.mu.Lock()
-		e.state = Failed
+		e.state = domain.Failed
 		if ctx.Err() != nil {
-			e.state = Stopped
+			e.state = domain.Stopped
 		}
 		e.mu.Unlock()
 	}
 	result := e.status(req.ID, action)
-	if err == nil && result.State != Ready {
+	if err == nil && result.State != domain.Ready {
 		err = fault.ErrUnavailable
 	}
 	return result, err
@@ -208,21 +210,21 @@ func (e *entry) stop(ctx context.Context) {
 	e.mu.Lock()
 	run := e.current.Run
 	if run != nil {
-		e.state = Stopping
+		e.state = domain.Stopping
 	}
 	e.mu.Unlock()
 	if run != nil {
 		run.Stop(ctx)
 	}
 	e.mu.Lock()
-	e.state, e.current, e.digest = Stopped, Execution{}, [sha256.Size]byte{}
+	e.state, e.current, e.digest = domain.Stopped, Execution{}, [sha256.Size]byte{}
 	e.mu.Unlock()
 }
 
-func (s *Service) Stop(ctx context.Context, id string) (Status, error) {
+func (s *Service) Stop(ctx context.Context, id string) (domain.Status, error) {
 	e, err := s.lookup(ctx, id)
 	if err != nil {
-		return Status{}, err
+		return domain.Status{}, err
 	}
 	if !e.admit() {
 		return e.status(id, 0), fault.ErrBusy

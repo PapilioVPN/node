@@ -8,7 +8,8 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/grpcapi"
 	v1 "github.com/PapilioVPN/node/internal/engines/hysteria/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/domain"
+	observations "github.com/PapilioVPN/node/internal/engines/hysteria/stats/services"
 	"google.golang.org/grpc"
 )
 
@@ -41,7 +42,7 @@ func (h *handler) ListTraffic(ctx context.Context, r *v1.HysteriaStatsRequest) (
 }
 func (h *handler) ResetTraffic(ctx context.Context, r *v1.HysteriaStatsRequest) (*v1.HysteriaTrafficSnapshot, error) {
 	rows, err := h.service.ResetTraffic(ctx, r.GetId())
-	return snapshot(rows, observations.ResetScope, err)
+	return snapshot(rows, domain.ResetScope, err)
 }
 func (h *handler) ListOnlineUsers(ctx context.Context, r *v1.HysteriaStatsRequest) (*v1.HysteriaOnlineUsers, error) {
 	rows, err := h.service.ListOnlineUsers(ctx, r.GetId())
@@ -61,11 +62,11 @@ func (h *handler) DisconnectUsers(ctx context.Context, r *v1.DisconnectHysteriaU
 	return &v1.HysteriaDisconnectResult{Acknowledged: true}, nil
 }
 
-func entry(v observations.Entry) *v1.HysteriaTrafficEntry {
+func entry(v domain.Entry) *v1.HysteriaTrafficEntry {
 	return &v1.HysteriaTrafficEntry{UserId: v.UserID, TxBytes: v.TX, RxBytes: v.RX}
 }
 
-func snapshot(rows []observations.Entry, scope string, err error) (*v1.HysteriaTrafficSnapshot, error) {
+func snapshot(rows []domain.Entry, scope string, err error) (*v1.HysteriaTrafficSnapshot, error) {
 	if err != nil {
 		return nil, grpcapi.ErrorStatus(err).Err()
 	}

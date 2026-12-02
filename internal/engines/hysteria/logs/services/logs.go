@@ -1,26 +1,17 @@
-// Package logs owns bounded live subscriptions for one Hysteria execution.
-package live
+package services
 
 import (
 	"context"
-	"errors"
 	"io"
 	"sync"
 	"time"
+
+	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/domain"
 )
 
 const maxSubscriptions = 16
+
 const queueCapacity = 64
-
-var ErrCapacity = errors.New("Hysteria log subscription limit reached")
-var ErrInactive = errors.New("Hysteria execution ended")
-
-type Event struct {
-	Execution        uint64 `json:"execution,string"`
-	Sequence         uint64 `json:"sequence,string"`
-	ReceivedUnixNano int64  `json:"received_unix_nano,string"`
-	Name             string `json:"event"`
-}
 
 type Service struct {
 	current func(context.Context, string) (*Journal, error)
@@ -45,17 +36,17 @@ func (s *Service) Subscribe(ctx context.Context, id string) (*Subscription, erro
 	select {
 	case s.slots <- struct{}{}:
 	default:
-		return nil, ErrCapacity
+		return nil, domain.ErrCapacity
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.ctx.Err() != nil || s.ctx.Err() != nil {
 		<-s.slots
-		return nil, ErrInactive
+		return nil, domain.ErrInactive
 	}
 	lifetime, cancel := context.WithCancel(j.ctx)
 	stop := context.AfterFunc(s.ctx, cancel)
-	sub := &Subscription{journal: j, events: make(chan Event, queueCapacity), slots: s.slots, lifetime: lifetime,
+	sub := &Subscription{journal: j, events: make(chan domain.Event, queueCapacity), slots: s.slots, lifetime: lifetime,
 		cancel: func() { stop(); cancel() },
 	}
 	j.subs[sub] = struct{}{}
@@ -86,7 +77,7 @@ func (j *Journal) Publish(name string) {
 	if len(j.subs) == 0 {
 		return
 	}
-	event := Event{Execution: j.number, Sequence: j.sequence, ReceivedUnixNano: time.Now().UnixNano(), Name: name}
+	event := domain.Event{Execution: j.number, Sequence: j.sequence, ReceivedUnixNano: time.Now().UnixNano(), Name: name}
 	for sub := range j.subs {
 		select {
 		case sub.events <- event:
@@ -97,7 +88,7 @@ func (j *Journal) Publish(name string) {
 
 type Subscription struct {
 	journal  *Journal
-	events   chan Event
+	events   chan domain.Event
 	slots    chan struct{}
 	once     sync.Once
 	lifetime context.Context
@@ -105,6 +96,7 @@ type Subscription struct {
 }
 
 func (s *Subscription) Context() context.Context { return s.lifetime }
+
 func (s *Subscription) Close() {
 	s.once.Do(func() {
 		s.cancel()
@@ -116,18 +108,18 @@ func (s *Subscription) Close() {
 	})
 }
 
-func (s *Subscription) Next(ctx context.Context) (Event, error) {
+func (s *Subscription) Next(ctx context.Context) (domain.Event, error) {
 	select {
 	case <-ctx.Done():
-		return Event{}, ctx.Err()
+		return domain.Event{}, ctx.Err()
 	case <-s.Context().Done():
-		return Event{}, io.EOF
+		return domain.Event{}, io.EOF
 	case event := <-s.events:
 		if s.Context().Err() != nil {
-			return Event{}, io.EOF
+			return domain.Event{}, io.EOF
 		}
 		if ctx.Err() != nil {
-			return Event{}, ctx.Err()
+			return domain.Event{}, ctx.Err()
 		}
 		return event, nil
 	}

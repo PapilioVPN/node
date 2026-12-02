@@ -1,4 +1,4 @@
-package live
+package services
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"io"
 	"testing"
 	"time"
+
+	"github.com/PapilioVPN/node/internal/engines/hysteria/logs/domain"
 )
 
 func TestCapacityAndExecutionEnd(t *testing.T) {
@@ -31,7 +33,7 @@ func TestCapacityAndExecutionEnd(t *testing.T) {
 		}
 		t.Cleanup(sub.Close)
 	}
-	if _, err := s.Subscribe(t.Context(), "edge"); !errors.Is(err, ErrCapacity) {
+	if _, err := s.Subscribe(t.Context(), "edge"); !errors.Is(err, domain.ErrCapacity) {
 		t.Fatalf("capacity: %v", err)
 	}
 	for n := 1; n <= queueCapacity+2; n++ {

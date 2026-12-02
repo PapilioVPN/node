@@ -10,7 +10,8 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/fault"
 	"github.com/PapilioVPN/node/internal/engines/hysteria/internal/httpapi"
-	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/observations"
+	"github.com/PapilioVPN/node/internal/engines/hysteria/stats/domain"
+	observations "github.com/PapilioVPN/node/internal/engines/hysteria/stats/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -66,7 +67,7 @@ func Register(router chi.Router, s *observations.Service) {
 			return
 		}
 		rows, err := s.ResetTraffic(r.Context(), httpapi.ID(r))
-		writeSnapshot(w, rows, observations.ResetScope, err)
+		writeSnapshot(w, rows, domain.ResetScope, err)
 	})
 	router.Get(base+"/online/users", func(w http.ResponseWriter, r *http.Request) {
 		rows, err := s.ListOnlineUsers(r.Context(), httpapi.ID(r))
@@ -83,7 +84,7 @@ func Register(router chi.Router, s *observations.Service) {
 		}{users})
 	})
 	router.Post(base+"/online/disconnections", func(w http.ResponseWriter, r *http.Request) {
-		body, err := httpapi.ReadBody(w, r, observations.MaxKickBodyBytes)
+		body, err := httpapi.ReadBody(w, r, domain.MaxKickBodyBytes)
 		if err != nil {
 			httpapi.WriteError(w, err)
 			return
@@ -116,7 +117,7 @@ func disconnectInput(body []byte) ([]string, error) {
 	return input.IDs, nil
 }
 
-func writeSnapshot(w http.ResponseWriter, rows []observations.Entry, scope string, err error) {
+func writeSnapshot(w http.ResponseWriter, rows []domain.Entry, scope string, err error) {
 	if err != nil {
 		httpapi.WriteError(w, err)
 		return
