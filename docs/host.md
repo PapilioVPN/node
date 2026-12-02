@@ -83,23 +83,20 @@ selections require the exact email or tag. A missing counter is omitted.
 A present zero is returned as zero. Values are signed 64-bit byte counters.
 
 Use `traffic.stats.read` to observe counters and `traffic.stats.reset`
-for read-and-reset. A reset returns the value observed when the counter
-was cleared or was already zero. One read scans the native counters once
-and filters results by exact scope and name. Node does not sample the
-host or open a new connection for these requests.
+for read-and-reset. A reset returns the previous value of each counter
+included in the response. A read uses one native query and filters results
+by exact scope and name. Node does not sample the host or open a new
+connection for these requests.
 
-Xray matches native group patterns by substring. Node does not use this
-pattern to reset counters. A named reset uses exact uplink and downlink
-keys. A group reset discovers the group without mutation and clears only
-the exact keys observed with nonzero values. A counter observed at zero
-is already reset at that instant and remains present as zero in the
-response. Bytes arriving after that observation remain in the counter.
-Group reset therefore needs one discovery RPC plus one RPC per observed
-nonzero counter. Group reset supports up to 1024 selected counters, with
-up to eight exact calls at a time and one reset operation in progress per
-Node. A collection response over 4 MiB fails rather than
-returning a partial success.
+A named reset uses exact uplink and downlink keys. A group reset matches
+PasarGuard's single native `QueryStats` call with reset enabled. Xray
+matches `user>>>`, `inbound>>>`, or `outbound>>>` by substring before
+Node filters the returned records. Avoid including those markers in
+tags or user names from other scopes if you rely on group reset. Such
+counters can be cleared even when they are not included in the response.
 
-Resets are per-counter operations, not an atomic transaction or a billing
-snapshot. A timeout or incomplete reset may leave some counters changed.
-Node does not retry such a request.
+Node admits only one reset at a time. Collection responses are
+limited to 4 MiB. Resets are per-counter swaps, not a group transaction
+or a billing snapshot. A timeout, oversized response, or other failure
+after dispatch does not imply that counters were unchanged. Node does
+not retry such a request.

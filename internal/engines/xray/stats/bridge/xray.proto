@@ -20,6 +20,7 @@ message SysStatsResponse {
 
 message QueryStatsRequest {
   string pattern = 1;
+  bool reset = 2;
 }
 
 message GetStatsRequest {

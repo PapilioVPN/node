@@ -50,10 +50,6 @@ func TrafficStatus(err error) (codes.Code, string) {
 		return codes.InvalidArgument, domain.ErrTrafficSelection.Error()
 	case errors.Is(err, domain.ErrResetBusy):
 		return codes.ResourceExhausted, domain.ErrResetBusy.Error()
-	case errors.Is(err, domain.ErrResetTargets):
-		return codes.Internal, domain.ErrResetTargets.Error()
-	case errors.Is(err, domain.ErrResetLimit):
-		return codes.ResourceExhausted, domain.ErrResetLimit.Error()
 	}
 	code, message := statusFor(err, "read traffic stats")
 	if errors.Is(err, domain.ErrResetIncomplete) {

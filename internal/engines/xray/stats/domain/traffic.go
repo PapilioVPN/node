@@ -5,8 +5,6 @@ import "errors"
 var (
 	ErrTrafficSelection = errors.New("invalid traffic selection")
 	ErrResetBusy        = errors.New("another traffic reset is in progress")
-	ErrResetTargets     = errors.New("invalid counter discovery; reset not applied")
-	ErrResetLimit       = errors.New("traffic reset exceeds 1024 counters")
 	ErrResetIncomplete  = errors.New("traffic reset incomplete; counters may have changed")
 )
 

@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/domain"
@@ -29,11 +30,11 @@ func scopePrefix(scope domain.Scope) string {
 	}
 }
 
-// Traffic reads one complete bounded native response. Matching is exact after
-// the normalization because native QueryStats matches substrings.
+// Traffic queries Xray once. Group reset applies Xray's substring match before
+// the response arrives; the response still projects canonical traffic records.
 func (x *Client) Traffic(ctx context.Context, req domain.TrafficRequest) ([]domain.Counter, error) {
 	prefix := scopePrefix(req.Scope)
-	if prefix == "" {
+	if prefix == "" || (req.Reset && req.Name != "") {
 		return nil, domain.ErrTrafficSelection
 	}
 	if !x.started() {
@@ -47,8 +48,11 @@ func (x *Client) Traffic(ctx context.Context, req domain.TrafficRequest) ([]doma
 	defer cancel()
 
 	var response QueryStatsResponse
-	err := x.conn.Invoke(ctx, queryStats, &QueryStatsRequest{Pattern: pattern}, &response, grpc.MaxCallRecvMsgSize(maxTrafficBytes))
+	err := x.conn.Invoke(ctx, queryStats, &QueryStatsRequest{Pattern: pattern, Reset_: req.Reset}, &response, grpc.MaxCallRecvMsgSize(maxTrafficBytes))
 	if err != nil {
+		if req.Reset {
+			return nil, fmt.Errorf("%w: %w", domain.ErrResetIncomplete, upstream(err))
+		}
 		return nil, upstream(err)
 	}
 	out := make([]domain.Counter, 0, len(response.Stat))
