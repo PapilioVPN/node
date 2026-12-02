@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/spf13/cobra"
 )
 
 const version = "0.0.0"
@@ -13,13 +16,28 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 1 || args[0] != "--version" {
-		fmt.Fprintln(stderr, "Usage: node --version")
-		return 2
+	var showVersion bool
+	exitCode := 2
+	cmd := cobra.Command{
+		Use:          "node",
+		Short:        "PapilioVPN Node",
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !showVersion {
+				return errors.New("use --version to print the version or --help for usage")
+			}
+			exitCode = 1
+			_, err := fmt.Fprintln(cmd.OutOrStdout(), version)
+			return err
+		},
 	}
-	if _, err := fmt.Fprintln(stdout, version); err != nil {
-		fmt.Fprintf(stderr, "node: write version: %v\n", err)
-		return 1
+	cmd.Flags().BoolVar(&showVersion, "version", false, "Print the Node version")
+	cmd.SetArgs(args)
+	cmd.SetOut(stdout)
+	cmd.SetErr(stderr)
+	if err := cmd.Execute(); err != nil {
+		return exitCode
 	}
 	return 0
 }
