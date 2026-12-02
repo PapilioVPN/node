@@ -87,10 +87,13 @@ func TestServeHostHTTPRequiresGrant(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	resp := awaitHTTP(t, &http.Client{Timeout: time.Second}, "http://"+address.String()+"/stats/system")
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("GET /stats/system without a controller certificate = %d, want 403", resp.StatusCode)
+	client := &http.Client{Timeout: time.Second}
+	for _, path := range []string{"/stats/system", "/stats/backend"} {
+		resp := awaitHTTP(t, client, "http://"+address.String()+path)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden {
+			t.Errorf("GET %s without a controller certificate = %d, want 403", path, resp.StatusCode)
+		}
 	}
 }
 

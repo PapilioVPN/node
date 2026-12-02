@@ -149,6 +149,122 @@ func (x *SystemStatsResponse) GetUptime() uint64 {
 	return 0
 }
 
+type BackendStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NumGoroutine  uint32                 `protobuf:"varint,1,opt,name=num_goroutine,json=numGoroutine,proto3" json:"num_goroutine,omitempty"`
+	NumGc         uint32                 `protobuf:"varint,2,opt,name=num_gc,json=numGc,proto3" json:"num_gc,omitempty"`
+	Alloc         uint64                 `protobuf:"varint,3,opt,name=alloc,proto3" json:"alloc,omitempty"`
+	TotalAlloc    uint64                 `protobuf:"varint,4,opt,name=total_alloc,json=totalAlloc,proto3" json:"total_alloc,omitempty"`
+	Sys           uint64                 `protobuf:"varint,5,opt,name=sys,proto3" json:"sys,omitempty"`
+	Mallocs       uint64                 `protobuf:"varint,6,opt,name=mallocs,proto3" json:"mallocs,omitempty"`
+	Frees         uint64                 `protobuf:"varint,7,opt,name=frees,proto3" json:"frees,omitempty"`
+	LiveObjects   uint64                 `protobuf:"varint,8,opt,name=live_objects,json=liveObjects,proto3" json:"live_objects,omitempty"`
+	PauseTotalNs  uint64                 `protobuf:"varint,9,opt,name=pause_total_ns,json=pauseTotalNs,proto3" json:"pause_total_ns,omitempty"`
+	Uptime        uint32                 `protobuf:"varint,10,opt,name=uptime,proto3" json:"uptime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackendStatsResponse) Reset() {
+	*x = BackendStatsResponse{}
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackendStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackendStatsResponse) ProtoMessage() {}
+
+func (x *BackendStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackendStatsResponse.ProtoReflect.Descriptor instead.
+func (*BackendStatsResponse) Descriptor() ([]byte, []int) {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *BackendStatsResponse) GetNumGoroutine() uint32 {
+	if x != nil {
+		return x.NumGoroutine
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetNumGc() uint32 {
+	if x != nil {
+		return x.NumGc
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetAlloc() uint64 {
+	if x != nil {
+		return x.Alloc
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetTotalAlloc() uint64 {
+	if x != nil {
+		return x.TotalAlloc
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetSys() uint64 {
+	if x != nil {
+		return x.Sys
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetMallocs() uint64 {
+	if x != nil {
+		return x.Mallocs
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetFrees() uint64 {
+	if x != nil {
+		return x.Frees
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetLiveObjects() uint64 {
+	if x != nil {
+		return x.LiveObjects
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetPauseTotalNs() uint64 {
+	if x != nil {
+		return x.PauseTotalNs
+	}
+	return 0
+}
+
+func (x *BackendStatsResponse) GetUptime() uint32 {
+	if x != nil {
+		return x.Uptime
+	}
+	return 0
+}
+
 var File_internal_host_bridge_grpc_proto_v1_stats_proto protoreflect.FileDescriptor
 
 const file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc = "" +
@@ -162,9 +278,23 @@ const file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc = "" +
 	"\tcpu_usage\x18\x04 \x01(\x01R\bcpuUsage\x128\n" +
 	"\x18incoming_bandwidth_speed\x18\x05 \x01(\x04R\x16incomingBandwidthSpeed\x128\n" +
 	"\x18outgoing_bandwidth_speed\x18\x06 \x01(\x04R\x16outgoingBandwidthSpeed\x12\x16\n" +
-	"\x06uptime\x18\a \x01(\x04R\x06uptime2M\n" +
+	"\x06uptime\x18\a \x01(\x04R\x06uptime\"\xac\x02\n" +
+	"\x14BackendStatsResponse\x12#\n" +
+	"\rnum_goroutine\x18\x01 \x01(\rR\fnumGoroutine\x12\x15\n" +
+	"\x06num_gc\x18\x02 \x01(\rR\x05numGc\x12\x14\n" +
+	"\x05alloc\x18\x03 \x01(\x04R\x05alloc\x12\x1f\n" +
+	"\vtotal_alloc\x18\x04 \x01(\x04R\n" +
+	"totalAlloc\x12\x10\n" +
+	"\x03sys\x18\x05 \x01(\x04R\x03sys\x12\x18\n" +
+	"\amallocs\x18\x06 \x01(\x04R\amallocs\x12\x14\n" +
+	"\x05frees\x18\a \x01(\x04R\x05frees\x12!\n" +
+	"\flive_objects\x18\b \x01(\x04R\vliveObjects\x12$\n" +
+	"\x0epause_total_ns\x18\t \x01(\x04R\fpauseTotalNs\x12\x16\n" +
+	"\x06uptime\x18\n" +
+	" \x01(\rR\x06uptime2\x8f\x01\n" +
 	"\vNodeService\x12>\n" +
-	"\x0eGetSystemStats\x12\x0e.service.Empty\x1a\x1c.service.SystemStatsResponseB?Z=github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1b\x06proto3"
+	"\x0eGetSystemStats\x12\x0e.service.Empty\x1a\x1c.service.SystemStatsResponse\x12@\n" +
+	"\x0fGetBackendStats\x12\x0e.service.Empty\x1a\x1d.service.BackendStatsResponseB?Z=github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1b\x06proto3"
 
 var (
 	file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescOnce sync.Once
@@ -178,16 +308,19 @@ func file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP() []byte {
 	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescData
 }
 
-var file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_internal_host_bridge_grpc_proto_v1_stats_proto_goTypes = []any{
-	(*Empty)(nil),               // 0: service.Empty
-	(*SystemStatsResponse)(nil), // 1: service.SystemStatsResponse
+	(*Empty)(nil),                // 0: service.Empty
+	(*SystemStatsResponse)(nil),  // 1: service.SystemStatsResponse
+	(*BackendStatsResponse)(nil), // 2: service.BackendStatsResponse
 }
 var file_internal_host_bridge_grpc_proto_v1_stats_proto_depIdxs = []int32{
 	0, // 0: service.NodeService.GetSystemStats:input_type -> service.Empty
-	1, // 1: service.NodeService.GetSystemStats:output_type -> service.SystemStatsResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	0, // 1: service.NodeService.GetBackendStats:input_type -> service.Empty
+	1, // 2: service.NodeService.GetSystemStats:output_type -> service.SystemStatsResponse
+	2, // 3: service.NodeService.GetBackendStats:output_type -> service.BackendStatsResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -204,7 +337,7 @@ func file_internal_host_bridge_grpc_proto_v1_stats_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc), len(file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

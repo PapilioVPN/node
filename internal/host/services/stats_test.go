@@ -80,7 +80,6 @@ type backendStub struct {
 	err     error
 }
 
-func (b backendStub) Started() bool { return b.started }
-func (b backendStub) Uptime(context.Context) (uint64, error) {
-	return b.uptime, b.err
+func (b backendStub) Uptime(context.Context) (uint64, bool, error) {
+	return b.uptime, b.started, b.err
 }

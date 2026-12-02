@@ -49,3 +49,17 @@ Without a configured backend, an authorized caller receives gRPC
 `Unavailable` or HTTP 500. With a configured socket but no running stats
 service, the result is gRPC `Unavailable` or HTTP 503. These responses
 are distinct from the authorization failure.
+
+## Engine runtime statistics
+
+Use gRPC `service.NodeService/GetBackendStats` with an empty request, or
+HTTPS `GET /stats/backend`. HTTP returns `BackendStatsResponse` as
+`application/x-protobuf`. These routes require `backend.stats.read`
+independently of `host.stats.read`.
+
+Every request reads one Xray `GetSysStats` observation from the same
+configured socket. The ten fields describe the engine's Go runtime,
+including heap, allocation, GC and goroutine counters. They are not host
+metrics. Memory sizes are bytes, total GC pause is nanoseconds, and
+uptime is seconds. Granting only `backend.stats.read` does not start the
+host sampler.

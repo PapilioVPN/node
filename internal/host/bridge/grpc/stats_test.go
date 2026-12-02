@@ -85,9 +85,9 @@ func startStats(t *testing.T, security *tls.Config, policy server.Policy) string
 	}
 	rpc := grpc.NewServer(opts...)
 	stats := services.NewStats(nil, nil)
-	Register(rpc, stats.Get, func(ctx context.Context) bool {
+	v1.RegisterNodeServiceServer(rpc, New(stats.Get, func(ctx context.Context) bool {
 		return grpcbridge.AllowsGRPC(ctx, policy, server.HostStats)
-	})
+	}))
 	done := make(chan error, 1)
 	go func() { done <- rpc.Serve(listener) }()
 	t.Cleanup(func() {

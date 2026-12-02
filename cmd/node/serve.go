@@ -8,8 +8,13 @@ import (
 	"os/signal"
 	"syscall"
 
+	enginestats "github.com/PapilioVPN/node/internal/engines/xray/stats"
+	enginebridge "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge"
+	enginegrpc "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc"
+	enginehttp "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/http"
 	"github.com/PapilioVPN/node/internal/host"
-	hostbridge "github.com/PapilioVPN/node/internal/host/bridge"
+	hostgrpc "github.com/PapilioVPN/node/internal/host/bridge/grpc"
+	v1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/host/services"
 	"github.com/PapilioVPN/node/internal/server"
 	grpcbridge "github.com/PapilioVPN/node/internal/server/grpc"
@@ -53,18 +58,24 @@ func serveNode(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	var backend services.Backend
-	if cfg.XraySocket != "" && security != nil && cfg.Access.Has(server.HostStats) {
-		engine, err := hostbridge.OpenXray(cfg.XraySocket)
+	hasHost := security != nil && cfg.Access.Has(server.HostStats)
+	hasBackend := security != nil && cfg.Access.Has(server.BackendStats)
+	var engine *enginebridge.Client
+	if cfg.XraySocket != "" && (hasHost || hasBackend) {
+		engine, err = enginebridge.Open(cfg.XraySocket)
 		if err != nil {
 			return fmt.Errorf("connect Xray stats: %w", err)
 		}
 		defer engine.Close()
-		backend = engine
 	}
-	stats := host.New(backend)
+	backend := enginestats.New(engine)
+	var uptime services.Backend
+	if engine != nil && hasHost {
+		uptime = engine
+	}
+	stats := host.New(uptime)
 	group, serveCtx := errgroup.WithContext(ctx)
-	if backend != nil {
+	if uptime != nil {
 		group.Go(func() error {
 			stats.Run(serveCtx)
 			return nil
@@ -78,6 +89,9 @@ func serveNode(ctx context.Context, cfg Config) error {
 				host.RegisterHTTP(app, serveCtx, stats, func(c fiber.Ctx) bool {
 					return httpbridge.Allows(c, cfg.Access, server.HostStats)
 				})
+				enginehttp.Register(app, serveCtx, backend.Get, func(c fiber.Ctx) bool {
+					return httpbridge.Allows(c, cfg.Access, server.BackendStats)
+				})
 			})
 			return httpErr
 		})
@@ -85,8 +99,13 @@ func serveNode(ctx context.Context, cfg Config) error {
 	if grpc.IsValid() {
 		group.Go(func() error {
 			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout, security, cfg.Access, func(reg grpcgo.ServiceRegistrar) {
-				host.RegisterGRPC(reg, stats, func(ctx context.Context) bool {
-					return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.HostStats)
+				v1.RegisterNodeServiceServer(reg, nodeStats{
+					Stats: hostgrpc.New(stats.Get, func(ctx context.Context) bool {
+						return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.HostStats)
+					}),
+					backend: enginegrpc.Handler(backend.Get, func(ctx context.Context) bool {
+						return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.BackendStats)
+					}),
 				})
 			})
 			return grpcErr

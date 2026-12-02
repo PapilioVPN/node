@@ -11,10 +11,11 @@ import (
 type Operation string
 
 const (
-	HealthCheck Operation = "health.check"
-	HealthList  Operation = "health.list"
-	HealthWatch Operation = "health.watch"
-	HostStats   Operation = "host.stats.read"
+	HealthCheck  Operation = "health.check"
+	HealthList   Operation = "health.list"
+	HealthWatch  Operation = "health.watch"
+	HostStats    Operation = "host.stats.read"
+	BackendStats Operation = "backend.stats.read"
 )
 
 // Identity is the canonical URI SAN of a controller.
@@ -58,7 +59,7 @@ func New(grants []Grant) (Policy, error) {
 		allow := make(map[Operation]struct{}, len(grant.Allow))
 		for _, op := range grant.Allow {
 			switch op {
-			case HealthCheck, HealthList, HealthWatch, HostStats:
+			case HealthCheck, HealthList, HealthWatch, HostStats, BackendStats:
 			default:
 				return Policy{}, fmt.Errorf("controller %d: unknown operation", i+1)
 			}

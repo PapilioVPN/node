@@ -6,11 +6,11 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	v1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/host/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,15 +24,16 @@ func TestXrayUptime(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "xray.sock")
-	client, err := OpenXray(socket)
+	client, err := Open(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer client.Close()
-	if client.Started() {
+	if client.started() {
 		t.Fatal("no engine is listening")
 	}
 
+	var calls atomic.Int32
 	start := func() func() {
 		t.Helper()
 		server := grpc.NewServer(grpc.UnknownServiceHandler(func(_ any, stream grpc.ServerStream) error {
@@ -42,7 +43,12 @@ func TestXrayUptime(t *testing.T) {
 			if err := stream.RecvMsg(&emptypb.Empty{}); err != nil {
 				return err
 			}
-			return stream.SendMsg(&v1.SysStatsResponse{Uptime: 42})
+			calls.Add(1)
+			return stream.SendMsg(&SysStatsResponse{
+				NumGoroutine: 8, NumGc: 12, Alloc: 1 << 40, TotalAlloc: 1 << 50,
+				Sys: 1 << 42, Mallocs: 100, Frees: 22, LiveObjects: 78,
+				PauseTotalNs: 12345, Uptime: 42,
+			})
 		}))
 		l, err := net.Listen("unix", socket)
 		if err != nil {
@@ -66,7 +72,7 @@ func TestXrayUptime(t *testing.T) {
 	defer cancel()
 	wait := func() {
 		t.Helper()
-		for !client.Started() {
+		for !client.started() {
 			select {
 			case <-ctx.Done():
 				t.Fatal("client did not reconnect")
@@ -75,19 +81,28 @@ func TestXrayUptime(t *testing.T) {
 		}
 	}
 	wait()
-	got, err := client.Uptime(ctx)
-	if err != nil || got != 42 {
+	sample, err := client.Read(ctx)
+	want := domain.Stats{
+		NumGoroutine: 8, NumGC: 12, Alloc: 1 << 40, TotalAlloc: 1 << 50,
+		Sys: 1 << 42, Mallocs: 100, Frees: 22, LiveObjects: 78,
+		PauseTotalNs: 12345, Uptime: 42,
+	}
+	if err != nil || sample != want || calls.Load() != 1 {
+		t.Fatalf("Read = %+v, %v, %d calls, want %+v with one call", sample, err, calls.Load(), want)
+	}
+	got, ready, err := client.Uptime(ctx)
+	if err != nil || !ready || got != 42 || calls.Load() != 2 {
 		t.Fatalf("Uptime = %d, %v, want 42", got, err)
 	}
 
 	stop()
-	got, err = client.Uptime(ctx)
-	if got != 0 || !errors.Is(err, domain.ErrBackendStopped) {
+	got, ready, err = client.Uptime(ctx)
+	if got != 0 || ready || !errors.Is(err, domain.ErrStopped) {
 		t.Fatalf("after stop Uptime = %d, %v, want stopped", got, err)
 	}
 	start()
 	wait()
-	if got, err := client.Uptime(ctx); err != nil || got != 42 {
+	if got, ready, err := client.Uptime(ctx); err != nil || !ready || got != 42 {
 		t.Fatalf("after restart Uptime = %d, %v, want 42", got, err)
 	}
 }

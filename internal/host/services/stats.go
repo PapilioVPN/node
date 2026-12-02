@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"math"
 	"sync/atomic"
 	"time"
@@ -17,8 +16,7 @@ const (
 
 // Backend supplies the active engine state and uptime in seconds.
 type Backend interface {
-	Started() bool
-	Uptime(context.Context) (uint64, error)
+	Uptime(context.Context) (seconds uint64, started bool, err error)
 }
 
 // Source supplies host observations to the sampler.
@@ -45,19 +43,16 @@ func (s *Stats) Get(ctx context.Context) (domain.Stats, error) {
 	if backend == nil {
 		return domain.Stats{}, domain.ErrNoBackend
 	}
-	if !backend.Started() {
-		return domain.Stats{}, domain.ErrBackendStopped
-	}
 	var result domain.Stats
 	if stats := s.latest.Load(); stats != nil {
 		result = *stats
 	}
-	uptime, err := backend.Uptime(ctx)
-	switch {
-	case err == nil:
-		result.Uptime = uptime
-	case errors.Is(err, domain.ErrBackendStopped):
+	uptime, started, err := backend.Uptime(ctx)
+	if !started {
 		return domain.Stats{}, domain.ErrBackendStopped
+	}
+	if err == nil {
+		result.Uptime = uptime
 	}
 	return result, nil
 }
