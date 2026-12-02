@@ -21,12 +21,14 @@ type Config struct {
 	Node Node
 	HTTP HTTP
 	GRPC GRPC
+	TLS  *TLS
 }
 
 type configFile struct {
 	Node nodeFile    `yaml:"node"`
 	HTTP *listenFile `yaml:"http"`
 	GRPC *listenFile `yaml:"grpc"`
+	TLS  *tlsFile    `yaml:"tls"`
 }
 
 // Load reads and validates the selected configuration file.
@@ -68,15 +70,19 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	http, err := source.HTTP.address("http.listen")
+	security, err := source.TLS.settings(path)
 	if err != nil {
 		return Config{}, err
 	}
-	grpc, err := source.GRPC.address("grpc.listen")
+	http, err := source.HTTP.address("http.listen", security != nil)
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}}, nil
+	grpc, err := source.GRPC.address("grpc.listen", security != nil)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}, TLS: security}, nil
 }
 
 // The decoder's diagnostics can include values from the configuration.

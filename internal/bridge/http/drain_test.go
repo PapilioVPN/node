@@ -39,7 +39,7 @@ func TestDrainHTTP(t *testing.T) {
 			var serveErr error
 			go func() {
 				defer close(served)
-				serveErr = serve(ctx, listener, app, tt.timeout)
+				serveErr = serve(ctx, listener, app, tt.timeout, nil)
 			}()
 			defer func() {
 				finish()

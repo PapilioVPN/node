@@ -11,7 +11,7 @@ type listenFile struct {
 	Listen yaml.Node `yaml:"listen"`
 }
 
-func (f *listenFile) address(field string) (netip.AddrPort, error) {
+func (f *listenFile) address(field string, secure bool) (netip.AddrPort, error) {
 	if f == nil {
 		return netip.AddrPort{}, nil
 	}
@@ -22,8 +22,11 @@ func (f *listenFile) address(field string) (netip.AddrPort, error) {
 	if err != nil || addr.Port() == 0 {
 		return netip.AddrPort{}, fmt.Errorf("%s must be an IP and a nonzero port", field)
 	}
-	if !addr.Addr().IsLoopback() || addr.Addr().Zone() != "" {
-		return netip.AddrPort{}, fmt.Errorf("%s must be a loopback address without a zone", field)
+	if addr.Addr().Zone() != "" {
+		return netip.AddrPort{}, fmt.Errorf("%s must not include an address zone", field)
+	}
+	if !secure && !addr.Addr().IsLoopback() {
+		return netip.AddrPort{}, fmt.Errorf("%s must be a loopback address without TLS", field)
 	}
 	return addr, nil
 }

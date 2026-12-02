@@ -3,6 +3,7 @@ package grpc
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -17,7 +18,7 @@ import (
 )
 
 // Serve runs gRPC on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) error {
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -25,12 +26,12 @@ func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) e
 	if err != nil {
 		return fmt.Errorf("listen gRPC: %w", err)
 	}
-	return serve(ctx, listener, timeout)
+	return serve(ctx, listener, timeout, security)
 }
 
-func serve(ctx context.Context, listener net.Listener, timeout time.Duration) error {
+func serve(ctx context.Context, listener net.Listener, timeout time.Duration, security *tls.Config) error {
 	defer listener.Close()
-	server, err := bridge.NewServer(bridge.Config{},
+	server, err := bridge.NewServer(bridge.Config{TLS: security},
 		grpc.ConnectionTimeout(5*time.Second),
 		grpc.MaxRecvMsgSize(1024),
 		grpc.MaxConcurrentStreams(32),

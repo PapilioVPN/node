@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"github.com/spf13/cobra"
 )
 
@@ -14,10 +15,14 @@ func configCommand() *cobra.Command {
 		Short: "Validate the Node configuration without starting Node",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if _, err := settings.Load(path); err != nil {
+			cfg, err := settings.Load(path)
+			if err != nil {
 				return err
 			}
-			_, err := fmt.Fprintln(cmd.OutOrStdout(), "Configuration is valid.")
+			if _, err := infra.LoadTLS(cfg.TLS); err != nil {
+				return err
+			}
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Configuration is valid.")
 			return err
 		},
 	}

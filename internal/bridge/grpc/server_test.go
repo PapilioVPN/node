@@ -22,7 +22,7 @@ func TestServeHealth(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(done)
-		serveErr = serve(ctx, listener, time.Second)
+		serveErr = serve(ctx, listener, time.Second, nil)
 	}()
 	awaitStop := func() {
 		cancel()
@@ -78,7 +78,7 @@ func TestServeReportsBindFailure(t *testing.T) {
 	addr := listener.Addr().(*net.TCPAddr).AddrPort()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := Serve(ctx, addr, time.Second); !errors.Is(err, syscall.EADDRINUSE) {
+	if err := Serve(ctx, addr, time.Second, nil); !errors.Is(err, syscall.EADDRINUSE) {
 		t.Errorf("Serve error = %v, want address in use", err)
 	}
 }
@@ -90,7 +90,7 @@ func TestServeForcesDrainOnDeadline(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(served)
-		serveErr = serve(ctx, listener, 150*time.Millisecond)
+		serveErr = serve(ctx, listener, 150*time.Millisecond, nil)
 	}()
 	defer func() {
 		cancel()

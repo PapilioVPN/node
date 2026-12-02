@@ -3,6 +3,7 @@ package http
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -14,7 +15,7 @@ import (
 )
 
 // Serve runs HTTP on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) error {
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -22,7 +23,7 @@ func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration) e
 	if err != nil {
 		return fmt.Errorf("listen HTTP: %w", err)
 	}
-	return serve(ctx, listener, newApp(), timeout)
+	return serve(ctx, listener, newApp(), timeout, security)
 }
 
 func newApp() *fiber.App {
@@ -41,7 +42,12 @@ func newApp() *fiber.App {
 	return app
 }
 
-func serve(ctx context.Context, listener net.Listener, app *fiber.App, timeout time.Duration) error {
+func serve(ctx context.Context, listener net.Listener, app *fiber.App, timeout time.Duration, security *tls.Config) error {
+	if security != nil {
+		https := security.Clone()
+		https.NextProtos = []string{"http/1.1"}
+		listener = tls.NewListener(listener, https)
+	}
 	defer listener.Close()
 	conns := connections{live: make(map[net.Conn]struct{})}
 	app.Server().ConnState = conns.update
