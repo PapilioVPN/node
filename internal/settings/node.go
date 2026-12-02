@@ -10,31 +10,30 @@ import (
 
 // Node contains the settings that identify this Node.
 type Node struct {
-	ID ID `yaml:"id"`
+	ID ID
 }
 
-// ID is the configured Node identifier, preserved exactly as supplied.
+// ID is the configured Node identifier. The empty value means it is not configured.
 type ID string
 
-var errIDType = errors.New("node.id must be a YAML string")
-
-// UnmarshalYAML prevents YAML scalars of other types from becoming identifiers.
-func (id *ID) UnmarshalYAML(value *yaml.Node) error {
-	if value.Kind != yaml.ScalarNode || value.ShortTag() != "!!str" {
-		return errIDType
-	}
-	*id = ID(value.Value)
-	return nil
+type nodeFile struct {
+	ID yaml.Node `yaml:"id"`
 }
 
-func (n Node) validate() error {
-	if n.ID == "" {
-		return errors.New("node.id is required")
+func (n nodeFile) settings() (Node, error) {
+	if n.ID.Kind == 0 {
+		return Node{}, nil
 	}
-	if strings.ContainsFunc(string(n.ID), func(r rune) bool {
+	if n.ID.Kind != yaml.ScalarNode || n.ID.ShortTag() != "!!str" {
+		return Node{}, errors.New("node.id must be a YAML string")
+	}
+	if n.ID.Value == "" {
+		return Node{}, errors.New("node.id must not be empty")
+	}
+	if strings.ContainsFunc(n.ID.Value, func(r rune) bool {
 		return unicode.IsSpace(r) || unicode.IsControl(r)
 	}) {
-		return errors.New("node.id must not contain whitespace or control characters")
+		return Node{}, errors.New("node.id must not contain whitespace or control characters")
 	}
-	return nil
+	return Node{ID: ID(n.ID.Value)}, nil
 }

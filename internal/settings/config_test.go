@@ -20,6 +20,18 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+func TestLoadWithoutNodeID(t *testing.T) {
+	for _, data := range []string{"{}\n", "node: {}\n"} {
+		cfg, err := Load(writeConfig(t, data))
+		if err != nil {
+			t.Fatalf("Load(%q): %v", data, err)
+		}
+		if cfg.Node.ID != "" {
+			t.Errorf("Load(%q) returned an ID when none was configured: %q", data, cfg.Node.ID)
+		}
+	}
+}
+
 func TestLoadRejectsInvalidConfig(t *testing.T) {
 	for _, tt := range []struct {
 		name string
@@ -32,8 +44,9 @@ func TestLoadRejectsInvalidConfig(t *testing.T) {
 		{name: "duplicate_id", yaml: validConfig + "  id: other\n", want: "invalid YAML"},
 		{name: "second_document", yaml: validConfig + "---\nnull\n", want: "exactly one"},
 		{name: "malformed_tail", yaml: validConfig + "---\n[\n", want: "invalid YAML"},
-		{name: "missing_node", yaml: "{}\n", want: "node.id"},
-		{name: "null_id", yaml: "node: {id: null}\n", want: "node.id"},
+		{name: "null_document", yaml: "null\n", want: "YAML mapping"},
+		{name: "null_id", yaml: "node: {id: null}\n", want: "YAML string"},
+		{name: "empty_id", yaml: "node: {id: ''}\n", want: "node.id must not be empty"},
 		{name: "numeric_id", yaml: "node: {id: 42}\n", want: "YAML string"},
 		{name: "map_id", yaml: "node: {id: {a: b}}\n", want: "YAML string"},
 		{name: "whitespace_id", yaml: "node: {id: 'edge 01'}\n", want: "node.id"},

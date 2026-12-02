@@ -18,7 +18,11 @@ const maxBytes = 1 << 20
 
 // Config contains the process settings from a single YAML document.
 type Config struct {
-	Node Node `yaml:"node"`
+	Node Node
+}
+
+type configFile struct {
+	Node nodeFile `yaml:"node"`
 }
 
 // Load reads and validates the selected configuration file.
@@ -39,16 +43,15 @@ func Load(path string) (Config, error) {
 
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	decoder.KnownFields(true)
-	var cfg Config
-	if err := decoder.Decode(&cfg); err != nil {
-		switch {
-		case errors.Is(err, io.EOF):
+	var source *configFile
+	if err := decoder.Decode(&source); err != nil {
+		if errors.Is(err, io.EOF) {
 			return Config{}, errors.New("config is empty")
-		case errors.Is(err, errIDType):
-			return Config{}, errIDType
-		default:
-			return Config{}, parseError{err}
 		}
+		return Config{}, parseError{err}
+	}
+	if source == nil {
+		return Config{}, errors.New("config must be a YAML mapping")
 	}
 	var extra yaml.Node
 	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
@@ -57,10 +60,11 @@ func Load(path string) (Config, error) {
 		}
 		return Config{}, errors.New("config must contain exactly one YAML document")
 	}
-	if err := cfg.Node.validate(); err != nil {
+	node, err := source.Node.settings()
+	if err != nil {
 		return Config{}, err
 	}
-	return cfg, nil
+	return Config{Node: node}, nil
 }
 
 // The decoder's diagnostics can include values from the configuration.

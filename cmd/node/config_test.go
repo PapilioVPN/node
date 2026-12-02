@@ -17,6 +17,8 @@ func TestCheckConfig(t *testing.T) {
 		stderr string
 	}{
 		{name: "valid", yaml: "node: {id: private-node-id}\n"},
+		{name: "no_id", yaml: "{}\n"},
+		{name: "null_id", yaml: "node: {id: null}\n", code: 1, stderr: "node.id must be a YAML string"},
 		{name: "invalid", yaml: "node: private-config-content\n", code: 1, stderr: "invalid YAML"},
 		{name: "extra_arg", yaml: "node: {id: private-node-id}\n", args: []string{"extra"}, code: 2, stderr: "unknown command"},
 	} {
