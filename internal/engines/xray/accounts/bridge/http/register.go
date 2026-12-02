@@ -8,7 +8,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -40,7 +41,7 @@ func Register(router chi.Router, service *membership.Service) {
 		if !readBody(w, r, &input) {
 			return
 		}
-		err := service.Add(r.Context(), membership.AddRequest{Scope: scope(r), Email: input.Email, UUID: input.UUID})
+		err := service.Add(r.Context(), domain.AddRequest{Scope: scope(r), Email: input.Email, UUID: input.UUID})
 		writeMutation(w, err)
 	})
 	router.Delete(base, func(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +50,7 @@ func Register(router chi.Router, service *membership.Service) {
 		if !readBody(w, r, &input) {
 			return
 		}
-		err := service.Remove(r.Context(), membership.RemoveRequest{Scope: scope(r), Email: input.Email})
+		err := service.Remove(r.Context(), domain.RemoveRequest{Scope: scope(r), Email: input.Email})
 		writeMutation(w, err)
 	})
 	router.Get(base+"/count", func(w http.ResponseWriter, r *http.Request) {
@@ -64,13 +65,13 @@ func Register(router chi.Router, service *membership.Service) {
 	})
 }
 
-func scope(r *http.Request) membership.Scope {
+func scope(r *http.Request) domain.Scope {
 	id, tag := chi.URLParam(r, "id"), chi.URLParam(r, "tag")
 	if r.URL.RawPath != "" {
 		id, _ = url.PathUnescape(id)
 		tag, _ = url.PathUnescape(tag)
 	}
-	return membership.Scope{InstanceID: id, InboundTag: tag}
+	return domain.Scope{InstanceID: id, InboundTag: tag}
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, target any) bool {
@@ -93,7 +94,7 @@ func readLimitedBody(w http.ResponseWriter, r *http.Request, target any, limitBy
 	if errors.As(err, &limit) {
 		http.Error(w, "Xray account request is too large", http.StatusRequestEntityTooLarge)
 	} else {
-		writeError(w, membership.ErrInvalid)
+		writeError(w, domain.ErrInvalid)
 	}
 	return false
 }
@@ -108,22 +109,22 @@ func writeMutation(w http.ResponseWriter, err error) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, membership.ErrInvalid):
-		http.Error(w, membership.ErrInvalid.Error(), http.StatusBadRequest)
-	case errors.Is(err, membership.ErrInstanceMissing), errors.Is(err, membership.ErrInboundMissing), errors.Is(err, membership.ErrAccountMissing):
+	case errors.Is(err, domain.ErrInvalid):
+		http.Error(w, domain.ErrInvalid.Error(), http.StatusBadRequest)
+	case errors.Is(err, domain.ErrInstanceMissing), errors.Is(err, domain.ErrInboundMissing), errors.Is(err, domain.ErrAccountMissing):
 		http.Error(w, err.Error(), http.StatusNotFound)
-	case errors.Is(err, membership.ErrProtocol), errors.Is(err, membership.ErrExists), errors.Is(err, membership.ErrAmbiguous),
-		errors.Is(err, membership.ErrUnknownEffect), errors.Is(err, membership.ErrFenced):
+	case errors.Is(err, domain.ErrProtocol), errors.Is(err, domain.ErrExists), errors.Is(err, domain.ErrAmbiguous),
+		errors.Is(err, domain.ErrUnknownEffect), errors.Is(err, domain.ErrFenced):
 		http.Error(w, err.Error(), http.StatusConflict)
-	case errors.Is(err, membership.ErrBusy):
-		http.Error(w, membership.ErrBusy.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, membership.ErrTooLarge):
-		http.Error(w, membership.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
+	case errors.Is(err, domain.ErrBusy):
+		http.Error(w, domain.ErrBusy.Error(), http.StatusTooManyRequests)
+	case errors.Is(err, domain.ErrTooLarge):
+		http.Error(w, domain.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
 	case errors.Is(err, context.Canceled):
 		http.Error(w, "Xray account request canceled", http.StatusRequestTimeout)
 	case errors.Is(err, context.DeadlineExceeded):
 		http.Error(w, "Xray account request deadline exceeded", http.StatusGatewayTimeout)
 	default:
-		http.Error(w, membership.ErrUnavailable.Error(), http.StatusServiceUnavailable)
+		http.Error(w, domain.ErrUnavailable.Error(), http.StatusServiceUnavailable)
 	}
 }

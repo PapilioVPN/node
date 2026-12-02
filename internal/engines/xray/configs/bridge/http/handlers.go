@@ -5,16 +5,17 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/PapilioVPN/node/internal/engines/xray/configs/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/configs/runconfig"
-	"github.com/PapilioVPN/node/internal/engines/xray/configs/validation"
+	validation "github.com/PapilioVPN/node/internal/engines/xray/configs/services"
 	"github.com/go-chi/chi/v5"
 )
 
 func validate(service *validation.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		request := validation.Request{ID: chi.URLParam(r, "id")}
+		request := domain.Request{ID: chi.URLParam(r, "id")}
 		if r.ContentLength > runconfig.MaxSourceBytes {
-			writeResult(w, validation.Result{}, runconfig.ErrSourceTooLarge)
+			writeResult(w, domain.Result{}, runconfig.ErrSourceTooLarge)
 			return
 		}
 		if r.ContentLength != 0 {
@@ -23,9 +24,9 @@ func validate(service *validation.Service) http.HandlerFunc {
 				var tooLarge *http.MaxBytesError
 				switch {
 				case errors.As(err, &tooLarge):
-					writeResult(w, validation.Result{}, runconfig.ErrSourceTooLarge)
+					writeResult(w, domain.Result{}, runconfig.ErrSourceTooLarge)
 				case r.Context().Err() != nil:
-					writeResult(w, validation.Result{}, r.Context().Err())
+					writeResult(w, domain.Result{}, r.Context().Err())
 				default:
 					http.Error(w, "could not read xray configuration request", http.StatusBadRequest)
 				}

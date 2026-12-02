@@ -4,9 +4,11 @@ import (
 	"context"
 
 	accountsgrpc "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	accountsdomain "github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 )
 
 type handlers struct {
@@ -23,16 +25,16 @@ func (h *handlers) Start(ctx context.Context, req *instancesv1.XrayInstanceReque
 	if len(groups) > lifecycle.MaxInitialInbounds {
 		return h.invalidStart(req.GetId())
 	}
-	var users []lifecycle.InboundUsers
+	var users []domain.InboundUsers
 	var total int
 	for _, group := range groups {
 		total += len(group.GetAccounts())
 		if total > membership.MaxSyncAccounts {
 			return h.invalidStart(req.GetId())
 		}
-		accounts := make([]membership.AccountInput, len(group.GetAccounts()))
+		accounts := make([]accountsdomain.AccountInput, len(group.GetAccounts()))
 		for i, account := range group.GetAccounts() {
-			input := membership.AccountInput{Email: account.GetEmail()}
+			input := accountsdomain.AccountInput{Email: account.GetEmail()}
 			if credential := account.GetCredential(); credential != nil {
 				if account.GetUuid() != "" {
 					return h.invalidStart(req.GetId())
@@ -47,9 +49,9 @@ func (h *handlers) Start(ctx context.Context, req *instancesv1.XrayInstanceReque
 			}
 			accounts[i] = input
 		}
-		users = append(users, lifecycle.InboundUsers{InboundTag: group.GetInboundTag(), Accounts: accounts})
+		users = append(users, domain.InboundUsers{InboundTag: group.GetInboundTag(), Accounts: accounts})
 	}
-	input := lifecycle.StartRequest{ID: req.GetId(), ConfigJSON: req.GetConfigJson(),
+	input := domain.StartRequest{ID: req.GetId(), ConfigJSON: req.GetConfigJson(),
 		InitialUsers: users, ExcludedInbounds: req.GetExcludeInbounds()}
 	if req != nil {
 		input.KeepAliveSeconds = req.KeepAliveSeconds
@@ -62,7 +64,7 @@ func (h *handlers) invalidStart(id string) (*instancesv1.XrayInstanceStatus, err
 	if err != nil {
 		return response(observed, err)
 	}
-	return response(observed, lifecycle.ErrInvalidStart)
+	return response(observed, domain.ErrInvalidStart)
 }
 
 func (h *handlers) Stop(ctx context.Context, req *instancesv1.XrayInstanceRequest) (*instancesv1.XrayInstanceStatus, error) {

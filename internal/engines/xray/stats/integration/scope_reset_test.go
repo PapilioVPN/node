@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"testing"
 
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
 	statshttp "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

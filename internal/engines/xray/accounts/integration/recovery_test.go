@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"google.golang.org/grpc"
 )
 
@@ -20,16 +21,16 @@ func TestAccountRestoreOnReplacementCore(t *testing.T) {
 	service := membership.New(client)
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 	defer cancel()
-	scope := membership.Scope{InstanceID: instanceID, InboundTag: "vless"}
-	result, err := service.SyncUsers(ctx, membership.SyncUsersRequest{Scope: scope, Accounts: []membership.AccountInput{
+	scope := domain.Scope{InstanceID: instanceID, InboundTag: "vless"}
+	result, err := service.SyncUsers(ctx, domain.SyncUsersRequest{Scope: scope, Accounts: []domain.AccountInput{
 		{Email: "accepted", UUID: new(rotatedCredential)},
 	}})
 	require(t, err)
-	if result.Outcome != membership.Confirmed {
+	if result.Outcome != domain.Confirmed {
 		t.Fatalf("snapshot acceptance = %+v", result)
 	}
 	assertNamed(t, f, "vless", "accepted")
-	require(t, service.Add(ctx, membership.AddRequest{Scope: scope, Email: "ephemeral", UUID: credential}))
+	require(t, service.Add(ctx, domain.AddRequest{Scope: scope, Email: "ephemeral", UUID: credential}))
 	assertNamed(t, f, "vless", "accepted", "ephemeral")
 
 	restart := func() *grpc.ClientConn {
@@ -47,7 +48,7 @@ func TestAccountRestoreOnReplacementCore(t *testing.T) {
 	commit()
 	assertNamed(t, f, "vless", "accepted")
 
-	invalid := []membership.InboundSnapshot{{InboundTag: "vless", Accounts: []membership.AccountInput{{Email: "seed", UUID: new("invalid")}}}}
+	invalid := []domain.InboundSnapshot{{InboundTag: "vless", Accounts: []domain.AccountInput{{Email: "seed", UUID: new("invalid")}}}}
 	if commit, err := client.Initialize(ctx, instanceID, restart(), invalid, nil); err == nil || commit != nil {
 		t.Fatal("invalid initial snapshot produced a recovery commit")
 	}
@@ -56,7 +57,7 @@ func TestAccountRestoreOnReplacementCore(t *testing.T) {
 	commit()
 	assertNamed(t, f, "vless", "accepted")
 
-	initial := []membership.InboundSnapshot{{InboundTag: "vless", Accounts: []membership.AccountInput{}}}
+	initial := []domain.InboundSnapshot{{InboundTag: "vless", Accounts: []domain.AccountInput{}}}
 	commit, err = client.Initialize(ctx, instanceID, restart(), initial, nil)
 	require(t, err)
 	commit()

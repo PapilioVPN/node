@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"unicode"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"golang.org/x/sys/unix"
 	"google.golang.org/protobuf/proto"
 )
@@ -147,9 +147,9 @@ func (c *Client) accept(next *acceptedMembership) error {
 		if err != nil {
 			if published {
 				c.accepted.Store(next)
-				return errors.Join(membership.ErrRecoveryCommitUnknown, err)
+				return errors.Join(domain.ErrRecoveryCommitUnknown, err)
 			}
-			return errors.Join(membership.ErrRecoveryWrite, err)
+			return errors.Join(domain.ErrRecoveryWrite, err)
 		}
 	}
 	c.accepted.Store(next)
@@ -206,7 +206,7 @@ func encodeRecovery(state *acceptedMembership, instanceID string) ([]byte, error
 	}
 	size := sha256.Size + proto.Size(record)
 	if size > maxRecoveryFileBytes {
-		return nil, membership.ErrTooLarge
+		return nil, domain.ErrTooLarge
 	}
 	data, err := (proto.MarshalOptions{}).MarshalAppend(make([]byte, sha256.Size, size), record)
 	if err != nil {
@@ -242,8 +242,8 @@ func decodeRecovery(data []byte, instanceID string) (*acceptedMembership, error)
 		}
 		keySize := int(entry.GetSs2022KeySize())
 		if !validRecoveryName(tag) || layout.protocol == "" ||
-			(layout.protocol == membership.SS2022 && keySize != 16 && keySize != 32) ||
-			(layout.protocol != membership.SS2022 && keySize != 0) {
+			(layout.protocol == domain.SS2022 && keySize != 16 && keySize != 32) ||
+			(layout.protocol != domain.SS2022 && keySize != 0) {
 			return nil, errInvalidRecoveryFile
 		}
 		members += len(entry.Members)

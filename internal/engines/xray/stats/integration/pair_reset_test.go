@@ -12,9 +12,10 @@ import (
 	"testing"
 
 	statsgrpc "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
 	statshttp "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -116,36 +117,36 @@ func verifyTrafficPairReset(t *testing.T, ctx context.Context, router http.Handl
 
 type interruptedPairBackend struct{}
 
-func (interruptedPairBackend) Read(context.Context, string, traffic.Scope, string) (traffic.Usage, error) {
+func (interruptedPairBackend) Read(context.Context, string, domain.Scope, string) (domain.Usage, error) {
 	panic("unexpected traffic read")
 }
 
-func (interruptedPairBackend) List(context.Context, string, traffic.Scope) ([]traffic.Usage, error) {
+func (interruptedPairBackend) List(context.Context, string, domain.Scope) ([]domain.Usage, error) {
 	panic("unexpected traffic list")
 }
 
-func (interruptedPairBackend) Reset(context.Context, traffic.Counter) (int64, error) {
+func (interruptedPairBackend) Reset(context.Context, domain.Counter) (int64, error) {
 	panic("unexpected single reset")
 }
 
-func (interruptedPairBackend) ResetPair(context.Context, traffic.CounterPair) (traffic.PairReset, error) {
-	return traffic.PairReset{
-		Uplink:   traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: 42},
-		Downlink: traffic.DirectionReset{Effect: traffic.ResetUnknown},
-	}, traffic.ErrResetUnknown
+func (interruptedPairBackend) ResetPair(context.Context, domain.CounterPair) (domain.PairReset, error) {
+	return domain.PairReset{
+		Uplink:   domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: 42},
+		Downlink: domain.DirectionReset{Effect: domain.ResetUnknown},
+	}, domain.ErrResetUnknown
 }
 
-func (interruptedPairBackend) ResetScope(context.Context, traffic.ScopeReset, int) ([]traffic.CounterReset, error) {
-	report := make([]traffic.CounterReset, 128)
+func (interruptedPairBackend) ResetScope(context.Context, domain.ScopeReset, int) ([]domain.CounterReset, error) {
+	report := make([]domain.CounterReset, 128)
 	for i := range report {
-		report[i] = traffic.CounterReset{
-			Name: strings.Repeat("x", 80) + strconv.Itoa(i), Direction: traffic.Uplink,
-			DirectionReset: traffic.DirectionReset{Effect: traffic.ResetNotAttempted},
+		report[i] = domain.CounterReset{
+			Name: strings.Repeat("x", 80) + strconv.Itoa(i), Direction: domain.Uplink,
+			DirectionReset: domain.DirectionReset{Effect: domain.ResetNotAttempted},
 		}
 	}
-	report[0].DirectionReset = traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: 42}
-	report[1].Effect = traffic.ResetUnknown
-	return report, traffic.ErrResetUnknown
+	report[0].DirectionReset = domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: 42}
+	report[1].Effect = domain.ResetUnknown
+	return report, domain.ErrResetUnknown
 }
 
 func TestInterruptedPairReportsProgressOnBothTransports(t *testing.T) {

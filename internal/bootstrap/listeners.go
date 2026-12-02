@@ -7,7 +7,7 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria"
 	wgevents "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/events"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"github.com/PapilioVPN/node/internal/management/bridge"
 	"github.com/PapilioVPN/node/internal/settings"
 	"go.uber.org/fx"

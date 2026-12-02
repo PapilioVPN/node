@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/online"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/presence/domain"
+	online "github.com/PapilioVPN/node/internal/engines/xray/presence/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -61,7 +62,7 @@ func readOnline[T any](query func(context.Context, string, string) (T, error)) h
 		w.Header().Set("Cache-Control", "no-store")
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values["name"]) != 1 {
-			writeOnlineError(w, online.ErrInvalid)
+			writeOnlineError(w, domain.ErrInvalid)
 			return
 		}
 		result, err := query(r.Context(), chi.URLParam(r, "id"), values.Get("name"))
@@ -76,19 +77,19 @@ func readOnline[T any](query func(context.Context, string, string) (T, error)) h
 
 func writeOnlineError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound), errors.Is(err, online.ErrNotFound):
+	case errors.Is(err, instancesdomain.ErrNotFound), errors.Is(err, domain.ErrNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
-	case errors.Is(err, online.ErrInvalid):
-		http.Error(w, online.ErrInvalid.Error(), http.StatusBadRequest)
-	case errors.Is(err, online.ErrBusy):
-		http.Error(w, online.ErrBusy.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, online.ErrTooLarge):
-		http.Error(w, online.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
+	case errors.Is(err, domain.ErrInvalid):
+		http.Error(w, domain.ErrInvalid.Error(), http.StatusBadRequest)
+	case errors.Is(err, domain.ErrBusy):
+		http.Error(w, domain.ErrBusy.Error(), http.StatusTooManyRequests)
+	case errors.Is(err, domain.ErrTooLarge):
+		http.Error(w, domain.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
 	case errors.Is(err, context.Canceled):
 		http.Error(w, "Xray online statistics request canceled", http.StatusRequestTimeout)
 	case errors.Is(err, context.DeadlineExceeded):
 		http.Error(w, "Xray online statistics request deadline exceeded", http.StatusGatewayTimeout)
 	default:
-		http.Error(w, online.ErrUnavailable.Error(), http.StatusServiceUnavailable)
+		http.Error(w, domain.ErrUnavailable.Error(), http.StatusServiceUnavailable)
 	}
 }

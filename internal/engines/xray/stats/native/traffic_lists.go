@@ -6,19 +6,19 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 	"google.golang.org/grpc"
 )
 
 type trafficListKey struct {
 	conn  *grpc.ClientConn
-	scope traffic.Scope
+	scope domain.Scope
 }
 
 type trafficListSample struct {
 	done    chan struct{}
 	ready   bool
-	entries []traffic.Usage
+	entries []domain.Usage
 	err     error
 }
 
@@ -35,7 +35,7 @@ type trafficLists struct {
 	active map[trafficListKey]*trafficListGroup
 }
 
-func (lists *trafficLists) read(ctx context.Context, key trafficListKey, load func(context.Context) ([]traffic.Usage, error)) ([]traffic.Usage, error) {
+func (lists *trafficLists) read(ctx context.Context, key trafficListKey, load func(context.Context) ([]domain.Usage, error)) ([]domain.Usage, error) {
 	lists.mu.Lock()
 	group := lists.active[key]
 	if group == nil {
@@ -94,7 +94,7 @@ func (lists *trafficLists) leave(key trafficListKey, group *trafficListGroup) {
 	}
 }
 
-func (lists *trafficLists) load(ctx context.Context, sample *trafficListSample, read func(context.Context) ([]traffic.Usage, error), shared bool) ([]traffic.Usage, error) {
+func (lists *trafficLists) load(ctx context.Context, sample *trafficListSample, read func(context.Context) ([]domain.Usage, error), shared bool) ([]domain.Usage, error) {
 	sample.entries, sample.err = read(ctx)
 	lists.mu.Lock()
 	sample.ready = true

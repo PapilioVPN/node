@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/engines/xray/logs/domain"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -20,9 +21,9 @@ func Register(router chi.Router, service *live.Service) {
 		if err != nil {
 			code := http.StatusTooManyRequests
 			switch {
-			case errors.Is(err, live.ErrNotFound):
+			case errors.Is(err, domain.ErrNotFound):
 				code = http.StatusNotFound
-			case errors.Is(err, live.ErrInactive):
+			case errors.Is(err, domain.ErrInactive):
 				code = http.StatusConflict
 			}
 			http.Error(w, err.Error(), code)
@@ -63,13 +64,13 @@ func flush(controller *http.ResponseController) error {
 	return controller.SetWriteDeadline(time.Time{})
 }
 
-func appendRecord(line []byte, event live.Event) []byte {
+func appendRecord(line []byte, event domain.Event) []byte {
 	line = append(line, `{"execution":"`...)
 	line = strconv.AppendUint(line, event.Execution, 10)
 	line = append(line, `","sequence":"`...)
 	line = strconv.AppendUint(line, event.Sequence, 10)
 	line = append(line, `","source":`...)
-	if event.Source == live.Stderr {
+	if event.Source == domain.Stderr {
 		line = append(line, `"stderr"`...)
 	} else {
 		line = append(line, `"stdout"`...)

@@ -6,7 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,14 +36,14 @@ func NewTraffic(instances activeInstances, scopeBatch bool) *Traffic {
 	return &Traffic{instances: instances, scopeBatch: scopeBatch}
 }
 
-func (client *Traffic) Read(ctx context.Context, id string, scope traffic.Scope, name string) (traffic.Usage, error) {
+func (client *Traffic) Read(ctx context.Context, id string, scope domain.Scope, name string) (domain.Usage, error) {
 	pattern := string(scope) + ">>>" + name + ">>>traffic>>>"
 	counters, err := client.query(ctx, id, pattern, namedTrafficOptions)
 	if err != nil {
-		return traffic.Usage{}, err
+		return domain.Usage{}, err
 	}
 
-	entry := traffic.Usage{Name: name}
+	entry := domain.Usage{Name: name}
 	for _, counter := range counters {
 		direction, matches := strings.CutPrefix(counter.GetName(), pattern)
 		if !matches {
@@ -56,18 +57,18 @@ func (client *Traffic) Read(ctx context.Context, id string, scope traffic.Scope,
 		}
 	}
 	if !entry.HasUplink && !entry.HasDownlink {
-		return traffic.Usage{}, traffic.ErrNotFound
+		return domain.Usage{}, domain.ErrNotFound
 	}
 	return entry, nil
 }
 
-func (client *Traffic) List(ctx context.Context, id string, scope traffic.Scope) ([]traffic.Usage, error) {
+func (client *Traffic) List(ctx context.Context, id string, scope domain.Scope) ([]domain.Usage, error) {
 	conn, err := client.instances.NativeConnection(id)
 	if err != nil {
 		return nil, err
 	}
 	prefix := string(scope) + ">>>"
-	entries, err := client.lists.read(ctx, trafficListKey{conn: conn, scope: scope}, func(ctx context.Context) ([]traffic.Usage, error) {
+	entries, err := client.lists.read(ctx, trafficListKey{conn: conn, scope: scope}, func(ctx context.Context) ([]domain.Usage, error) {
 		counters, err := readTrafficCounters(ctx, conn, prefix, listTrafficOptions)
 		if err != nil {
 			return nil, err
@@ -110,7 +111,7 @@ func (client *Traffic) checkConnection(id string, conn *grpc.ClientConn) error {
 		return err
 	}
 	if current != conn {
-		return traffic.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	return nil
 }
@@ -122,15 +123,15 @@ func readTrafficCounters(ctx context.Context, conn *grpc.ClientConn, pattern str
 			return nil, cause
 		}
 		if status.Code(err) == codes.ResourceExhausted {
-			return nil, errors.Join(traffic.ErrTooLarge, err)
+			return nil, errors.Join(domain.ErrTooLarge, err)
 		}
 		return nil, err
 	}
 	return reply.GetStats(), nil
 }
 
-func groupTraffic(prefix string, counters []*TrafficCounter) []traffic.Usage {
-	grouped := make([]traffic.Usage, 0, len(counters)/2)
+func groupTraffic(prefix string, counters []*TrafficCounter) []domain.Usage {
+	grouped := make([]domain.Usage, 0, len(counters)/2)
 	positions := make(map[string]int, cap(grouped))
 	for _, counter := range counters {
 		key, inScope := strings.CutPrefix(counter.GetName(), prefix)
@@ -146,10 +147,10 @@ func groupTraffic(prefix string, counters []*TrafficCounter) []traffic.Usage {
 		if !exists {
 			index = len(grouped)
 			positions[name] = index
-			grouped = append(grouped, traffic.Usage{Name: name})
+			grouped = append(grouped, domain.Usage{Name: name})
 		}
 		entry := &grouped[index]
-		if direction == traffic.Uplink {
+		if direction == domain.Uplink {
 			entry.UplinkBytes, entry.HasUplink = counter.GetValue(), true
 		} else {
 			entry.DownlinkBytes, entry.HasDownlink = counter.GetValue(), true

@@ -16,7 +16,7 @@ import (
 	bridgehttp "github.com/PapilioVPN/go-bridge/api/http/server"
 	"github.com/PapilioVPN/node/benchmarks/xray/internal/fixture"
 	"github.com/PapilioVPN/node/internal/engines/xray"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

@@ -5,16 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
-	"testing"
 )
 
 const instanceAccountsPath = "/v1/xray/instances/primary/accounts"
@@ -85,10 +85,10 @@ func TestSyncSelectedFullAndChunkedMembership(t *testing.T) {
 	require(t, err)
 	reply, err := f.http.Client().Do(request)
 	require(t, err)
-	var sync membership.SyncResult
+	var sync domain.SyncResult
 	require(t, json.NewDecoder(reply.Body).Decode(&sync))
 	reply.Body.Close()
-	if reply.StatusCode != http.StatusOK || sync.Outcome != membership.Confirmed || sync.Added != 1 || sync.Removed != 1 {
+	if reply.StatusCode != http.StatusOK || sync.Outcome != domain.Confirmed || sync.Added != 1 || sync.Removed != 1 {
 		t.Fatalf("HTTP delta = %d %+v", reply.StatusCode, sync)
 	}
 	assertNamed(t, f, "vless")
@@ -114,18 +114,18 @@ func TestMultiInboundSyncReportsUnknownWithEarlierAcknowledgement(t *testing.T) 
 		}
 		return nil
 	})
-	req := membership.SyncUserRequest{Scope: membership.Scope{InstanceID: instanceID}, InboundTags: []string{"vless", "trojan"},
-		Email: "move", Assignments: []membership.Assignment{{InboundTag: "trojan", Credential: membership.Credential{Protocol: membership.Trojan, Password: "new"}}}}
+	req := domain.SyncUserRequest{Scope: domain.Scope{InstanceID: instanceID}, InboundTags: []string{"vless", "trojan"},
+		Email: "move", Assignments: []domain.Assignment{{InboundTag: "trojan", Credential: domain.Credential{Protocol: domain.Trojan, Password: "new"}}}}
 	result, err := service.SyncUser(t.Context(), req)
 	require(t, err)
-	if result.Outcome != membership.Unknown || result.Removed != 1 || result.Added != 0 || result.Failure != "native_acknowledgement_unknown" {
+	if result.Outcome != domain.Unknown || result.Removed != 1 || result.Added != 0 || result.Failure != "native_acknowledgement_unknown" {
 		t.Fatalf("interrupted move = %+v", result)
 	}
 	assertNamed(t, f, "vless")
 	assertNamed(t, f, "trojan", "move")
 	result, err = service.SyncUser(t.Context(), req)
 	require(t, err)
-	if result.Outcome != membership.NotApplied || result.Failure != "fenced" {
+	if result.Outcome != domain.NotApplied || result.Failure != "fenced" {
 		t.Fatalf("retry after unacknowledged effect = %+v", result)
 	}
 }

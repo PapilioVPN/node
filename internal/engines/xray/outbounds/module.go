@@ -2,11 +2,11 @@
 package outbounds
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/health"
 	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/native"
+	health "github.com/PapilioVPN/node/internal/engines/xray/outbounds/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

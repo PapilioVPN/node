@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -120,7 +120,7 @@ func TestRecoveryWriteFailureLeavesAcceptedState(t *testing.T) {
 	state := &acceptedMembership{inbounds: map[string]acceptedInbound{"full-empty": {
 		layout: accountLayouts[vlessInboundType], full: true,
 	}}}
-	if err := client.accept(state); !errors.Is(err, membership.ErrRecoveryWrite) || client.accepted.Load() != nil {
+	if err := client.accept(state); !errors.Is(err, domain.ErrRecoveryWrite) || client.accepted.Load() != nil {
 		t.Fatal("failed publication changed accepted state", err)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, recoveryPending)); !errors.Is(err, os.ErrNotExist) {

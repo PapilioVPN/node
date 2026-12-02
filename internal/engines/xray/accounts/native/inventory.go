@@ -3,7 +3,7 @@ package native
 import (
 	"context"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
@@ -24,9 +24,9 @@ type inboundAccounts struct {
 	ambiguous      bool
 
 	// The mutation lock protects the live membership and the outcome fence.
-	names     map[string]membership.Key
+	names     map[string]domain.Key
 	records   map[string]*User
-	ids       map[membership.IDKey]struct{}
+	ids       map[domain.IDKey]struct{}
 	uncertain bool
 }
 
@@ -56,7 +56,7 @@ func (c *Client) inventoryOn(ctx context.Context, instanceID string, conn *grpc.
 		return cached, nil
 	}
 	if !c.current(instanceID, conn) {
-		return nil, membership.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 
 	var response ListInboundsResponse
@@ -70,7 +70,7 @@ func (c *Client) inventoryOn(ctx context.Context, instanceID string, conn *grpc.
 		return nil, err
 	}
 	if !c.current(instanceID, conn) {
-		return nil, membership.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	c.cached.Store(result)
 	return result, nil
@@ -78,7 +78,7 @@ func (c *Client) inventoryOn(ctx context.Context, instanceID string, conn *grpc.
 
 func buildInventory(conn *grpc.ClientConn, inbounds []*Inbound) (*inventory, error) {
 	if len(inbounds) > maxInbounds {
-		return nil, membership.ErrTooLarge
+		return nil, domain.ErrTooLarge
 	}
 	result := &inventory{conn: conn, inbounds: make(map[string]*inboundAccounts, len(inbounds))}
 	for _, raw := range inbounds {
@@ -87,7 +87,7 @@ func buildInventory(conn *grpc.ClientConn, inbounds []*Inbound) (*inventory, err
 			continue // Xray's exact handler selection requires a tag.
 		}
 		if _, exists := result.inbounds[tag]; exists {
-			return nil, membership.ErrUnavailable
+			return nil, domain.ErrUnavailable
 		}
 		entry := new(inboundAccounts)
 		result.inbounds[tag] = entry
@@ -103,11 +103,11 @@ func buildInventory(conn *grpc.ClientConn, inbounds []*Inbound) (*inventory, err
 		}
 		result.size += len(users)
 		if result.size > maxAccounts {
-			return nil, membership.ErrTooLarge
+			return nil, domain.ErrTooLarge
 		}
-		entry.names = make(map[string]membership.Key, len(users))
+		entry.names = make(map[string]domain.Key, len(users))
 		entry.records = make(map[string]*User, len(users))
-		entry.ids = make(map[membership.IDKey]struct{}, len(users))
+		entry.ids = make(map[domain.IDKey]struct{}, len(users))
 		for _, user := range users {
 			wire := user.GetAccount()
 			name, nameErr := entry.name(user.GetEmail())
@@ -118,7 +118,7 @@ func buildInventory(conn *grpc.ClientConn, inbounds []*Inbound) (*inventory, err
 			}
 			if name != "" {
 				entry.records[name] = user
-			} else if entry.layout.protocol == membership.WireGuard {
+			} else if entry.layout.protocol == domain.WireGuard {
 				entry.anonymousPeers = append(entry.anonymousPeers, user)
 			}
 		}
@@ -149,7 +149,7 @@ func (entry *inboundAccounts) configuredUsers(data []byte) ([]*User, bool) {
 				return nil, false
 			}
 			users = append(users, user)
-		case number == 1 && entry.layout.protocol == membership.SS2022 && kind == protowire.BytesType:
+		case number == 1 && entry.layout.protocol == domain.SS2022 && kind == protowire.BytesType:
 			method, _ := protowire.ConsumeString(data)
 			switch method {
 			case "2022-blake3-aes-128-gcm":
@@ -157,10 +157,10 @@ func (entry *inboundAccounts) configuredUsers(data []byte) ([]*User, bool) {
 			case "2022-blake3-aes-256-gcm":
 				entry.ss2022KeySize = 32
 			}
-		case number == 1 && entry.layout.protocol == membership.WireGuard && kind == protowire.BytesType:
+		case number == 1 && entry.layout.protocol == domain.WireGuard && kind == protowire.BytesType:
 			secret, _ := protowire.ConsumeString(data)
 			entry.peerPublicKey = devicePublicKey(secret)
-		case number == 8 && entry.layout.protocol == membership.WireGuard && kind == protowire.VarintType:
+		case number == 8 && entry.layout.protocol == domain.WireGuard && kind == protowire.VarintType:
 			client, _ := protowire.ConsumeVarint(data)
 			if client != 0 {
 				entry.layout = accountLayout{}
@@ -169,21 +169,21 @@ func (entry *inboundAccounts) configuredUsers(data []byte) ([]*User, bool) {
 		}
 		data = data[fieldLen:]
 	}
-	return users, entry.layout.protocol != membership.SS2022 || entry.ss2022KeySize != 0
+	return users, entry.layout.protocol != domain.SS2022 || entry.ss2022KeySize != 0
 }
 
 func (i *inventory) selectInbound(tag string, vlessOnly bool) (*inboundAccounts, error) {
 	entry, exists := i.inbounds[tag]
 	if !exists {
-		return nil, membership.ErrInboundMissing
+		return nil, domain.ErrInboundMissing
 	}
-	if entry.layout.protocol == "" || (vlessOnly && entry.layout.protocol != membership.VLESS) {
-		return nil, membership.ErrProtocol
+	if entry.layout.protocol == "" || (vlessOnly && entry.layout.protocol != domain.VLESS) {
+		return nil, domain.ErrProtocol
 	}
 	return entry, nil
 }
 
-func (entry *inboundAccounts) insert(name string, key membership.Key) bool {
+func (entry *inboundAccounts) insert(name string, key domain.Key) bool {
 	if _, exists := entry.ids[key.Identity]; exists {
 		return false
 	}

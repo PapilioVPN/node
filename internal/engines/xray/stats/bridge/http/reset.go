@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -18,12 +19,12 @@ func resetTraffic(service *traffic.Service) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values["name"]) != 1 || len(values["direction"]) != 1 || (r.Body != nil && r.Body != http.NoBody) {
-			writeResetError(w, traffic.ErrInvalid)
+			writeResetError(w, domain.ErrInvalid)
 			return
 		}
-		result, err := service.Reset(r.Context(), traffic.Counter{
-			ID: chi.URLParam(r, "id"), Scope: traffic.Scope(chi.URLParam(r, "scope")),
-			Name: values.Get("name"), Direction: traffic.Direction(values.Get("direction")),
+		result, err := service.Reset(r.Context(), domain.Counter{
+			ID: chi.URLParam(r, "id"), Scope: domain.Scope(chi.URLParam(r, "scope")),
+			Name: values.Get("name"), Direction: domain.Direction(values.Get("direction")),
 		})
 		if err != nil {
 			writeResetError(w, err)
@@ -41,11 +42,11 @@ func resetTrafficPair(service *traffic.Service) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values["name"]) != 1 || values.Has("direction") || (r.Body != nil && r.Body != http.NoBody) {
-			writeResetError(w, traffic.ErrInvalid)
+			writeResetError(w, domain.ErrInvalid)
 			return
 		}
-		result, err := service.ResetPair(r.Context(), traffic.CounterPair{
-			ID: chi.URLParam(r, "id"), Scope: traffic.Scope(chi.URLParam(r, "scope")), Name: values.Get("name"),
+		result, err := service.ResetPair(r.Context(), domain.CounterPair{
+			ID: chi.URLParam(r, "id"), Scope: domain.Scope(chi.URLParam(r, "scope")), Name: values.Get("name"),
 		})
 		if err != nil {
 			if result.Uplink.Effect == "" {
@@ -53,7 +54,7 @@ func resetTrafficPair(service *traffic.Service) http.HandlerFunc {
 				return
 			}
 			code := http.StatusConflict
-			if errors.Is(err, traffic.ErrResetUnknown) {
+			if errors.Is(err, domain.ErrResetUnknown) {
 				code = http.StatusBadGateway
 			}
 			w.WriteHeader(code)
@@ -66,35 +67,35 @@ func resetTrafficPair(service *traffic.Service) http.HandlerFunc {
 }
 
 type directionReset struct {
-	Effect        traffic.ResetEffect `json:"effect"`
-	PreviousBytes *int64              `json:"previous_bytes,omitempty"`
+	Effect        domain.ResetEffect `json:"effect"`
+	PreviousBytes *int64             `json:"previous_bytes,omitempty"`
 }
 
-func directionResponse(result *traffic.DirectionReset) directionReset {
+func directionResponse(result *domain.DirectionReset) directionReset {
 	reply := directionReset{Effect: result.Effect}
-	if result.Effect == traffic.ResetAcknowledged {
+	if result.Effect == domain.ResetAcknowledged {
 		reply.PreviousBytes = &result.PreviousBytes
 	}
 	return reply
 }
 
 func writeResetError(w http.ResponseWriter, err error) {
-	code, effect, message := http.StatusServiceUnavailable, "not_applied", traffic.ErrUnavailable.Error()
+	code, effect, message := http.StatusServiceUnavailable, "not_applied", domain.ErrUnavailable.Error()
 	switch {
-	case errors.Is(err, traffic.ErrResetUnknown):
-		code, effect, message = http.StatusBadGateway, "unknown", traffic.ErrResetUnknown.Error()
-	case errors.Is(err, traffic.ErrResetDisabled):
-		code, message = http.StatusForbidden, traffic.ErrResetDisabled.Error()
-	case errors.Is(err, lifecycle.ErrNotFound):
-		code, message = http.StatusNotFound, lifecycle.ErrNotFound.Error()
-	case errors.Is(err, traffic.ErrNotFound):
-		code, message = http.StatusNotFound, traffic.ErrNotFound.Error()
-	case errors.Is(err, traffic.ErrInvalid):
-		code, message = http.StatusBadRequest, traffic.ErrInvalid.Error()
-	case errors.Is(err, traffic.ErrTooLarge):
-		code, message = http.StatusUnprocessableEntity, traffic.ErrTooLarge.Error()
-	case errors.Is(err, traffic.ErrResetBusy):
-		code, message = http.StatusTooManyRequests, traffic.ErrResetBusy.Error()
+	case errors.Is(err, domain.ErrResetUnknown):
+		code, effect, message = http.StatusBadGateway, "unknown", domain.ErrResetUnknown.Error()
+	case errors.Is(err, domain.ErrResetDisabled):
+		code, message = http.StatusForbidden, domain.ErrResetDisabled.Error()
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		code, message = http.StatusNotFound, instancesdomain.ErrNotFound.Error()
+	case errors.Is(err, domain.ErrNotFound):
+		code, message = http.StatusNotFound, domain.ErrNotFound.Error()
+	case errors.Is(err, domain.ErrInvalid):
+		code, message = http.StatusBadRequest, domain.ErrInvalid.Error()
+	case errors.Is(err, domain.ErrTooLarge):
+		code, message = http.StatusUnprocessableEntity, domain.ErrTooLarge.Error()
+	case errors.Is(err, domain.ErrResetBusy):
+		code, message = http.StatusTooManyRequests, domain.ErrResetBusy.Error()
 	case errors.Is(err, context.DeadlineExceeded):
 		code, message = http.StatusGatewayTimeout, context.DeadlineExceeded.Error()
 	case errors.Is(err, context.Canceled):

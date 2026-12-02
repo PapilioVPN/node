@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/netip"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	routingv1 "github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/grpc/proto/v1"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/services"
 	"google.golang.org/grpc"
@@ -107,8 +107,8 @@ func (h *handlers) RemoveRoutingRule(ctx context.Context, req *routingv1.XrayRem
 
 func routingError(err error) error {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return status.Error(codes.NotFound, lifecycle.ErrNotFound.Error())
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		return status.Error(codes.NotFound, instancesdomain.ErrNotFound.Error())
 	case errors.Is(err, domain.ErrBalancerNotFound):
 		return status.Error(codes.NotFound, domain.ErrBalancerNotFound.Error())
 	case errors.Is(err, domain.ErrRuleExists):

@@ -4,7 +4,7 @@ package logs
 import (
 	logsgrpc "github.com/PapilioVPN/node/internal/engines/xray/logs/bridge/grpc"
 	logshttp "github.com/PapilioVPN/node/internal/engines/xray/logs/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

@@ -4,7 +4,8 @@ package configs
 import (
 	"github.com/PapilioVPN/node/internal/engines/xray/configs/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/configs/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/configs/validation"
+	"github.com/PapilioVPN/node/internal/engines/xray/configs/domain"
+	validation "github.com/PapilioVPN/node/internal/engines/xray/configs/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"
@@ -17,7 +18,7 @@ func register(config settings.Xray, router *chi.Mux, server *grpcserver.Server) 
 	if !config.Enabled() {
 		return
 	}
-	service := validation.New(validation.Config{
+	service := validation.New(domain.Config{
 		ID: config.ID, Executable: config.Executable,
 		ConfigFile: config.ConfigFile, RuntimeDirectory: config.RuntimeDirectory,
 	})

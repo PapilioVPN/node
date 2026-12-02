@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -47,11 +47,11 @@ func TestSyncVLESSFlow(t *testing.T) {
 			resp.Body.Close()
 			t.Fatalf("SyncUser status = %d", resp.StatusCode)
 		}
-		var result membership.SyncResult
+		var result domain.SyncResult
 		err = json.NewDecoder(resp.Body).Decode(&result)
 		resp.Body.Close()
 		require(t, err)
-		if result.Outcome != membership.Confirmed || result.Added != step.added || result.Removed != step.removed {
+		if result.Outcome != domain.Confirmed || result.Added != step.added || result.Removed != step.removed {
 			t.Fatalf("SyncUser = %+v", result)
 		}
 		users := f.nativeUsers(t, "vless")
@@ -224,9 +224,9 @@ func TestSyncNativeAccountProtocols(t *testing.T) {
 			reply, err := f.http.Client().Do(req)
 			require(t, err)
 			defer reply.Body.Close()
-			var sync membership.SyncResult
+			var sync domain.SyncResult
 			require(t, json.NewDecoder(reply.Body).Decode(&sync))
-			if reply.StatusCode != http.StatusOK || sync.Outcome != membership.Confirmed || sync.Removed != 1 || len(f.nativeUsers(t, "subject")) != 0 {
+			if reply.StatusCode != http.StatusOK || sync.Outcome != domain.Confirmed || sync.Removed != 1 || len(f.nativeUsers(t, "subject")) != 0 {
 				t.Fatalf("native delete was not confirmed: %d %+v", reply.StatusCode, sync)
 			}
 		})
@@ -246,7 +246,7 @@ func (f fixture) nativeUsers(t testing.TB, tag string) []*native.User {
 
 func expectSync(t testing.TB, result *accountsv1.SyncResult, added, removed uint32) {
 	t.Helper()
-	if result.GetOutcome() != string(membership.Confirmed) || result.GetAdded() != added || result.GetRemoved() != removed {
+	if result.GetOutcome() != string(domain.Confirmed) || result.GetAdded() != added || result.GetRemoved() != removed {
 		t.Fatalf("Sync result = %v, want %d additions and %d removals", result, added, removed)
 	}
 }

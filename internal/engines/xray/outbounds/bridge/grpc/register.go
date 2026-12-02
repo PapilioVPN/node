@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 
-	outboundsv1 "github.com/PapilioVPN/node/internal/engines/xray/outbounds/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/health"
+	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/domain"
+	health "github.com/PapilioVPN/node/internal/engines/xray/outbounds/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,7 +22,7 @@ func Register(server grpc.ServiceRegistrar, service *health.Service) {
 }
 
 func (h *handlers) GetOutboundHealth(ctx context.Context, req *outboundsv1.XrayOutboundHealthRequest) (*outboundsv1.XrayOutboundHealth, error) {
-	samples, err := h.service.Get(ctx, health.Request{InstanceID: req.GetId(), Tag: req.Tag})
+	samples, err := h.service.Get(ctx, domain.Request{InstanceID: req.GetId(), Tag: req.Tag})
 	if err != nil {
 		return nil, readError(err)
 	}
@@ -38,13 +39,13 @@ func (h *handlers) GetOutboundHealth(ctx context.Context, req *outboundsv1.XrayO
 	return result, nil
 }
 
-func sampleStatus(value health.Status) outboundsv1.XrayOutboundHealthStatus {
+func sampleStatus(value domain.Status) outboundsv1.XrayOutboundHealthStatus {
 	switch value {
-	case health.Healthy:
+	case domain.Healthy:
 		return outboundsv1.XrayOutboundHealthStatus_XRAY_OUTBOUND_HEALTH_STATUS_HEALTHY
-	case health.Failed:
+	case domain.Failed:
 		return outboundsv1.XrayOutboundHealthStatus_XRAY_OUTBOUND_HEALTH_STATUS_FAILED
-	case health.NoSample:
+	case domain.NoSample:
 		return outboundsv1.XrayOutboundHealthStatus_XRAY_OUTBOUND_HEALTH_STATUS_NO_SAMPLE
 	default:
 		return outboundsv1.XrayOutboundHealthStatus_XRAY_OUTBOUND_HEALTH_STATUS_UNSPECIFIED
@@ -53,17 +54,17 @@ func sampleStatus(value health.Status) outboundsv1.XrayOutboundHealthStatus {
 
 func readError(err error) error {
 	switch {
-	case errors.Is(err, health.ErrInvalid):
-		return status.Error(codes.InvalidArgument, health.ErrInvalid.Error())
-	case errors.Is(err, health.ErrNotFound):
-		return status.Error(codes.NotFound, health.ErrNotFound.Error())
-	case errors.Is(err, health.ErrDisabled):
-		return status.Error(codes.FailedPrecondition, health.ErrDisabled.Error())
-	case errors.Is(err, health.ErrBusy), errors.Is(err, health.ErrTooLarge):
+	case errors.Is(err, domain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, domain.ErrInvalid.Error())
+	case errors.Is(err, domain.ErrNotFound):
+		return status.Error(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrDisabled):
+		return status.Error(codes.FailedPrecondition, domain.ErrDisabled.Error())
+	case errors.Is(err, domain.ErrBusy), errors.Is(err, domain.ErrTooLarge):
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()
 	default:
-		return status.Error(codes.Unavailable, health.ErrUnavailable.Error())
+		return status.Error(codes.Unavailable, domain.ErrUnavailable.Error())
 	}
 }

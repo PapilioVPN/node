@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/online"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	presencedomain "github.com/PapilioVPN/node/internal/engines/xray/presence/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -37,15 +37,15 @@ func (h *handlers) ListOnlineUsers(ctx context.Context, req *statsv1.XrayOnlineU
 
 func onlineError(err error) error {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound), errors.Is(err, online.ErrNotFound):
+	case errors.Is(err, domain.ErrNotFound), errors.Is(err, presencedomain.ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, online.ErrInvalid):
-		return status.Error(codes.InvalidArgument, online.ErrInvalid.Error())
-	case errors.Is(err, online.ErrBusy), errors.Is(err, online.ErrTooLarge):
+	case errors.Is(err, presencedomain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, presencedomain.ErrInvalid.Error())
+	case errors.Is(err, presencedomain.ErrBusy), errors.Is(err, presencedomain.ErrTooLarge):
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()
 	default:
-		return status.Error(codes.Unavailable, online.ErrUnavailable.Error())
+		return status.Error(codes.Unavailable, presencedomain.ErrUnavailable.Error())
 	}
 }

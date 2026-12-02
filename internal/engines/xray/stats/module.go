@@ -2,13 +2,13 @@
 package stats
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
+	online "github.com/PapilioVPN/node/internal/engines/xray/presence/services"
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/http"
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/native"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/online"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/runtime"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	runtime "github.com/PapilioVPN/node/internal/engines/xray/stats/services"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

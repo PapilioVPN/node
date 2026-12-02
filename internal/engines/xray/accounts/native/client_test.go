@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -83,13 +84,13 @@ func TestUnacknowledgedMutationFencesThatExecution(t *testing.T) {
 	execution := new(activeExecution)
 	execution.conn.Store(server())
 	service := membership.New(New(execution))
-	scope := membership.Scope{InstanceID: "primary", InboundTag: "vless"}
-	request := membership.AddRequest{Scope: scope, Email: "fixture", UUID: "6897cf23-5697-4641-bccc-3bd7ae1ca65b"}
+	scope := domain.Scope{InstanceID: "primary", InboundTag: "vless"}
+	request := domain.AddRequest{Scope: scope, Email: "fixture", UUID: "6897cf23-5697-4641-bccc-3bd7ae1ca65b"}
 	err := service.Add(ctx, request)
-	if !errors.Is(err, membership.ErrUnknownEffect) || strings.Contains(err.Error(), secret) {
+	if !errors.Is(err, domain.ErrUnknownEffect) || strings.Contains(err.Error(), secret) {
 		t.Fatal("native error failed outcome classification or redaction")
 	}
-	if err := service.Add(ctx, request); !errors.Is(err, membership.ErrFenced) {
+	if err := service.Add(ctx, request); !errors.Is(err, domain.ErrFenced) {
 		t.Fatalf("retry error = %v, want fenced", err)
 	}
 	if count, err := service.Count(ctx, scope); err != nil || count != 1 {
@@ -122,8 +123,8 @@ func TestInventoryIncludesConfiguredAnonymousIDs(t *testing.T) {
 		t.Fatal(err)
 	}
 	entry := state.inbounds["vless"]
-	collision, _ := membership.ParseUUID("303fcd60-a8d5-7fff-8b71-9a76ad9bda21")
-	if entry.ambiguous || len(entry.names) != 0 || entry.insert("new-user", membership.Key{Identity: collision.Key()}) {
+	collision, _ := domain.ParseUUID("303fcd60-a8d5-7fff-8b71-9a76ad9bda21")
+	if entry.ambiguous || len(entry.names) != 0 || entry.insert("new-user", domain.Key{Identity: collision.Key()}) {
 		t.Fatal("configured anonymous account did not reserve its effective VLESS ID")
 	}
 }

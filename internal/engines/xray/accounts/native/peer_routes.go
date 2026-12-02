@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -28,8 +28,8 @@ type peerRoute struct {
 	new    bool
 }
 
-func (e *editor) checkPeerRoutes(removals []string, additions []membership.PreparedAccount) error {
-	if e.entry.layout.protocol != membership.WireGuard || len(additions) == 0 {
+func (e *editor) checkPeerRoutes(removals []string, additions []domain.PreparedAccount) error {
+	if e.entry.layout.protocol != domain.WireGuard || len(additions) == 0 {
 		return nil
 	}
 	removed := make(map[string]bool, len(removals))
@@ -60,12 +60,12 @@ func (e *editor) checkPeerRoutes(removals []string, additions []membership.Prepa
 func appendPeerRoutes(routes *[]peerRoute, name string, wire []byte, proposed bool) error {
 	var peer WireGuardAccount
 	if proto.Unmarshal(wire, &peer) != nil {
-		return membership.ErrAmbiguous
+		return domain.ErrAmbiguous
 	}
 	for _, text := range peer.AllowedIps {
 		prefix, err := netip.ParsePrefix(text)
 		if err != nil {
-			return membership.ErrAmbiguous
+			return domain.ErrAmbiguous
 		}
 		*routes = append(*routes, peerRoute{prefix.Masked(), name, proposed})
 	}
@@ -96,7 +96,7 @@ func checkRouteOwners(routes []peerRoute) error {
 			}
 		}
 		if (route.new && len(active) > owners[route.name]) || proposedCount > proposed[route.name] {
-			return membership.ErrExists
+			return domain.ErrExists
 		}
 		active = append(active, route)
 		owners[route.name]++

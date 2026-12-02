@@ -2,8 +2,8 @@
 package grpc
 
 import (
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"google.golang.org/grpc"
 )
 

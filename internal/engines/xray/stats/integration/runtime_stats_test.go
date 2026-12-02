@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/engines/xray"
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

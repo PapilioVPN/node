@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/health"
+	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/domain"
+	health "github.com/PapilioVPN/node/internal/engines/xray/outbounds/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
@@ -60,14 +61,14 @@ func TestOneNativeSnapshotForEverySelection(t *testing.T) {
 	exact, missing := "exact", "exac"
 	for _, test := range []struct {
 		tag  *string
-		want []health.Status
+		want []domain.Status
 	}{
-		{nil, []health.Status{health.Failed, health.Healthy}},
-		{&exact, []health.Status{health.Healthy}},
-		{&missing, []health.Status{health.NoSample}},
+		{nil, []domain.Status{domain.Failed, domain.Healthy}},
+		{&exact, []domain.Status{domain.Healthy}},
+		{&missing, []domain.Status{domain.NoSample}},
 	} {
 		before := calls.Load()
-		got, err := service.Get(ctx, health.Request{InstanceID: "primary", Tag: test.tag})
+		got, err := service.Get(ctx, domain.Request{InstanceID: "primary", Tag: test.tag})
 		if err != nil || len(got) != len(test.want) || calls.Load() != before+1 {
 			t.Fatalf("tag %v: response %v, error %v, native calls %d", test.tag, got, err, calls.Load()-before)
 		}
@@ -77,16 +78,16 @@ func TestOneNativeSnapshotForEverySelection(t *testing.T) {
 				t.Fatalf("row %d = %+v, want %v", i, row, status)
 			}
 			switch status {
-			case health.Healthy:
+			case domain.Healthy:
 				if row.Tag != exact || row.DelayMilliseconds == nil || *row.DelayMilliseconds != 0 {
 					t.Fatalf("healthy zero delay was lost in %+v", row)
 				}
-			case health.Failed:
+			case domain.Failed:
 				if row.LastSeenUnixSeconds == nil || *row.LastSeenUnixSeconds != 5 ||
 					row.LastTryUnixSeconds == nil || *row.LastTryUnixSeconds != 7 {
 					t.Fatalf("previous success was lost in %+v", row)
 				}
-			case health.NoSample:
+			case domain.NoSample:
 				if row.Tag != missing || row.DelayMilliseconds != nil {
 					t.Fatalf("absence returned sample data: %+v", row)
 				}

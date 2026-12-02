@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -27,8 +27,8 @@ func TestScopeResetNativeCallsAndOutcomes(t *testing.T) {
 		{name: "one", count: 1, limit: 1, swaps: 1},
 		{name: "hundred", count: 100, limit: 100, swaps: 100},
 		{name: "thousand", count: 1000, limit: 1000, swaps: 1000},
-		{name: "bounded selection", count: 3, limit: 2, want: traffic.ErrTooLarge},
-		{name: "lost acknowledgement", count: 4, limit: 4, lost: 2, swaps: 2, want: traffic.ErrResetUnknown},
+		{name: "bounded selection", count: 3, limit: 2, want: domain.ErrTooLarge},
+		{name: "lost acknowledgement", count: 4, limit: 4, lost: 2, swaps: 2, want: domain.ErrResetUnknown},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var queries, swaps atomic.Int32
@@ -66,11 +66,11 @@ func TestScopeResetNativeCallsAndOutcomes(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
 			client := NewTraffic(resetConnection{conn}, false)
-			got, err := client.ResetScope(ctx, traffic.ScopeReset{ID: "primary", Scope: traffic.User, MaxCounters: test.limit}, 1)
+			got, err := client.ResetScope(ctx, domain.ScopeReset{ID: "primary", Scope: domain.User, MaxCounters: test.limit}, 1)
 			if !errors.Is(err, test.want) || queries.Load() != 1 || swaps.Load() != test.swaps {
 				t.Fatalf("scope reset error %v, queries %d, swaps %d", err, queries.Load(), swaps.Load())
 			}
-			if test.want == traffic.ErrTooLarge {
+			if test.want == domain.ErrTooLarge {
 				if got != nil {
 					t.Fatalf("over-limit selection returned a report: %+v", got)
 				}
@@ -80,14 +80,14 @@ func TestScopeResetNativeCallsAndOutcomes(t *testing.T) {
 				t.Fatalf("got %d reported counters, want %d", len(got), test.count)
 			}
 			for i, row := range got {
-				want := traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: -55}
+				want := domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: -55}
 				if test.lost != 0 && i >= int(test.lost)-1 {
-					want = traffic.DirectionReset{Effect: traffic.ResetNotAttempted}
+					want = domain.DirectionReset{Effect: domain.ResetNotAttempted}
 					if i == int(test.lost)-1 {
-						want.Effect = traffic.ResetUnknown
+						want.Effect = domain.ResetUnknown
 					}
 				}
-				if row.Name != fmt.Sprintf("team>>>account-%04d", i) || row.Direction != traffic.Uplink || row.DirectionReset != want {
+				if row.Name != fmt.Sprintf("team>>>account-%04d", i) || row.Direction != domain.Uplink || row.DirectionReset != want {
 					t.Fatalf("counter %d = %+v, want %+v", i, row, want)
 				}
 			}
@@ -98,7 +98,7 @@ func TestScopeResetNativeCallsAndOutcomes(t *testing.T) {
 func TestScopeSelectionRejectsDuplicateBeforeReset(t *testing.T) {
 	row := &TrafficCounter{Name: "outbound>>>tag>>>traffic>>>downlink"}
 	report, err := selectScopeCounters("outbound>>>", []*TrafficCounter{row, row}, 2)
-	if report != nil || !errors.Is(err, traffic.ErrUnavailable) {
+	if report != nil || !errors.Is(err, domain.ErrUnavailable) {
 		t.Fatalf("duplicate selection = %+v, %v", report, err)
 	}
 }
@@ -136,12 +136,12 @@ func TestConcurrentScopeResetStopsAfterFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	client := NewTraffic(resetConnection{conn}, false)
-	request := traffic.ScopeReset{ID: "primary", Scope: traffic.User, MaxCounters: 3}
+	request := domain.ScopeReset{ID: "primary", Scope: domain.User, MaxCounters: 3}
 	got, err := client.ResetScope(ctx, request, 2)
-	if !errors.Is(err, traffic.ErrResetUnknown) || !errors.Is(err, traffic.ErrNotFound) || calls.Load() != 2 {
+	if !errors.Is(err, domain.ErrResetUnknown) || !errors.Is(err, domain.ErrNotFound) || calls.Load() != 2 {
 		t.Fatalf("concurrent reset called Xray %d times and returned %v", calls.Load(), err)
 	}
-	if len(got) != 3 || got[0].Effect != traffic.ResetMissing || got[1].Effect != traffic.ResetUnknown || got[2].Effect != traffic.ResetNotAttempted {
+	if len(got) != 3 || got[0].Effect != domain.ResetMissing || got[1].Effect != domain.ResetUnknown || got[2].Effect != domain.ResetNotAttempted {
 		t.Fatalf("concurrent reset report = %+v", got)
 	}
 }
@@ -167,9 +167,9 @@ func TestScopeResetKeepsCancellationWithLocalDeadline(t *testing.T) {
 		return status.FromContextError(stream.Context().Err()).Err()
 	})
 	client := NewTraffic(resetConnection{conn}, false)
-	request := traffic.ScopeReset{ID: "primary", Scope: traffic.User, MaxCounters: 1}
+	request := domain.ScopeReset{ID: "primary", Scope: domain.User, MaxCounters: 1}
 	got, err := client.ResetScope(ctx, request, 1)
-	if !errors.Is(err, context.Canceled) || !errors.Is(err, traffic.ErrResetUnknown) || len(got) != 1 || got[0].Effect != traffic.ResetUnknown {
+	if !errors.Is(err, context.Canceled) || !errors.Is(err, domain.ErrResetUnknown) || len(got) != 1 || got[0].Effect != domain.ResetUnknown {
 		t.Fatalf("canceled reset result = %+v, %v", got, err)
 	}
 	select {

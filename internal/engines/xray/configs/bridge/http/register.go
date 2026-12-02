@@ -2,7 +2,7 @@
 package http
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/xray/configs/validation"
+	validation "github.com/PapilioVPN/node/internal/engines/xray/configs/services"
 	"github.com/go-chi/chi/v5"
 )
 

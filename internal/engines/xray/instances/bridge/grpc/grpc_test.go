@@ -3,16 +3,17 @@ package grpc
 import (
 	"testing"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func TestGetStatusMapsInstanceIdentity(t *testing.T) {
-	h := handlers{service: lifecycle.New(lifecycle.Config{ID: "primary"}, live.New("primary"))}
+	h := handlers{service: lifecycle.New(domain.Config{ID: "primary"}, live.New("primary"))}
 	if _, err := h.GetStatus(t.Context(), &instancesv1.XrayInstanceRequest{Id: "missing"}); status.Code(err) != codes.NotFound {
 		t.Fatalf("missing instance error = %v, want NotFound", err)
 	}
@@ -23,7 +24,7 @@ func TestGetStatusMapsInstanceIdentity(t *testing.T) {
 }
 
 func TestStartRejectsInvalidCredentialEnvelope(t *testing.T) {
-	h := handlers{service: lifecycle.New(lifecycle.Config{ID: "primary"}, live.New("primary"))}
+	h := handlers{service: lifecycle.New(domain.Config{ID: "primary"}, live.New("primary"))}
 	for _, tc := range []struct {
 		name    string
 		account *instancesv1.XrayInitialAccount
@@ -41,7 +42,7 @@ func TestStartRejectsInvalidCredentialEnvelope(t *testing.T) {
 				t.Fatalf("Start = %v, want InvalidArgument", err)
 			}
 			current, err := h.service.GetStatus("primary")
-			if err != nil || current.State != lifecycle.Stopped {
+			if err != nil || current.State != domain.Stopped {
 				t.Fatalf("state = (%+v, %v), want stopped", current, err)
 			}
 		})

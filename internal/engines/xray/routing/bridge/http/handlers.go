@@ -10,7 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/services"
 	"github.com/go-chi/chi/v5"
@@ -130,8 +130,8 @@ func writeJSON(w http.ResponseWriter, payload any) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		http.Error(w, lifecycle.ErrNotFound.Error(), http.StatusNotFound)
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		http.Error(w, instancesdomain.ErrNotFound.Error(), http.StatusNotFound)
 	case errors.Is(err, domain.ErrBalancerNotFound):
 		http.Error(w, domain.ErrBalancerNotFound.Error(), http.StatusNotFound)
 	case errors.Is(err, domain.ErrRuleExists):

@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"google.golang.org/grpc"
 )
 
 func BenchmarkSyncUserPhases(b *testing.B) {
 	layout := accountLayouts[vlessInboundType]
-	input := membership.Credential{Protocol: membership.VLESS, UUID: "4310b7cc-e6d2-4101-ac03-8ec2a553b835"}
+	input := domain.Credential{Protocol: domain.VLESS, UUID: "4310b7cc-e6d2-4101-ac03-8ec2a553b835"}
 	b.Run("prepare-vless", func(b *testing.B) {
 		entry := &inboundAccounts{layout: layout}
 		b.ReportAllocs()
@@ -50,17 +51,17 @@ func BenchmarkSyncUserPhases(b *testing.B) {
 			present := "profile-00000@example.invalid"
 			for _, workload := range []struct {
 				name      string
-				member    membership.PlannedMember
+				member    domain.PlannedMember
 				removals  []string
-				additions []membership.PreparedAccount
+				additions []domain.PreparedAccount
 			}{
-				{name: "add", member: membership.PlannedMember{Name: newAccount.Name, Replacement: &newAccount}, additions: []membership.PreparedAccount{newAccount}},
-				{name: "remove", member: membership.PlannedMember{Name: present}, removals: []string{present}},
-				{name: "no-change", member: membership.PlannedMember{Name: present, Keep: true}},
+				{name: "add", member: domain.PlannedMember{Name: newAccount.Name, Replacement: &newAccount}, additions: []domain.PreparedAccount{newAccount}},
+				{name: "remove", member: domain.PlannedMember{Name: present}, removals: []string{present}},
+				{name: "no-change", member: domain.PlannedMember{Name: present, Keep: true}},
 			} {
 				b.Run("stage-"+workload.name, func(b *testing.B) {
 					discard := errors.New("discard staged benchmark edit")
-					members := []membership.PlannedMember{workload.member}
+					members := []domain.PlannedMember{workload.member}
 					stage := func(session membership.EditSession) error {
 						if err := session.Inbounds()[0].Stage(false, members, workload.removals, workload.additions); err != nil {
 							return err

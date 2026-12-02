@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -18,7 +19,7 @@ type trafficUsage struct {
 	DownlinkBytes *int64 `json:"downlink_bytes,omitempty"`
 }
 
-func usage(entry *traffic.Usage) trafficUsage {
+func usage(entry *domain.Usage) trafficUsage {
 	result := trafficUsage{Name: entry.Name}
 	if entry.HasUplink {
 		result.UplinkBytes = &entry.UplinkBytes
@@ -39,10 +40,10 @@ func RegisterTraffic(router chi.Router, service *traffic.Service) {
 func getTraffic(service *traffic.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
-		scope := traffic.Scope(chi.URLParam(r, "scope"))
+		scope := domain.Scope(chi.URLParam(r, "scope"))
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values["name"]) > 1 {
-			writeTrafficError(w, traffic.ErrInvalid)
+			writeTrafficError(w, domain.ErrInvalid)
 			return
 		}
 		if values.Has("name") {
@@ -73,16 +74,16 @@ func getTraffic(service *traffic.Service) http.HandlerFunc {
 
 func writeTrafficError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		http.Error(w, lifecycle.ErrNotFound.Error(), http.StatusNotFound)
-	case errors.Is(err, traffic.ErrNotFound):
-		http.Error(w, traffic.ErrNotFound.Error(), http.StatusNotFound)
-	case errors.Is(err, traffic.ErrInvalid):
-		http.Error(w, traffic.ErrInvalid.Error(), http.StatusBadRequest)
-	case errors.Is(err, traffic.ErrBusy):
-		http.Error(w, traffic.ErrBusy.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, traffic.ErrTooLarge):
-		http.Error(w, traffic.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		http.Error(w, instancesdomain.ErrNotFound.Error(), http.StatusNotFound)
+	case errors.Is(err, domain.ErrNotFound):
+		http.Error(w, domain.ErrNotFound.Error(), http.StatusNotFound)
+	case errors.Is(err, domain.ErrInvalid):
+		http.Error(w, domain.ErrInvalid.Error(), http.StatusBadRequest)
+	case errors.Is(err, domain.ErrBusy):
+		http.Error(w, domain.ErrBusy.Error(), http.StatusTooManyRequests)
+	case errors.Is(err, domain.ErrTooLarge):
+		http.Error(w, domain.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
 	case errors.Is(err, context.Canceled):
 		http.Error(w, "Xray traffic request canceled", http.StatusRequestTimeout)
 	case errors.Is(err, context.DeadlineExceeded):

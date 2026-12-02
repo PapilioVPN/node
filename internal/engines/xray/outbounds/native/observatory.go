@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/health"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/outbounds/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -26,10 +26,10 @@ func NewObservatory(instances instances) *Observatory {
 	return &Observatory{instances: instances}
 }
 
-func (client *Observatory) Read(ctx context.Context, id string) ([]health.Observation, error) {
+func (client *Observatory) Read(ctx context.Context, id string) ([]domain.Observation, error) {
 	conn, err := client.instances.NativeConnection(id)
-	if errors.Is(err, lifecycle.ErrNotFound) {
-		return nil, health.ErrNotFound
+	if errors.Is(err, instancesdomain.ErrNotFound) {
+		return nil, domain.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
@@ -42,30 +42,30 @@ func (client *Observatory) Read(ctx context.Context, id string) ([]health.Observ
 	}
 	current, stateErr := client.instances.NativeConnection(id)
 	if stateErr != nil || current != conn {
-		return nil, health.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	switch status.Code(err) {
 	case codes.OK:
 	case codes.Unimplemented:
-		return nil, health.ErrDisabled
+		return nil, domain.ErrDisabled
 	case codes.ResourceExhausted:
-		return nil, health.ErrTooLarge
+		return nil, domain.ErrTooLarge
 	default:
 		return nil, err
 	}
 	if response.Status == nil {
-		return nil, health.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 
 	records := response.Status.Status
-	samples := make([]health.Observation, len(records))
+	samples := make([]domain.Observation, len(records))
 	for i, record := range records {
 		sample := &samples[i]
 		sample.Tag = record.OutboundTag
 		sample.DelayMilliseconds = &record.Delay
-		sample.Status = health.Failed
+		sample.Status = domain.Failed
 		if record.Alive {
-			sample.Status = health.Healthy
+			sample.Status = domain.Healthy
 		}
 		if record.LastSeenTime != 0 {
 			sample.LastSeenUnixSeconds = &record.LastSeenTime

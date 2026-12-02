@@ -4,8 +4,9 @@ package instances
 import (
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/PapilioVPN/node/internal/shared/utils"
 	"github.com/go-chi/chi/v5"
@@ -19,7 +20,7 @@ var Module = fx.Module("xray-instances",
 )
 
 func newService(config settings.Xray, logs *live.Service, activity *utils.LastSeen) *lifecycle.Service {
-	return lifecycle.New(lifecycle.Config{
+	return lifecycle.New(domain.Config{
 		ID: config.ID, Executable: config.Executable,
 		ConfigFile: config.ConfigFile, RuntimeDirectory: config.RuntimeDirectory,
 	}, logs).WithManagementActivity(activity)

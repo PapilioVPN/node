@@ -6,24 +6,24 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/PapilioVPN/node/internal/engines/xray/configs/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/configs/runconfig"
-	"github.com/PapilioVPN/node/internal/engines/xray/configs/validation"
 )
 
 type validationIssue struct {
-	Code   validation.IssueCode `json:"code"`
-	Line   uint32               `json:"line,omitempty"`
-	Column uint32               `json:"column,omitempty"`
+	Code   domain.IssueCode `json:"code"`
+	Line   uint32           `json:"line,omitempty"`
+	Column uint32           `json:"column,omitempty"`
 }
 
-func writeResult(w http.ResponseWriter, result validation.Result, err error) {
+func writeResult(w http.ResponseWriter, result domain.Result, err error) {
 	if err != nil {
-		message, code := validation.ErrFailed.Error(), http.StatusServiceUnavailable
+		message, code := domain.ErrFailed.Error(), http.StatusServiceUnavailable
 		switch {
-		case errors.Is(err, validation.ErrNotFound):
-			message, code = validation.ErrNotFound.Error(), http.StatusNotFound
-		case errors.Is(err, validation.ErrBusy):
-			message, code = validation.ErrBusy.Error(), http.StatusConflict
+		case errors.Is(err, domain.ErrNotFound):
+			message, code = domain.ErrNotFound.Error(), http.StatusNotFound
+		case errors.Is(err, domain.ErrBusy):
+			message, code = domain.ErrBusy.Error(), http.StatusConflict
 		case errors.Is(err, runconfig.ErrSourceTooLarge):
 			message, code = runconfig.ErrSourceTooLarge.Error(), http.StatusRequestEntityTooLarge
 		case errors.Is(err, context.Canceled):

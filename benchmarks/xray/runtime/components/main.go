@@ -14,11 +14,12 @@ import (
 	"time"
 
 	bridge "github.com/PapilioVPN/go-bridge/api/http/server"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	httpstats "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/http"
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/native"
-	stats "github.com/PapilioVPN/node/internal/engines/xray/stats/runtime"
+	stats "github.com/PapilioVPN/node/internal/engines/xray/stats/services"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -38,7 +39,7 @@ func main() {
 	path := filepath.Join(dir, "xray.json")
 	check(os.WriteFile(path, []byte(`{"log":{"loglevel":"none"}}`), 0600))
 
-	owner := lifecycle.New(lifecycle.Config{ID: "primary", Executable: os.Args[1], ConfigFile: path, RuntimeDirectory: dir}, live.New("primary"))
+	owner := lifecycle.New(domain.Config{ID: "primary", Executable: os.Args[1], ConfigFile: path, RuntimeDirectory: dir}, live.New("primary"))
 	defer shutDown(owner.Close)
 	ctx := context.Background()
 	_, err = owner.Start(ctx, "primary")

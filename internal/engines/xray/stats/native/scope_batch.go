@@ -5,13 +5,14 @@ import (
 	"errors"
 
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/native/scopeapi"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func resetScopeBatch(ctx context.Context, conn *grpc.ClientConn, request traffic.ScopeReset) ([]traffic.CounterReset, error) {
+func resetScopeBatch(ctx context.Context, conn *grpc.ClientConn, request domain.ScopeReset) ([]domain.CounterReset, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -19,30 +20,30 @@ func resetScopeBatch(ctx context.Context, conn *grpc.ClientConn, request traffic
 		Scope: string(request.Scope), MaxCounters: request.MaxCounters, CompactReply: true,
 	}, grpc.MaxCallRecvMsgSize(1<<20))
 	if status.Code(err) == codes.Unimplemented {
-		return nil, errors.Join(traffic.ErrUnavailable, err)
+		return nil, errors.Join(domain.ErrUnavailable, err)
 	}
 	if err != nil {
-		return nil, errors.Join(traffic.ErrResetUnknown, err, ctx.Err())
+		return nil, errors.Join(domain.ErrResetUnknown, err, ctx.Err())
 	}
 	rows := result.GetCounters()
 	compact := result.GetCompactCounters()
 	if result.GetLimitExceeded() {
 		if len(rows) != 0 || compact != nil {
-			return nil, traffic.ErrResetUnknown
+			return nil, domain.ErrResetUnknown
 		}
-		return nil, traffic.ErrTooLarge
+		return nil, domain.ErrTooLarge
 	}
 	count := len(rows)
 	if compact != nil {
 		if count != 0 || len(compact.Names) != len(compact.Downlink) || len(compact.Names) != len(compact.PreviousBytes) {
-			return nil, traffic.ErrResetUnknown
+			return nil, domain.ErrResetUnknown
 		}
 		count = len(compact.Names)
 	}
 	if count > int(request.MaxCounters) {
-		return nil, traffic.ErrResetUnknown
+		return nil, domain.ErrResetUnknown
 	}
-	report := make([]traffic.CounterReset, count)
+	report := make([]domain.CounterReset, count)
 	var nameBytes int
 	for i := range report {
 		var name string
@@ -55,20 +56,20 @@ func resetScopeBatch(ctx context.Context, conn *grpc.ClientConn, request traffic
 			name, downlink, previous = row.GetName(), row.GetDownlink(), row.GetPreviousBytes()
 		}
 		nameBytes += len(name)
-		if len(name) == 0 || len(name) > traffic.MaxCounterNameBytes || nameBytes > traffic.MaxScopeResetNameBytes {
-			return nil, traffic.ErrResetUnknown
+		if len(name) == 0 || len(name) > traffic.MaxCounterNameBytes || nameBytes > domain.MaxScopeResetNameBytes {
+			return nil, domain.ErrResetUnknown
 		}
-		direction := traffic.Uplink
+		direction := domain.Uplink
 		if downlink {
-			direction = traffic.Downlink
+			direction = domain.Downlink
 		}
-		report[i] = traffic.CounterReset{
+		report[i] = domain.CounterReset{
 			Name: name, Direction: direction,
-			DirectionReset: traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: previous},
+			DirectionReset: domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: previous},
 		}
 	}
 	if err := orderScopeReport(report); err != nil {
-		return nil, errors.Join(traffic.ErrResetUnknown, err)
+		return nil, errors.Join(domain.ErrResetUnknown, err)
 	}
 	return report, nil
 }

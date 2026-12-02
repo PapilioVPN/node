@@ -2,7 +2,7 @@
 package http
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/go-chi/chi/v5"
 )
 

@@ -7,16 +7,16 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 )
 
 func TestOverlappingTrafficListsShareOnlyANewSample(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var lists trafficLists
 		var calls atomic.Int64
-		key := trafficListKey{scope: traffic.User}
+		key := trafficListKey{scope: domain.User}
 		release := make(chan struct{})
-		load := func(ctx context.Context) ([]traffic.Usage, error) {
+		load := func(ctx context.Context) ([]domain.Usage, error) {
 			n := calls.Add(1)
 			if n == 1 {
 				select {
@@ -25,11 +25,11 @@ func TestOverlappingTrafficListsShareOnlyANewSample(t *testing.T) {
 					return nil, ctx.Err()
 				}
 			}
-			return []traffic.Usage{{Name: "alice", UplinkBytes: n, HasUplink: true}}, nil
+			return []domain.Usage{{Name: "alice", UplinkBytes: n, HasUplink: true}}, nil
 		}
 
 		type response struct {
-			entries []traffic.Usage
+			entries []domain.Usage
 			err     error
 		}
 		start := func(ctx context.Context) <-chan response {
@@ -77,9 +77,9 @@ func TestTrafficListCanRetryAfterAnotherReadersCancellation(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var lists trafficLists
 		var calls atomic.Int64
-		key := trafficListKey{scope: traffic.User}
+		key := trafficListKey{scope: domain.User}
 		release := make(chan struct{})
-		load := func(ctx context.Context) ([]traffic.Usage, error) {
+		load := func(ctx context.Context) ([]domain.Usage, error) {
 			switch calls.Add(1) {
 			case 1:
 				select {
@@ -122,9 +122,9 @@ func TestTrafficListCanRetryAfterAnotherReadersCancellation(t *testing.T) {
 func BenchmarkUncontendedTrafficList(b *testing.B) {
 	var lists trafficLists
 	ctx := context.Background()
-	key := trafficListKey{scope: traffic.Outbound}
-	value := []traffic.Usage{{Name: "direct", UplinkBytes: 24, HasUplink: true}}
-	load := func(context.Context) ([]traffic.Usage, error) { return value, nil }
+	key := trafficListKey{scope: domain.Outbound}
+	value := []domain.Usage{{Name: "direct", UplinkBytes: 24, HasUplink: true}}
+	load := func(context.Context) ([]domain.Usage, error) { return value, nil }
 	b.ReportAllocs()
 	for b.Loop() {
 		result, err := lists.read(ctx, key, load)

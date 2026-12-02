@@ -11,8 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 )
 
 const rotatedCredential = "4310b7cc-e6d2-4101-ac03-8ec2a553b835"
@@ -98,10 +99,10 @@ func TestSyncUserGRPC(t *testing.T) {
 func TestSyncUserInterruptedRotation(t *testing.T) {
 	for _, tc := range []struct {
 		name, failure string
-		outcome       membership.Outcome
+		outcome       domain.Outcome
 	}{
-		{"canceled-between-effects", "canceled", membership.Partial},
-		{"lost-native-acknowledgement", "native_acknowledgement_unknown", membership.Unknown},
+		{"canceled-between-effects", "canceled", domain.Partial},
+		{"lost-native-acknowledgement", "native_acknowledgement_unknown", domain.Unknown},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := startFixture(t)
@@ -109,19 +110,19 @@ func TestSyncUserInterruptedRotation(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			client := f.interceptClient(t, func(count int32) error {
-				if count == 2 && tc.outcome == membership.Partial {
+				if count == 2 && tc.outcome == domain.Partial {
 					cancel()
 				}
-				if count == 3 && tc.outcome == membership.Unknown {
+				if count == 3 && tc.outcome == domain.Unknown {
 					return errors.New(rotatedCredential)
 				}
 				return nil
 			})
 			service := membership.New(client)
-			request := membership.SyncUserRequest{Scope: membership.Scope{InstanceID: instanceID, InboundTag: "vless"}, Email: email, UUID: ptr(credential)}
+			request := domain.SyncUserRequest{Scope: domain.Scope{InstanceID: instanceID, InboundTag: "vless"}, Email: email, UUID: ptr(credential)}
 			first, err := service.SyncUser(t.Context(), request)
 			require(t, err)
-			if first.Outcome != membership.Confirmed || first.Added != 1 {
+			if first.Outcome != domain.Confirmed || first.Added != 1 {
 				t.Fatal("fixture account did not apply")
 			}
 			request.UUID = ptr(rotatedCredential)
@@ -131,12 +132,12 @@ func TestSyncUserInterruptedRotation(t *testing.T) {
 				t.Fatal("rotation failed outcome or redaction check")
 			}
 			checkTraffic(t, f.inboundPort, targetPort, false)
-			checkTrafficCredential(t, f.inboundPort, targetPort, rotatedCredential, tc.outcome == membership.Unknown)
-			if tc.outcome == membership.Unknown {
+			checkTrafficCredential(t, f.inboundPort, targetPort, rotatedCredential, tc.outcome == domain.Unknown)
+			if tc.outcome == domain.Unknown {
 				f.checkCount(t, 1)
 				retry, err := service.SyncUser(t.Context(), request)
 				require(t, err)
-				if retry.Outcome != membership.NotApplied || retry.Failure != "fenced" {
+				if retry.Outcome != domain.NotApplied || retry.Failure != "fenced" {
 					t.Fatal("uncertain execution accepted another mutation")
 				}
 			} else {

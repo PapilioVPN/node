@@ -3,10 +3,10 @@ package grpc
 import (
 	"context"
 
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/online"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/runtime"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	online "github.com/PapilioVPN/node/internal/engines/xray/presence/services"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	runtime "github.com/PapilioVPN/node/internal/engines/xray/stats/services"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 )
 
 type handlers struct {

@@ -2,7 +2,7 @@
 package routing
 
 import (
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/http"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/native"

@@ -7,8 +7,9 @@ import (
 	"maps"
 	"sync/atomic"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
 	"golang.org/x/sync/semaphore"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -49,9 +50,9 @@ func New(instances activeInstances) *Client {
 	return &Client{instances: instances, loading: semaphore.NewWeighted(1), mutation: semaphore.NewWeighted(1)}
 }
 
-func (c *Client) Add(ctx context.Context, scope membership.Scope, account membership.Account) error {
+func (c *Client) Add(ctx context.Context, scope domain.Scope, account domain.Account) error {
 	return c.edit(ctx, scope, true, func(e *editor) error {
-		prepared, err := e.Prepare(account.Email, membership.Credential{Protocol: membership.VLESS, UUID: account.ID.String()})
+		prepared, err := e.Prepare(account.Email, domain.Credential{Protocol: domain.VLESS, UUID: account.ID.String()})
 		if err != nil {
 			return err
 		}
@@ -59,22 +60,22 @@ func (c *Client) Add(ctx context.Context, scope membership.Scope, account member
 	})
 }
 
-func (c *Client) Remove(ctx context.Context, scope membership.Scope, email string) error {
-	return c.edit(ctx, scope, true, func(e *editor) error { return e.Remove(membership.NameKey(email)) })
+func (c *Client) Remove(ctx context.Context, scope domain.Scope, email string) error {
+	return c.edit(ctx, scope, true, func(e *editor) error { return e.Remove(domain.NameKey(email)) })
 }
 
 func (c *Client) Edit(ctx context.Context, instanceID string, tags []string, apply func(membership.EditSession) error) error {
 	return c.editInbounds(ctx, instanceID, tags, false, apply)
 }
 
-func (c *Client) edit(ctx context.Context, scope membership.Scope, vlessOnly bool, apply func(*editor) error) error {
+func (c *Client) edit(ctx context.Context, scope domain.Scope, vlessOnly bool, apply func(*editor) error) error {
 	return c.editInbounds(ctx, scope.InstanceID, []string{scope.InboundTag}, vlessOnly,
 		func(session membership.EditSession) error { return apply(session.Inbounds()[0].(*editor)) })
 }
 
 func (c *Client) editInbounds(ctx context.Context, instanceID string, tags []string, vlessOnly bool, apply func(membership.EditSession) error) error {
 	if !c.mutation.TryAcquire(1) {
-		return membership.ErrBusy
+		return domain.ErrBusy
 	}
 	defer c.mutation.Release(1)
 
@@ -104,7 +105,7 @@ func (c *Client) editInbounds(ctx context.Context, instanceID string, tags []str
 				session.accepted = c.accepted.Load()
 			}
 		}
-		e, err := c.openEditor(ctx, state, membership.Scope{InstanceID: instanceID, InboundTag: tag}, vlessOnly)
+		e, err := c.openEditor(ctx, state, domain.Scope{InstanceID: instanceID, InboundTag: tag}, vlessOnly)
 		if err != nil {
 			return err
 		}
@@ -115,7 +116,7 @@ func (c *Client) editInbounds(ctx context.Context, instanceID string, tags []str
 		return err
 	}
 	if !c.current(instanceID, conn) {
-		return membership.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	if err := apply(session); err != nil {
 		return err
@@ -123,16 +124,16 @@ func (c *Client) editInbounds(ctx context.Context, instanceID string, tags []str
 	return session.publish(c)
 }
 
-func (c *Client) openEditor(ctx context.Context, state *inventory, scope membership.Scope, vlessOnly bool) (*editor, error) {
+func (c *Client) openEditor(ctx context.Context, state *inventory, scope domain.Scope, vlessOnly bool) (*editor, error) {
 	entry, err := state.selectInbound(scope.InboundTag, vlessOnly)
 	if err != nil {
 		return nil, err
 	}
 	if entry.ambiguous {
-		return nil, membership.ErrAmbiguous
+		return nil, domain.ErrAmbiguous
 	}
 	if entry.uncertain {
-		return nil, membership.ErrFenced
+		return nil, domain.ErrFenced
 	}
 	return &editor{client: c, ctx: ctx, scope: scope, state: state, entry: entry}, nil
 }
@@ -140,7 +141,7 @@ func (c *Client) openEditor(ctx context.Context, state *inventory, scope members
 type editor struct {
 	client  *Client
 	ctx     context.Context
-	scope   membership.Scope
+	scope   domain.Scope
 	state   *inventory
 	entry   *inboundAccounts
 	session *editSession
@@ -148,30 +149,30 @@ type editor struct {
 
 func (e *editor) Name(email string) (string, error) { return e.entry.name(email) }
 
-func (e *editor) Named() iter.Seq2[string, membership.Key] { return maps.All(e.entry.names) }
+func (e *editor) Named() iter.Seq2[string, domain.Key] { return maps.All(e.entry.names) }
 
 func (e *editor) Capacity() int { return maxAccounts - e.state.size }
 
-func (e *editor) Lookup(name string) (membership.Key, bool) {
+func (e *editor) Lookup(name string) (domain.Key, bool) {
 	key, found := e.entry.names[name]
 	return key, found
 }
 
-func (e *editor) HasID(id membership.IDKey) bool {
+func (e *editor) HasID(id domain.IDKey) bool {
 	_, found := e.entry.ids[id]
 	return found
 }
 
-func (e *editor) Prepare(email string, c membership.Credential) (membership.PreparedAccount, error) {
+func (e *editor) Prepare(email string, c domain.Credential) (domain.PreparedAccount, error) {
 	return e.entry.prepare(email, c)
 }
 
-func (e *editor) Add(account membership.PreparedAccount) error {
+func (e *editor) Add(account domain.PreparedAccount) error {
 	if _, exists := e.entry.names[account.Name]; exists || e.HasID(account.Identity) {
-		return membership.ErrExists
+		return domain.ErrExists
 	}
 	if e.state.size >= maxAccounts {
-		return membership.ErrTooLarge
+		return domain.ErrTooLarge
 	}
 	user := e.user(account)
 	operation, err := pack(AddUserOperationType, &AddUserOperation{User: user})
@@ -191,7 +192,7 @@ func (e *editor) Add(account membership.PreparedAccount) error {
 func (e *editor) Remove(name string) error {
 	key, exists := e.entry.names[name]
 	if !exists {
-		return membership.ErrAccountMissing
+		return domain.ErrAccountMissing
 	}
 
 	operation, err := pack(RemoveUserOperationType, &RemoveUserOperation{Email: e.entry.records[name].Email})
@@ -208,7 +209,7 @@ func (e *editor) Remove(name string) error {
 	return nil
 }
 
-func (c *Client) Count(ctx context.Context, scope membership.Scope) (int64, error) {
+func (c *Client) Count(ctx context.Context, scope domain.Scope) (int64, error) {
 	state, err := c.inventory(ctx, scope.InstanceID)
 	if err != nil {
 		return 0, err
@@ -223,23 +224,23 @@ func (c *Client) Count(ctx context.Context, scope membership.Scope) (int64, erro
 		return 0, err
 	}
 	if result.Count < 0 {
-		return 0, membership.ErrUnavailable
+		return 0, domain.ErrUnavailable
 	}
 	return result.Count, nil
 }
 
-func (c *Client) alter(ctx context.Context, scope membership.Scope, conn *grpc.ClientConn, entry *inboundAccounts, operation *TypedMessage) error {
+func (c *Client) alter(ctx context.Context, scope domain.Scope, conn *grpc.ClientConn, entry *inboundAccounts, operation *TypedMessage) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if !c.current(scope.InstanceID, conn) {
-		return membership.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	err := conn.Invoke(ctx, AlterInboundMethod, &AlterInboundRequest{Tag: scope.InboundTag, Operation: operation},
 		&emptypb.Empty{}, grpc.StaticMethod(), grpc.MaxCallRecvMsgSize(1024))
 	if err != nil || !c.current(scope.InstanceID, conn) {
 		entry.uncertain = true
-		return nativeError{kind: membership.ErrUnknownEffect, cause: err}
+		return nativeError{kind: domain.ErrUnknownEffect, cause: err}
 	}
 	return nil
 }
@@ -247,7 +248,7 @@ func (c *Client) alter(ctx context.Context, scope membership.Scope, conn *grpc.C
 func pack(name string, value proto.Message) (*TypedMessage, error) {
 	wire, err := proto.Marshal(value)
 	if err != nil {
-		return nil, nativeError{kind: membership.ErrUnavailable, cause: err}
+		return nil, nativeError{kind: domain.ErrUnavailable, cause: err}
 	}
 	return &TypedMessage{Type: name, Value: wire}, nil
 }
@@ -255,14 +256,14 @@ func pack(name string, value proto.Message) (*TypedMessage, error) {
 func (c *Client) connection(id string) (*grpc.ClientConn, error) {
 	conn, err := c.instances.NativeConnection(id)
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return nil, membership.ErrInstanceMissing
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		return nil, domain.ErrInstanceMissing
 	case err != nil:
 		// Drop a cached inventory after observing its execution is no longer ready.
 		if cached := c.cached.Load(); cached != nil && !c.current(id, cached.conn) {
 			c.cached.CompareAndSwap(cached, nil)
 		}
-		return nil, nativeError{kind: membership.ErrUnavailable, cause: err}
+		return nil, nativeError{kind: domain.ErrUnavailable, cause: err}
 	default:
 		return conn, nil
 	}
@@ -278,15 +279,15 @@ func (c *Client) readResult(ctx context.Context, id string, conn *grpc.ClientCon
 		return cause
 	}
 	if !c.current(id, conn) {
-		return membership.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	switch status.Code(err) {
 	case codes.OK:
 		return nil
 	case codes.ResourceExhausted:
-		return nativeError{kind: membership.ErrTooLarge, cause: err}
+		return nativeError{kind: domain.ErrTooLarge, cause: err}
 	default:
-		return nativeError{kind: membership.ErrUnavailable, cause: err}
+		return nativeError{kind: domain.ErrUnavailable, cause: err}
 	}
 }
 

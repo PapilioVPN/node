@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 )
@@ -90,9 +90,9 @@ func TestSyncUsersChunkedHTTP(t *testing.T) {
 	checkTrafficCredential(t, f.inboundPort, target, rotatedCredential, false)
 
 	response := f.streamRequest(t, strings.NewReader(remove+add), http.StatusOK)
-	var result membership.SyncResult
+	var result domain.SyncResult
 	require(t, json.Unmarshal(response, &result))
-	if result.Outcome != membership.Confirmed || result.Added != 1 || result.Removed != 1 {
+	if result.Outcome != domain.Confirmed || result.Added != 1 || result.Removed != 1 {
 		t.Fatalf("unexpected stream outcome: %+v", result)
 	}
 	f.checkCount(t, 2)
@@ -167,22 +167,22 @@ func TestSyncUsersChunkedAcknowledgementLost(t *testing.T) {
 		}
 		return nil
 	})
-	scope := membership.Scope{InstanceID: instanceID, InboundTag: "vless"}
-	require(t, service.Add(t.Context(), membership.AddRequest{Scope: scope, Email: email, UUID: credential}))
-	chunks := []membership.UsersChunk{
-		{Scope: scope, Accounts: []membership.AccountInput{{Email: email}}},
-		{Scope: scope, Index: 1, Last: true, Accounts: []membership.AccountInput{{Email: "new", UUID: ptr(rotatedCredential)}}},
+	scope := domain.Scope{InstanceID: instanceID, InboundTag: "vless"}
+	require(t, service.Add(t.Context(), domain.AddRequest{Scope: scope, Email: email, UUID: credential}))
+	chunks := []domain.UsersChunk{
+		{Scope: scope, Accounts: []domain.AccountInput{{Email: email}}},
+		{Scope: scope, Index: 1, Last: true, Accounts: []domain.AccountInput{{Email: "new", UUID: ptr(rotatedCredential)}}},
 	}
-	result, err := service.SyncUsersChunked(t.Context(), func() (membership.UsersChunk, error) {
+	result, err := service.SyncUsersChunked(t.Context(), func() (domain.UsersChunk, error) {
 		if len(chunks) == 0 {
-			return membership.UsersChunk{}, io.EOF
+			return domain.UsersChunk{}, io.EOF
 		}
 		chunk := chunks[0]
 		chunks = chunks[1:]
 		return chunk, nil
 	})
 	require(t, err)
-	if result.Outcome != membership.Unknown || result.Added != 0 || result.Removed != 1 ||
+	if result.Outcome != domain.Unknown || result.Added != 0 || result.Removed != 1 ||
 		result.Failure != "native_acknowledgement_unknown" {
 		t.Fatal("lost acknowledgement did not preserve confirmed effects")
 	}

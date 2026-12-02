@@ -3,7 +3,8 @@ package native
 import (
 	"maps"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -63,7 +64,7 @@ func (s *editSession) CheckStaged() error {
 		}
 	}
 	if records > maxAccounts || size > maxAcceptedBytes {
-		return membership.ErrTooLarge
+		return domain.ErrTooLarge
 	}
 	return nil
 }
@@ -93,12 +94,12 @@ func (s *editSession) publish(c *Client) error {
 	return c.accept(accepted)
 }
 
-func (e *editor) user(account membership.PreparedAccount) *User {
+func (e *editor) user(account domain.PreparedAccount) *User {
 	return &User{Email: account.Email, Level: account.Level,
 		Account: &TypedMessage{Type: e.entry.layout.accountType, Value: account.Value}}
 }
 
-func (e *editor) Stage(full bool, members []membership.PlannedMember, removals []string, additions []membership.PreparedAccount) error {
+func (e *editor) Stage(full bool, members []domain.PlannedMember, removals []string, additions []domain.PreparedAccount) error {
 	if err := e.checkPeerRoutes(removals, additions); err != nil {
 		return err
 	}

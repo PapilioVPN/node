@@ -6,26 +6,26 @@ import (
 	"context"
 	"errors"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/runtime"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func response(result runtime.Snapshot, err error) (*statsv1.XrayRuntimeStats, error) {
+func response(result domain.Snapshot, err error) (*statsv1.XrayRuntimeStats, error) {
 	if err != nil {
 		switch {
-		case errors.Is(err, lifecycle.ErrNotFound):
-			return nil, status.Error(codes.NotFound, lifecycle.ErrNotFound.Error())
-		case errors.Is(err, runtime.ErrBusy):
-			return nil, status.Error(codes.ResourceExhausted, runtime.ErrBusy.Error())
+		case errors.Is(err, instancesdomain.ErrNotFound):
+			return nil, status.Error(codes.NotFound, instancesdomain.ErrNotFound.Error())
+		case errors.Is(err, domain.ErrBusy):
+			return nil, status.Error(codes.ResourceExhausted, domain.ErrBusy.Error())
 		case errors.Is(err, context.Canceled):
 			return nil, status.Error(codes.Canceled, "xray statistics request canceled")
 		case errors.Is(err, context.DeadlineExceeded):
 			return nil, status.Error(codes.DeadlineExceeded, "xray statistics request deadline exceeded")
 		default:
-			return nil, status.Error(codes.Unavailable, runtime.ErrUnavailable.Error())
+			return nil, status.Error(codes.Unavailable, domain.ErrUnavailable.Error())
 		}
 	}
 	return &statsv1.XrayRuntimeStats{

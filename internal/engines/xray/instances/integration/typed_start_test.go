@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"testing"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"go.uber.org/fx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -32,7 +33,7 @@ func TestTypedAccountsThroughGRPCStart(t *testing.T) {
 		service = instance
 		accounts := native.New(instance)
 		instance.SetAccountInitializer(func(ctx context.Context, id string, conn *grpc.ClientConn,
-			initial []lifecycle.InboundUsers, excluded []string) (func(), error) {
+			initial []domain.InboundUsers, excluded []string) (func(), error) {
 			if len(initial) == 0 {
 				select {
 				case candidate <- conn:
@@ -104,7 +105,7 @@ func TestTypedAccountsThroughGRPCStart(t *testing.T) {
 	}
 	f.expectGRPC(f.client.GetStatus, instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_STARTING)
 	f.expectAppliedConfig("starting", "")
-	if _, err := service.NativeConnection("primary"); !errors.Is(err, lifecycle.ErrNotReady) {
+	if _, err := service.NativeConnection("primary"); !errors.Is(err, domain.ErrNotReady) {
 		t.Fatalf("candidate connection before replay = %v", err)
 	}
 	close(replay)

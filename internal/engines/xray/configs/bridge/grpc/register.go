@@ -2,8 +2,8 @@
 package grpc
 
 import (
-	configsv1 "github.com/PapilioVPN/node/internal/engines/xray/configs/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/configs/validation"
+	"github.com/PapilioVPN/node/internal/engines/xray/configs/bridge/grpc/proto/v1"
+	validation "github.com/PapilioVPN/node/internal/engines/xray/configs/services"
 	"google.golang.org/grpc"
 )
 

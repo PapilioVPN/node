@@ -5,8 +5,9 @@ import (
 	"errors"
 	"io"
 
-	logsv1 "github.com/PapilioVPN/node/internal/engines/xray/logs/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/engines/xray/logs/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/logs/domain"
+	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -45,9 +46,9 @@ func (h *handlers) GetLogs(req *logsv1.XrayLogsRequest, stream grpc.ServerStream
 	sub, err := h.service.Subscribe(req.GetId())
 	if err != nil {
 		switch {
-		case errors.Is(err, live.ErrNotFound):
+		case errors.Is(err, domain.ErrNotFound):
 			return status.Error(codes.NotFound, err.Error())
-		case errors.Is(err, live.ErrInactive):
+		case errors.Is(err, domain.ErrInactive):
 			return status.Error(codes.FailedPrecondition, err.Error())
 		default:
 			return status.Error(codes.ResourceExhausted, err.Error())
@@ -75,9 +76,9 @@ func (h *handlers) GetLogs(req *logsv1.XrayLogsRequest, stream grpc.ServerStream
 	}
 }
 
-func toMessage(event live.Event) *logsv1.XrayLogEvent {
+func toMessage(event domain.Event) *logsv1.XrayLogEvent {
 	source := logsv1.XrayLogSource_XRAY_LOG_SOURCE_STDOUT
-	if event.Source == live.Stderr {
+	if event.Source == domain.Stderr {
 		source = logsv1.XrayLogSource_XRAY_LOG_SOURCE_STDERR
 	}
 	return &logsv1.XrayLogEvent{

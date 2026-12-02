@@ -8,7 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/PapilioVPN/node/internal/engines/xray/stats/native/scopeapi"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/xtls/xray-core/app/commander"
 	"github.com/xtls/xray-core/common"
 	"github.com/xtls/xray-core/common/serial"
@@ -58,7 +59,7 @@ func (service *exactTraffic) Register(server *grpc.Server) {
 }
 
 func (service *exactTraffic) ResetPair(ctx context.Context, request *scopeapi.PairResetRequest) (*scopeapi.PairResetResult, error) {
-	scope, name := traffic.Scope(request.GetScope()), request.GetName()
+	scope, name := domain.Scope(request.GetScope()), request.GetName()
 	if !scope.Valid() || name == "" || len(name) > traffic.MaxCounterNameBytes || !utf8.ValidString(name) {
 		return nil, status.Error(codes.InvalidArgument, "invalid traffic pair selector")
 	}
@@ -82,8 +83,8 @@ func (service *exactTraffic) ResetPair(ctx context.Context, request *scopeapi.Pa
 }
 
 func (service *exactTraffic) ResetScope(ctx context.Context, request *scopeapi.ScopeResetRequest) (*scopeapi.ScopeResetResult, error) {
-	scope, limit := traffic.Scope(request.GetScope()), int(request.GetMaxCounters())
-	if !scope.Valid() || limit < 1 || limit > traffic.MaxScopeResetCounters {
+	scope, limit := domain.Scope(request.GetScope()), int(request.GetMaxCounters())
+	if !scope.Valid() || limit < 1 || limit > domain.MaxScopeResetCounters {
 		return nil, status.Error(codes.InvalidArgument, "invalid traffic scope or limit")
 	}
 	prefix := string(scope) + ">>>"
@@ -109,11 +110,11 @@ func (service *exactTraffic) ResetScope(ctx context.Context, request *scopeapi.S
 		}
 		nameBytes += len(name)
 		exceeded = len(selected) == limit || len(name) > traffic.MaxCounterNameBytes ||
-			nameBytes > traffic.MaxScopeResetNameBytes || !utf8.ValidString(name)
+			nameBytes > domain.MaxScopeResetNameBytes || !utf8.ValidString(name)
 		if exceeded {
 			return false
 		}
-		selected = append(selected, selectedCounter{name: name, counter: counter, downlink: direction == traffic.Downlink})
+		selected = append(selected, selectedCounter{name: name, counter: counter, downlink: direction == domain.Downlink})
 		return true
 	})
 	if exceeded {

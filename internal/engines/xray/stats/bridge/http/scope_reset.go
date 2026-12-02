@@ -7,7 +7,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -17,16 +18,16 @@ func resetTrafficScope(service *traffic.Service) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values) != 1 || len(values["max_counters"]) != 1 || (r.Body != nil && r.Body != http.NoBody) {
-			writeResetError(w, traffic.ErrInvalid)
+			writeResetError(w, domain.ErrInvalid)
 			return
 		}
 		limit, err := strconv.ParseUint(values.Get("max_counters"), 10, 32)
 		if err != nil {
-			writeResetError(w, traffic.ErrInvalid)
+			writeResetError(w, domain.ErrInvalid)
 			return
 		}
-		report, err := service.ResetScope(r.Context(), traffic.ScopeReset{
-			ID: chi.URLParam(r, "id"), Scope: traffic.Scope(chi.URLParam(r, "scope")), MaxCounters: uint32(limit),
+		report, err := service.ResetScope(r.Context(), domain.ScopeReset{
+			ID: chi.URLParam(r, "id"), Scope: domain.Scope(chi.URLParam(r, "scope")), MaxCounters: uint32(limit),
 		})
 		if err != nil && report == nil {
 			writeResetError(w, err)
@@ -34,7 +35,7 @@ func resetTrafficScope(service *traffic.Service) http.HandlerFunc {
 		}
 		outcome := "complete"
 		switch {
-		case errors.Is(err, traffic.ErrResetUnknown):
+		case errors.Is(err, domain.ErrResetUnknown):
 			outcome = "unknown"
 			w.WriteHeader(http.StatusBadGateway)
 		case err != nil:
@@ -45,7 +46,7 @@ func resetTrafficScope(service *traffic.Service) http.HandlerFunc {
 	}
 }
 
-func appendScopeReport(outcome string, report []traffic.CounterReset) []byte {
+func appendScopeReport(outcome string, report []domain.CounterReset) []byte {
 	// Reserve enough for the longest direction and a signed int64 acknowledgement.
 	const counterOverhead = len(`{"name":"","direction":"downlink","result":{"effect":"acknowledged","previous_bytes":-9223372036854775808}},`)
 	size := 40 + len(report)*counterOverhead
@@ -67,7 +68,7 @@ func appendScopeReport(outcome string, report []traffic.CounterReset) []byte {
 		body = append(body, `","result":{"effect":"`...)
 		body = append(body, string(row.Effect)...)
 		body = append(body, '"')
-		if row.Effect == traffic.ResetAcknowledged {
+		if row.Effect == domain.ResetAcknowledged {
 			body = append(body, `,"previous_bytes":`...)
 			body = strconv.AppendInt(body, row.PreviousBytes, 10)
 		}

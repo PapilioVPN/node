@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -175,7 +175,7 @@ func checkTrafficCredential(t *testing.T, inboundPort, targetPort int, uuid stri
 	defer conn.Close()
 	require(t, conn.SetDeadline(time.Now().Add(2*time.Second)))
 
-	id, valid := membership.ParseUUID(uuid)
+	id, valid := domain.ParseUUID(uuid)
 	if !valid {
 		t.Fatal("invalid fixture UUID")
 	}

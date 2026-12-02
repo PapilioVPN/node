@@ -8,12 +8,13 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/xray/usage/services"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 )
 
-func (client *Traffic) ResetScope(ctx context.Context, request traffic.ScopeReset, concurrency int) ([]traffic.CounterReset, error) {
+func (client *Traffic) ResetScope(ctx context.Context, request domain.ScopeReset, concurrency int) ([]domain.CounterReset, error) {
 	conn, err := client.instances.NativeConnection(request.ID)
 	if err != nil {
 		return nil, err
@@ -50,7 +51,7 @@ func (client *Traffic) ResetScope(ctx context.Context, request traffic.ScopeRese
 	return report, nil
 }
 
-func (client *Traffic) resetScopeCounter(ctx context.Context, id string, conn *grpc.ClientConn, prefix string, row *traffic.CounterReset) error {
+func (client *Traffic) resetScopeCounter(ctx context.Context, id string, conn *grpc.ClientConn, prefix string, row *domain.CounterReset) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -60,13 +61,13 @@ func (client *Traffic) resetScopeCounter(ctx context.Context, id string, conn *g
 	key := prefix + row.Name + ">>>traffic>>>" + string(row.Direction)
 	result, err := resetDirection(ctx, conn, key)
 	row.DirectionReset = result
-	if result.Effect == traffic.ResetMissing {
-		return traffic.ErrNotFound
+	if result.Effect == domain.ResetMissing {
+		return domain.ErrNotFound
 	}
 	return err
 }
 
-func (client *Traffic) resetScopeConcurrent(ctx context.Context, id string, conn *grpc.ClientConn, prefix string, report []traffic.CounterReset, concurrency int) error {
+func (client *Traffic) resetScopeConcurrent(ctx context.Context, id string, conn *grpc.ClientConn, prefix string, report []domain.CounterReset, concurrency int) error {
 	var group errgroup.Group
 	group.SetLimit(concurrency)
 	var stopped atomic.Bool
@@ -97,8 +98,8 @@ func (client *Traffic) resetScopeConcurrent(ctx context.Context, id string, conn
 	return nil
 }
 
-func selectScopeCounters(prefix string, counters []*TrafficCounter, limit int) ([]traffic.CounterReset, error) {
-	report := make([]traffic.CounterReset, 0, min(len(counters), limit))
+func selectScopeCounters(prefix string, counters []*TrafficCounter, limit int) ([]domain.CounterReset, error) {
+	report := make([]domain.CounterReset, 0, min(len(counters), limit))
 	nameBytes := 0
 	for _, counter := range counters {
 		key, inScope := strings.CutPrefix(counter.GetName(), prefix)
@@ -110,12 +111,12 @@ func selectScopeCounters(prefix string, counters []*TrafficCounter, limit int) (
 			continue
 		}
 		nameBytes += len(name)
-		if len(report) == limit || len(name) > traffic.MaxCounterNameBytes || nameBytes > traffic.MaxScopeResetNameBytes {
-			return nil, traffic.ErrTooLarge
+		if len(report) == limit || len(name) > traffic.MaxCounterNameBytes || nameBytes > domain.MaxScopeResetNameBytes {
+			return nil, domain.ErrTooLarge
 		}
-		report = append(report, traffic.CounterReset{
+		report = append(report, domain.CounterReset{
 			Name: name, Direction: direction,
-			DirectionReset: traffic.DirectionReset{Effect: traffic.ResetNotAttempted},
+			DirectionReset: domain.DirectionReset{Effect: domain.ResetNotAttempted},
 		})
 	}
 	if err := orderScopeReport(report); err != nil {
@@ -124,8 +125,8 @@ func selectScopeCounters(prefix string, counters []*TrafficCounter, limit int) (
 	return report, nil
 }
 
-func orderScopeReport(report []traffic.CounterReset) error {
-	slices.SortFunc(report, func(a, b traffic.CounterReset) int {
+func orderScopeReport(report []domain.CounterReset) error {
+	slices.SortFunc(report, func(a, b domain.CounterReset) int {
 		if order := strings.Compare(a.Name, b.Name); order != 0 {
 			return order
 		}
@@ -133,7 +134,7 @@ func orderScopeReport(report []traffic.CounterReset) error {
 	})
 	for i := 1; i < len(report); i++ {
 		if report[i].Name == report[i-1].Name && report[i].Direction == report[i-1].Direction {
-			return traffic.ErrUnavailable
+			return domain.ErrUnavailable
 		}
 	}
 	return nil

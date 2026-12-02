@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -31,20 +31,20 @@ func (h *handlers) ListTraffic(ctx context.Context, req *statsv1.XrayTrafficList
 	return reply, nil
 }
 
-func trafficScope(scope statsv1.XrayTrafficScope) traffic.Scope {
+func trafficScope(scope statsv1.XrayTrafficScope) domain.Scope {
 	switch scope {
 	case statsv1.XrayTrafficScope_XRAY_TRAFFIC_SCOPE_USER:
-		return traffic.User
+		return domain.User
 	case statsv1.XrayTrafficScope_XRAY_TRAFFIC_SCOPE_INBOUND:
-		return traffic.Inbound
+		return domain.Inbound
 	case statsv1.XrayTrafficScope_XRAY_TRAFFIC_SCOPE_OUTBOUND:
-		return traffic.Outbound
+		return domain.Outbound
 	default:
 		return ""
 	}
 }
 
-func wireUsage(entry *traffic.Usage) *statsv1.XrayTrafficUsage {
+func wireUsage(entry *domain.Usage) *statsv1.XrayTrafficUsage {
 	reply := &statsv1.XrayTrafficUsage{Name: entry.Name}
 	if entry.HasUplink {
 		reply.UplinkBytes = &entry.UplinkBytes
@@ -57,16 +57,16 @@ func wireUsage(entry *traffic.Usage) *statsv1.XrayTrafficUsage {
 
 func trafficError(err error) error {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return status.Error(codes.NotFound, lifecycle.ErrNotFound.Error())
-	case errors.Is(err, traffic.ErrNotFound):
-		return status.Error(codes.NotFound, traffic.ErrNotFound.Error())
-	case errors.Is(err, traffic.ErrInvalid):
-		return status.Error(codes.InvalidArgument, traffic.ErrInvalid.Error())
-	case errors.Is(err, traffic.ErrBusy):
-		return status.Error(codes.ResourceExhausted, traffic.ErrBusy.Error())
-	case errors.Is(err, traffic.ErrTooLarge):
-		return status.Error(codes.ResourceExhausted, traffic.ErrTooLarge.Error())
+	case errors.Is(err, instancesdomain.ErrNotFound):
+		return status.Error(codes.NotFound, instancesdomain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrNotFound):
+		return status.Error(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, domain.ErrInvalid.Error())
+	case errors.Is(err, domain.ErrBusy):
+		return status.Error(codes.ResourceExhausted, domain.ErrBusy.Error())
+	case errors.Is(err, domain.ErrTooLarge):
+		return status.Error(codes.ResourceExhausted, domain.ErrTooLarge.Error())
 	case errors.Is(err, context.Canceled):
 		return status.Error(codes.Canceled, "Xray traffic request canceled")
 	case errors.Is(err, context.DeadlineExceeded):

@@ -12,9 +12,8 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/benchmarks/xray/internal/fixture"
-
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -170,10 +169,10 @@ func runSyncCase(ctx context.Context, index int, workload Workload, call syncAcc
 }
 
 func verifyMembership(ctx context.Context, conn *grpc.ClientConn, want []syncAccount) bool {
-	expected := make(map[string]membership.IDKey, len(want))
+	expected := make(map[string]domain.IDKey, len(want))
 	for _, account := range want {
 		if account.UUID != "" {
-			id, _ := membership.ParseUUID(account.UUID)
+			id, _ := domain.ParseUUID(account.UUID)
 			expected[account.Email] = id.Key()
 		}
 	}
@@ -190,7 +189,7 @@ func verifyMembership(ctx context.Context, conn *grpc.ClientConn, want []syncAcc
 		if !exists || proto.Unmarshal(user.GetAccount().GetValue(), &account) != nil {
 			return false
 		}
-		id, valid := membership.ParseUUID(account.GetId())
+		id, valid := domain.ParseUUID(account.GetId())
 		if !valid || id.Key() != key {
 			return false
 		}

@@ -6,8 +6,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	instancesdomain "github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -28,12 +29,12 @@ type startBody struct {
 }
 
 type inboundUsers struct {
-	InboundTag string                    `json:"inbound_tag"`
-	Accounts   []membership.AccountInput `json:"accounts"`
+	InboundTag string                `json:"inbound_tag"`
+	Accounts   []domain.AccountInput `json:"accounts"`
 }
 
 func (h handlers) start(w http.ResponseWriter, r *http.Request) {
-	input := lifecycle.StartRequest{ID: chi.URLParam(r, "id")}
+	input := instancesdomain.StartRequest{ID: chi.URLParam(r, "id")}
 	if r.ContentLength != 0 {
 		body, err := decodeStart(w, r)
 		switch {
@@ -43,7 +44,7 @@ func (h handlers) start(w http.ResponseWriter, r *http.Request) {
 			if errors.As(err, &limit) {
 				http.Error(w, "xray start request body is too large", http.StatusRequestEntityTooLarge)
 			} else {
-				http.Error(w, lifecycle.ErrInvalidStart.Error(), http.StatusBadRequest)
+				http.Error(w, instancesdomain.ErrInvalidStart.Error(), http.StatusBadRequest)
 			}
 			return
 		default:
@@ -51,7 +52,7 @@ func (h handlers) start(w http.ResponseWriter, r *http.Request) {
 			input.ExcludedInbounds = body.ExcludedInbounds
 			input.KeepAliveSeconds = body.KeepAliveSeconds
 			for _, group := range body.InitialUsers {
-				input.InitialUsers = append(input.InitialUsers, lifecycle.InboundUsers(group))
+				input.InitialUsers = append(input.InitialUsers, instancesdomain.InboundUsers(group))
 			}
 		}
 	}
@@ -68,13 +69,13 @@ func decodeStart(w http.ResponseWriter, r *http.Request) (startBody, error) {
 	}
 	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
 		if err == nil {
-			err = lifecycle.ErrInvalidStart
+			err = instancesdomain.ErrInvalidStart
 		}
 		return startBody{}, err
 	}
 	if (body.Config == nil && body.InitialUsers == nil && body.ExcludedInbounds == nil && body.KeepAliveSeconds == nil) ||
 		(body.Config != nil && body.Config[0] != '{') {
-		return startBody{}, lifecycle.ErrInvalidStart
+		return startBody{}, instancesdomain.ErrInvalidStart
 	}
 	return body, nil
 }

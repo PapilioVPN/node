@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -46,9 +46,9 @@ func TestResetReportsLostAcknowledgementWithoutRepeating(t *testing.T) {
 	client := NewTraffic(resetConnection{conn}, false)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	counter := traffic.Counter{ID: "primary", Scope: traffic.User, Name: "team>>>alice", Direction: traffic.Uplink}
+	counter := domain.Counter{ID: "primary", Scope: domain.User, Name: "team>>>alice", Direction: domain.Uplink}
 	got, err := client.Reset(ctx, counter)
-	if got != 0 || !errors.Is(err, traffic.ErrResetUnknown) || status.Code(err) != codes.Unavailable ||
+	if got != 0 || !errors.Is(err, domain.ErrResetUnknown) || status.Code(err) != codes.Unavailable ||
 		calls.Load() != 1 || bytes.Load() != 0 {
 		t.Fatalf("lost acknowledgement = (%d, %v), calls %d, bytes %d", got, err, calls.Load(), bytes.Load())
 	}
@@ -90,7 +90,7 @@ type replacingExecution struct {
 
 func (owner replacingExecution) NativeConnection(string) (*grpc.ClientConn, error) {
 	if owner.replaced.Load() {
-		return nil, traffic.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	return owner.conn, nil
 }
@@ -101,41 +101,41 @@ func TestResetPairKeepsAcknowledgedProgress(t *testing.T) {
 		first    codes.Code
 		second   codes.Code
 		replaced bool
-		want     traffic.PairReset
+		want     domain.PairReset
 		err      error
 		calls    int32
 	}{
 		{
 			name: "second reply lost", second: codes.Unavailable,
-			want: traffic.PairReset{
-				Uplink:   traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: math.MaxInt64},
-				Downlink: traffic.DirectionReset{Effect: traffic.ResetUnknown},
+			want: domain.PairReset{
+				Uplink:   domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: math.MaxInt64},
+				Downlink: domain.DirectionReset{Effect: domain.ResetUnknown},
 			},
-			err: traffic.ErrResetUnknown, calls: 2,
+			err: domain.ErrResetUnknown, calls: 2,
 		},
 		{
 			name: "uplink missing", first: codes.NotFound,
-			want: traffic.PairReset{
-				Uplink:   traffic.DirectionReset{Effect: traffic.ResetMissing},
-				Downlink: traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: math.MinInt64},
+			want: domain.PairReset{
+				Uplink:   domain.DirectionReset{Effect: domain.ResetMissing},
+				Downlink: domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: math.MinInt64},
 			},
 			calls: 2,
 		},
 		{
 			name: "execution replaced", replaced: true,
-			want: traffic.PairReset{
-				Uplink:   traffic.DirectionReset{Effect: traffic.ResetAcknowledged, PreviousBytes: math.MaxInt64},
-				Downlink: traffic.DirectionReset{Effect: traffic.ResetNotAttempted},
+			want: domain.PairReset{
+				Uplink:   domain.DirectionReset{Effect: domain.ResetAcknowledged, PreviousBytes: math.MaxInt64},
+				Downlink: domain.DirectionReset{Effect: domain.ResetNotAttempted},
 			},
-			err: traffic.ErrUnavailable, calls: 1,
+			err: domain.ErrUnavailable, calls: 1,
 		},
 		{
 			name: "first reply lost", first: codes.Unavailable,
-			want: traffic.PairReset{
-				Uplink:   traffic.DirectionReset{Effect: traffic.ResetUnknown},
-				Downlink: traffic.DirectionReset{Effect: traffic.ResetNotAttempted},
+			want: domain.PairReset{
+				Uplink:   domain.DirectionReset{Effect: domain.ResetUnknown},
+				Downlink: domain.DirectionReset{Effect: domain.ResetNotAttempted},
 			},
-			err: traffic.ErrResetUnknown, calls: 1,
+			err: domain.ErrResetUnknown, calls: 1,
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -170,7 +170,7 @@ func TestResetPairKeepsAcknowledgedProgress(t *testing.T) {
 			client := NewTraffic(replacingExecution{conn, &replaced}, false)
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
-			got, err := client.ResetPair(ctx, traffic.CounterPair{ID: "primary", Scope: traffic.Inbound, Name: "team>>>edge"})
+			got, err := client.ResetPair(ctx, domain.CounterPair{ID: "primary", Scope: domain.Inbound, Name: "team>>>edge"})
 			if got != test.want || !errors.Is(err, test.err) || calls.Load() != test.calls {
 				t.Fatalf("pair reset = (%+v, %v), calls %d, want (%+v, %v), calls %d",
 					got, err, calls.Load(), test.want, test.err, test.calls)

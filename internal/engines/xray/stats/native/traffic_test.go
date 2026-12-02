@@ -3,7 +3,7 @@ package native
 import (
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 )
 
 func TestGroupTrafficPreservesExactNamesDirectionsAndScope(t *testing.T) {
@@ -16,7 +16,7 @@ func TestGroupTrafficPreservesExactNamesDirectionsAndScope(t *testing.T) {
 		{Name: "user>>>team>>>alice>>>traffic>>>downlink", Value: 20},
 	}
 	got := groupTraffic("user>>>", rows)
-	want := []traffic.Usage{
+	want := []domain.Usage{
 		{Name: "team>>>alice", DownlinkBytes: 20, HasUplink: true, HasDownlink: true},
 		{Name: "alice", DownlinkBytes: 23, HasDownlink: true},
 	}

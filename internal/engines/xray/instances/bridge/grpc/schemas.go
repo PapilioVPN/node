@@ -6,14 +6,14 @@ import (
 	"context"
 	"errors"
 
-	instancesv1 "github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/instances/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func response(result lifecycle.Status, err error) (*instancesv1.XrayInstanceStatus, error) {
+func response(result domain.Status, err error) (*instancesv1.XrayInstanceStatus, error) {
 	var observed *instancesv1.XrayInstanceStatus
 	if result.ID != "" {
 		observed = encodeStatus(result)
@@ -21,7 +21,7 @@ func response(result lifecycle.Status, err error) (*instancesv1.XrayInstanceStat
 	if err == nil {
 		return observed, nil
 	}
-	var failure *lifecycle.StartError
+	var failure *domain.StartError
 	if errors.As(err, &failure) {
 		return nil, startFailureStatus(failure, observed)
 	}
@@ -37,54 +37,54 @@ func response(result lifecycle.Status, err error) (*instancesv1.XrayInstanceStat
 
 func publicStatus(err error) *status.Status {
 	switch {
-	case errors.Is(err, lifecycle.ErrNotFound):
-		return status.New(codes.NotFound, lifecycle.ErrNotFound.Error())
-	case errors.Is(err, lifecycle.ErrInvalidStart):
-		return status.New(codes.InvalidArgument, lifecycle.ErrInvalidStart.Error())
-	case errors.Is(err, lifecycle.ErrBusy):
-		return status.New(codes.Aborted, lifecycle.ErrBusy.Error())
-	case errors.Is(err, lifecycle.ErrUnavailable):
-		return status.New(codes.Unavailable, lifecycle.ErrUnavailable.Error())
+	case errors.Is(err, domain.ErrNotFound):
+		return status.New(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrInvalidStart):
+		return status.New(codes.InvalidArgument, domain.ErrInvalidStart.Error())
+	case errors.Is(err, domain.ErrBusy):
+		return status.New(codes.Aborted, domain.ErrBusy.Error())
+	case errors.Is(err, domain.ErrUnavailable):
+		return status.New(codes.Unavailable, domain.ErrUnavailable.Error())
 	case errors.Is(err, context.Canceled):
 		return status.New(codes.Canceled, "xray operation canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.New(codes.DeadlineExceeded, "xray operation deadline exceeded")
-	case errors.Is(err, lifecycle.ErrStopFailed):
-		return status.New(codes.Unavailable, lifecycle.ErrStopFailed.Error())
+	case errors.Is(err, domain.ErrStopFailed):
+		return status.New(codes.Unavailable, domain.ErrStopFailed.Error())
 	default:
 		return status.New(codes.Unavailable, "xray instance unavailable")
 	}
 }
 
-func encodeStatus(result lifecycle.Status) *instancesv1.XrayInstanceStatus {
+func encodeStatus(result domain.Status) *instancesv1.XrayInstanceStatus {
 	var state instancesv1.XrayInstanceState
 	switch result.State {
-	case lifecycle.Stopped:
+	case domain.Stopped:
 		state = instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_STOPPED
-	case lifecycle.Starting:
+	case domain.Starting:
 		state = instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_STARTING
-	case lifecycle.Ready:
+	case domain.Ready:
 		state = instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_READY
-	case lifecycle.Stopping:
+	case domain.Stopping:
 		state = instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_STOPPING
-	case lifecycle.Failed:
+	case domain.Failed:
 		state = instancesv1.XrayInstanceState_XRAY_INSTANCE_STATE_FAILED
 	}
 	var action instancesv1.XrayStartAction
 	switch result.StartAction {
-	case lifecycle.Started:
+	case domain.Started:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_STARTED
-	case lifecycle.Heartbeat:
+	case domain.Heartbeat:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_HEARTBEAT
-	case lifecycle.Restarted:
+	case domain.Restarted:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_RESTARTED
-	case lifecycle.Recovered:
+	case domain.Recovered:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_RECOVERED
-	case lifecycle.LiveUpdated:
+	case domain.LiveUpdated:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_LIVE_UPDATED
-	case lifecycle.RestartedAfterLiveFailure:
+	case domain.RestartedAfterLiveFailure:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_RESTARTED_AFTER_LIVE_FAILURE
-	case lifecycle.LiveUpdateFailed:
+	case domain.LiveUpdateFailed:
 		action = instancesv1.XrayStartAction_XRAY_START_ACTION_LIVE_UPDATE_FAILED
 	}
 	observed := &instancesv1.XrayInstanceStatus{Id: result.ID, State: state, XrayVersion: result.XrayVersion,
@@ -98,26 +98,26 @@ func encodeStatus(result lifecycle.Status) *instancesv1.XrayInstanceStatus {
 	return observed
 }
 
-func startFailureStatus(failure *lifecycle.StartError, observed *instancesv1.XrayInstanceStatus) error {
+func startFailureStatus(failure *domain.StartError, observed *instancesv1.XrayInstanceStatus) error {
 	var reason instancesv1.XrayStartFailureReason
 	code := codes.Unavailable
 	switch failure.Reason {
-	case lifecycle.LaunchFailed:
+	case domain.LaunchFailed:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_LAUNCH_FAILED
-	case lifecycle.ExitedBeforeReady:
+	case domain.ExitedBeforeReady:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_EXITED_BEFORE_READY
-	case lifecycle.ReadinessTimeout:
+	case domain.ReadinessTimeout:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_READINESS_TIMEOUT
-	case lifecycle.ReadinessFailed:
+	case domain.ReadinessFailed:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_READINESS_FAILED
-	case lifecycle.ConfigRejected:
+	case domain.ConfigRejected:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_CONFIG_REJECTED
 		code = codes.InvalidArgument
-	case lifecycle.ConfigCheckFailed:
+	case domain.ConfigCheckFailed:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_CONFIG_CHECK_FAILED
-	case lifecycle.InitialAccountsFailed:
+	case domain.InitialAccountsFailed:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_INITIAL_ACCOUNTS_FAILED
-	case lifecycle.LiveApplyFailed:
+	case domain.LiveApplyFailed:
 		reason = instancesv1.XrayStartFailureReason_XRAY_START_FAILURE_REASON_LIVE_APPLY_FAILED
 	}
 	base := status.New(code, failure.Error())

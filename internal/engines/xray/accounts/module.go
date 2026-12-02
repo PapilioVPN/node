@@ -7,9 +7,9 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
-	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/xray/instances/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"

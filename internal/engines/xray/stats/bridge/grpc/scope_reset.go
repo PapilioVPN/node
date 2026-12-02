@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	statsv1 "github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 )
 
 func (h *handlers) ResetTrafficScope(ctx context.Context, req *statsv1.XrayTrafficScopeResetRequest) (*statsv1.XrayTrafficScopeResetResult, error) {
-	report, err := h.traffic.ResetScope(ctx, traffic.ScopeReset{
+	report, err := h.traffic.ResetScope(ctx, domain.ScopeReset{
 		ID: req.GetId(), Scope: trafficScope(req.GetScope()), MaxCounters: req.GetMaxCounters(),
 	})
 	if err != nil && report == nil {
@@ -17,7 +17,7 @@ func (h *handlers) ResetTrafficScope(ctx context.Context, req *statsv1.XrayTraff
 	}
 	outcome := statsv1.XrayTrafficScopeResetResult_COMPLETE
 	switch {
-	case errors.Is(err, traffic.ErrResetUnknown):
+	case errors.Is(err, domain.ErrResetUnknown):
 		outcome = statsv1.XrayTrafficScopeResetResult_UNKNOWN
 	case err != nil:
 		outcome = statsv1.XrayTrafficScopeResetResult_INTERRUPTED
@@ -32,7 +32,7 @@ func (h *handlers) ResetTrafficScope(ctx context.Context, req *statsv1.XrayTraff
 	for i := range report {
 		row := &report[i]
 		direction := statsv1.XrayTrafficDirection_XRAY_TRAFFIC_DIRECTION_DOWNLINK
-		if row.Direction == traffic.Uplink {
+		if row.Direction == domain.Uplink {
 			direction = statsv1.XrayTrafficDirection_XRAY_TRAFFIC_DIRECTION_UPLINK
 		}
 		rows[i] = statsv1.XrayTrafficScopedCounterReset{

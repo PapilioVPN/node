@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"testing"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
 	"google.golang.org/grpc/codes"
 )
 
@@ -27,9 +27,9 @@ func TestSyncUsersHTTP(t *testing.T) {
 
 	body := map[string]any{"accounts": []map[string]string{{"email": "replacement", "uuid": rotatedCredential}}}
 	raw := f.request(t, http.MethodPut, accountsPath, body, http.StatusOK)
-	var out membership.SyncResult
+	var out domain.SyncResult
 	require(t, json.Unmarshal(raw, &out))
-	if out.Outcome != membership.Confirmed || out.Added != 1 || out.Removed != 1 {
+	if out.Outcome != domain.Confirmed || out.Added != 1 || out.Removed != 1 {
 		t.Fatalf("unexpected membership outcome: %+v", out)
 	}
 	f.checkCount(t, 1)
@@ -92,16 +92,16 @@ func TestSyncUsersCanceledDuringReplacement(t *testing.T) {
 		}
 		return nil
 	})
-	scope := membership.Scope{InstanceID: instanceID, InboundTag: "vless"}
-	for _, account := range []membership.AddRequest{
+	scope := domain.Scope{InstanceID: instanceID, InboundTag: "vless"}
+	for _, account := range []domain.AddRequest{
 		{Scope: scope, Email: "first", UUID: credential},
 		{Scope: scope, Email: "second", UUID: rotatedCredential},
 	} {
 		require(t, service.Add(t.Context(), account))
 	}
-	result, err := service.SyncUsers(ctx, membership.SyncUsersRequest{Scope: scope, Accounts: []membership.AccountInput{}})
+	result, err := service.SyncUsers(ctx, domain.SyncUsersRequest{Scope: scope, Accounts: []domain.AccountInput{}})
 	require(t, err)
-	if result.Outcome != membership.Partial || result.Removed != 1 || result.Added != 0 || result.Failure != "canceled" {
+	if result.Outcome != domain.Partial || result.Removed != 1 || result.Added != 0 || result.Failure != "canceled" {
 		t.Fatalf("unexpected cancellation result: %+v", result)
 	}
 	f.checkCount(t, 1)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/online"
+	"github.com/PapilioVPN/node/internal/engines/xray/presence/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -38,7 +38,7 @@ func (client *Online) Count(ctx context.Context, id, name string) (int64, error)
 		return 0, err
 	}
 	if result.GetStat().GetName() != key || result.GetStat().GetValue() < 0 {
-		return 0, online.ErrUnavailable
+		return 0, domain.ErrUnavailable
 	}
 	return result.Stat.Value, nil
 }
@@ -50,7 +50,7 @@ func (client *Online) IPs(ctx context.Context, id, name string) (map[string]int6
 		return nil, err
 	}
 	if result.Name != key {
-		return nil, online.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	return result.Ips, nil
 }
@@ -64,7 +64,7 @@ func (client *Online) Users(ctx context.Context, id string) ([]string, error) {
 		remainder, hasPrefix := strings.CutPrefix(key, onlinePrefix)
 		name, hasSuffix := strings.CutSuffix(remainder, onlineSuffix)
 		if !hasPrefix || !hasSuffix || name == "" {
-			return nil, online.ErrUnavailable
+			return nil, domain.ErrUnavailable
 		}
 		result.Users[index] = name
 	}
@@ -87,15 +87,15 @@ func (client *Online) read(ctx context.Context, id, method string, request, resp
 		return stateErr
 	}
 	if current != conn {
-		return online.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	switch status.Code(err) {
 	case codes.OK:
 		return nil
 	case codes.NotFound:
-		return online.ErrNotFound
+		return domain.ErrNotFound
 	case codes.ResourceExhausted:
-		return online.ErrTooLarge
+		return domain.ErrTooLarge
 	default:
 		return err
 	}

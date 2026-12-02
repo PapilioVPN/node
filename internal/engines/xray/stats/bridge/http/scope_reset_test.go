@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/xray/usage/domain"
 )
 
 func TestScopeReportJSON(t *testing.T) {
-	report := []traffic.CounterReset{
-		{Name: "team>>>café\"\n", Direction: traffic.Uplink, DirectionReset: traffic.DirectionReset{
-			Effect: traffic.ResetAcknowledged, PreviousBytes: -42,
+	report := []domain.CounterReset{
+		{Name: "team>>>café\"\n", Direction: domain.Uplink, DirectionReset: domain.DirectionReset{
+			Effect: domain.ResetAcknowledged, PreviousBytes: -42,
 		}},
-		{Name: "alice", Direction: traffic.Downlink, DirectionReset: traffic.DirectionReset{Effect: traffic.ResetUnknown}},
+		{Name: "alice", Direction: domain.Downlink, DirectionReset: domain.DirectionReset{Effect: domain.ResetUnknown}},
 	}
 	want := `{"outcome":"unknown","counters":[{"name":"team\u003e\u003e\u003ecafé\"\n","direction":"uplink","result":{"effect":"acknowledged","previous_bytes":-42}},{"name":"alice","direction":"downlink","result":{"effect":"unknown"}}]}` + "\n"
 	if got := string(appendScopeReport("unknown", report)); got != want {
@@ -24,15 +24,15 @@ func TestScopeReportJSON(t *testing.T) {
 }
 
 func BenchmarkScopeReportJSON(b *testing.B) {
-	report := make([]traffic.CounterReset, 1000)
+	report := make([]domain.CounterReset, 1000)
 	for i := range report {
 		row := &report[i]
 		row.Name = fmt.Sprintf("account-%04d", i/2)
-		row.Direction = traffic.Uplink
+		row.Direction = domain.Uplink
 		if i%2 != 0 {
-			row.Direction = traffic.Downlink
+			row.Direction = domain.Downlink
 		}
-		row.Effect = traffic.ResetAcknowledged
+		row.Effect = domain.ResetAcknowledged
 	}
 	b.ReportAllocs()
 	for b.Loop() {

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	accountsv1 "github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/engines/xray/accounts/native"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 	"google.golang.org/protobuf/proto"
 )
 

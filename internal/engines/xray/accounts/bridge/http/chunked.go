@@ -11,7 +11,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/accounts/membership"
+	"github.com/PapilioVPN/node/internal/engines/xray/accounts/domain"
+	membership "github.com/PapilioVPN/node/internal/engines/xray/accounts/services"
 )
 
 type streamFrame struct {
@@ -29,7 +30,7 @@ func syncUsersChunked(service *membership.Service) http.HandlerFunc {
 		deadline, _ := ctx.Deadline()
 		controller := http.NewResponseController(w)
 		if err := controller.SetReadDeadline(deadline); err != nil {
-			writeError(w, membership.ErrUnavailable)
+			writeError(w, domain.ErrUnavailable)
 			return
 		}
 		defer controller.SetReadDeadline(time.Time{})
@@ -38,7 +39,7 @@ func syncUsersChunked(service *membership.Service) http.HandlerFunc {
 		scanner := bufio.NewScanner(body)
 		scanner.Buffer(nil, 512<<10)
 		inbound := scope(r)
-		result, err := service.SyncUsersChunked(ctx, func() (membership.UsersChunk, error) {
+		result, err := service.SyncUsersChunked(ctx, func() (domain.UsersChunk, error) {
 			return readFrame(scanner, inbound)
 		})
 		var tooLarge *http.MaxBytesError
@@ -50,19 +51,19 @@ func syncUsersChunked(service *membership.Service) http.HandlerFunc {
 	}
 }
 
-func readFrame(scanner *bufio.Scanner, inbound membership.Scope) (membership.UsersChunk, error) {
+func readFrame(scanner *bufio.Scanner, inbound domain.Scope) (domain.UsersChunk, error) {
 	if !scanner.Scan() {
 		err := scanner.Err()
 		var tooLarge *http.MaxBytesError
 		switch {
 		case err == nil:
-			return membership.UsersChunk{}, io.EOF
+			return domain.UsersChunk{}, io.EOF
 		case errors.As(err, &tooLarge):
-			return membership.UsersChunk{}, err
+			return domain.UsersChunk{}, err
 		case errors.Is(err, os.ErrDeadlineExceeded):
-			return membership.UsersChunk{}, context.DeadlineExceeded
+			return domain.UsersChunk{}, context.DeadlineExceeded
 		default:
-			return membership.UsersChunk{}, membership.ErrInvalid
+			return domain.UsersChunk{}, domain.ErrInvalid
 		}
 	}
 	var input streamFrame
@@ -70,12 +71,12 @@ func readFrame(scanner *bufio.Scanner, inbound membership.Scope) (membership.Use
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil || input.Index == nil || input.Accounts == nil ||
 		len(input.Accounts) > membership.MaxChunkAccounts {
-		return membership.UsersChunk{}, membership.ErrInvalid
+		return domain.UsersChunk{}, domain.ErrInvalid
 	}
 	var extra json.RawMessage
 	if err := decoder.Decode(&extra); err != io.EOF {
-		return membership.UsersChunk{}, membership.ErrInvalid
+		return domain.UsersChunk{}, domain.ErrInvalid
 	}
 	accounts, err := decodeAccounts(input.Accounts)
-	return membership.UsersChunk{Scope: inbound, InboundTags: input.InboundTags, Index: *input.Index, Last: input.Last, Accounts: accounts}, err
+	return domain.UsersChunk{Scope: inbound, InboundTags: input.InboundTags, Index: *input.Index, Last: input.Last, Accounts: accounts}, err
 }
