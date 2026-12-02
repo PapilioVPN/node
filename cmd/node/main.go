@@ -23,9 +23,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Short:        "PapilioVPN Node",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
+		CompletionOptions: cobra.CompletionOptions{
+			DisableDefaultCmd: true,
+		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !showVersion {
-				return errors.New("use --version to print the version or --help for usage")
+				return errors.New("use --version to print the version, check-config to validate a file, or --help for usage")
 			}
 			exitCode = 1
 			_, err := fmt.Fprintln(cmd.OutOrStdout(), version)
@@ -33,6 +36,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		},
 	}
 	cmd.Flags().BoolVar(&showVersion, "version", false, "Print the Node version")
+	checkConfig := configCommand()
+	checkConfig.PreRun = func(*cobra.Command, []string) { exitCode = 1 }
+	cmd.AddCommand(checkConfig)
 	cmd.SetArgs(args)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
