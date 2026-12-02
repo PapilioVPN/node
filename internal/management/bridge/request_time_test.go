@@ -8,6 +8,7 @@ import (
 
 	bridgerpc "github.com/PapilioVPN/go-bridge/api/grpc/client"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/utils"
 	"google.golang.org/grpc/codes"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
@@ -15,10 +16,7 @@ import (
 
 func TestRequestTimeRequiresAuthentication(t *testing.T) {
 	config := settings.Management{APIKey: "test-key", TLS: settings.TLS{CertFile: "test"}, RenewLeaseOnAuthRequest: true}
-	seen := NewRequestTracker(config)
-	if seen == nil || NewRequestTracker(settings.Management{APIKey: config.APIKey}) != nil {
-		t.Fatal("unexpected tracker configuration")
-	}
+	seen := utils.NewLastSeen()
 	readiness := NewReadiness()
 	readiness.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 

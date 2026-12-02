@@ -14,6 +14,7 @@ import (
 	"github.com/PapilioVPN/node/internal/engines/xray"
 	"github.com/PapilioVPN/node/internal/host"
 	"github.com/PapilioVPN/node/internal/management/bridge"
+	"github.com/PapilioVPN/node/internal/management/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
@@ -24,7 +25,7 @@ const lifecycleTimeout = 5 * time.Second
 func Run(ctx context.Context, config settings.Config, logger *slog.Logger) error {
 	app := fx.New(
 		fx.Supply(config.Management, config.Host, config.Xray, config.WireGuard, config.OpenVPN, hysteriaSettings(config.Hysteria), logger),
-		fx.Provide(bridge.LoadTLS, bridge.NewReadiness, bridge.NewRequestTracker, bridge.NewHTTPRouter, bridge.NewHTTPServer, newGRPCServer),
+		fx.Provide(bridge.LoadTLS, bridge.NewReadiness, services.NewRequestTracker, bridge.NewHTTPRouter, bridge.NewHTTPServer, newGRPCServer),
 		host.Module,
 		xray.Module,
 		wireguard.Module,

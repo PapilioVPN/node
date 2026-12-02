@@ -1,4 +1,4 @@
-package bridge
+package services
 
 import (
 	"github.com/PapilioVPN/node/internal/settings"
