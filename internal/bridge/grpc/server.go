@@ -12,6 +12,7 @@ import (
 
 	bridge "github.com/PapilioVPN/go-bridge/api/grpc/server"
 	"github.com/PapilioVPN/node/internal/access"
+	"github.com/PapilioVPN/node/internal/host"
 	"golang.org/x/net/netutil"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -47,6 +48,9 @@ func serve(ctx context.Context, listener net.Listener, timeout time.Duration, se
 	} else {
 		healthpb.RegisterHealthServer(server, healthGate{probe: probe, policy: policy})
 	}
+	host.Register(server, func(call context.Context) bool {
+		return security != nil && authorized(call, policy, access.HostStats)
+	}, nil)
 
 	stopped := make(chan error, 1)
 	stop := context.AfterFunc(ctx, func() {

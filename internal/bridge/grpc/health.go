@@ -42,10 +42,14 @@ func (h healthGate) Watch(request *healthpb.HealthCheckRequest, stream healthpb.
 }
 
 func (h healthGate) allows(ctx context.Context, op access.Operation) bool {
+	return authorized(ctx, h.policy, op)
+}
+
+func authorized(ctx context.Context, policy access.Policy, op access.Operation) bool {
 	client, ok := peer.FromContext(ctx)
 	if !ok {
 		return false
 	}
 	info, ok := client.AuthInfo.(credentials.TLSInfo)
-	return ok && h.policy.Allows(info.State.VerifiedChains, op)
+	return ok && policy.Allows(info.State.VerifiedChains, op)
 }

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package service;
+
+option go_package = "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1";
+
+message Empty {}
+
+message SystemStatsResponse {
+  uint64 mem_total = 1;
+  uint64 mem_used = 2;
+  uint64 cpu_cores = 3;
+  double cpu_usage = 4;
+  uint64 incoming_bandwidth_speed = 5;
+  uint64 outgoing_bandwidth_speed = 6;
+  uint64 uptime = 7;
+}
+
+service NodeService {
+  rpc GetSystemStats(Empty) returns (SystemStatsResponse);
+}
