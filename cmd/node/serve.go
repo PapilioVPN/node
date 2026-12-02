@@ -1,13 +1,19 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/PapilioVPN/node/internal/bootstrap"
-	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/host"
+	"github.com/PapilioVPN/node/internal/server"
+	grpcbridge "github.com/PapilioVPN/node/internal/server/grpc"
+	httpbridge "github.com/PapilioVPN/node/internal/server/http"
 	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
+	grpcgo "google.golang.org/grpc"
 )
 
 func serveCommand() *cobra.Command {
@@ -17,15 +23,52 @@ func serveCommand() *cobra.Command {
 		Short: "Serve the configured local Node health endpoints",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := settings.Load(path)
+			cfg, err := loadConfig(path)
 			if err != nil {
 				return err
 			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return bootstrap.Run(ctx, cfg)
+			return serveNode(ctx, cfg)
 		},
 	}
-	cmd.Flags().StringVar(&path, "config", settings.DefaultPath, "Path to the Node configuration file")
+	cmd.Flags().StringVar(&path, "config", defaultPath, "Path to the Node configuration file")
 	return cmd
+}
+
+// serveNode serves the configured transports and stops the group on failure or cancellation.
+func serveNode(ctx context.Context, cfg Config) error {
+	http, grpc := cfg.HTTP.Listen, cfg.GRPC.Listen
+	if !http.IsValid() && !grpc.IsValid() {
+		return errors.New("http.listen or grpc.listen is required for serve")
+	}
+	if ctx.Err() != nil {
+		return nil
+	}
+	security, err := server.LoadTLS(cfg.TLS)
+	if err != nil {
+		return err
+	}
+	group, serveCtx := errgroup.WithContext(ctx)
+	timeout := cfg.Node.ShutdownTimeout
+	var httpErr, grpcErr error
+	if http.IsValid() {
+		group.Go(func() error {
+			httpErr = httpbridge.Serve(serveCtx, http, timeout, security, cfg.Access)
+			return httpErr
+		})
+	}
+	if grpc.IsValid() {
+		group.Go(func() error {
+			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout, security, cfg.Access, func(reg grpcgo.ServiceRegistrar) {
+				host.Register(reg, func(ctx context.Context) bool {
+					return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.HostStats)
+				}, nil)
+			})
+			return grpcErr
+		})
+	}
+	// The group cancels siblings on the first failure. Retain all stop errors.
+	_ = group.Wait()
+	return errors.Join(httpErr, grpcErr)
 }

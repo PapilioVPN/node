@@ -8,8 +8,12 @@ import (
 
 	v1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/host/services"
+	"github.com/PapilioVPN/node/internal/server"
+	nodebridge "github.com/PapilioVPN/node/internal/server"
+	grpcbridge "github.com/PapilioVPN/node/internal/server/grpc"
+	"github.com/PapilioVPN/node/internal/testutil"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 func TestSystemStatsWithBackend(t *testing.T) {
@@ -17,8 +21,23 @@ func TestSystemStatsWithBackend(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := grpc.NewServer()
-	sampler := Register(server, func(context.Context) bool { return true },
+	pki := testutil.NewPKI(t)
+	security, err := nodebridge.LoadTLS(&pki.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := server.ParseIdentity(testutil.CoreID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, err := server.New([]server.Grant{{ID: id, Allow: []server.Operation{server.HostStats}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rpc := grpc.NewServer(grpc.Creds(credentials.NewTLS(security)))
+	sampler := Register(rpc, func(ctx context.Context) bool {
+		return grpcbridge.AllowsGRPC(ctx, policy, server.HostStats)
+	},
 		func() services.Backend { return runningBackend(42) })
 	ctx, cancel := context.WithCancel(t.Context())
 	sampled, served := make(chan struct{}), make(chan struct{})
@@ -28,16 +47,16 @@ func TestSystemStatsWithBackend(t *testing.T) {
 	}()
 	go func() {
 		defer close(served)
-		_ = server.Serve(listener)
+		_ = rpc.Serve(listener)
 	}()
 	t.Cleanup(func() {
 		cancel()
-		server.Stop()
+		rpc.Stop()
 		<-served
 		<-sampled
 	})
 	conn, err := grpc.NewClient("passthrough:///"+listener.Addr().String(),
-		grpc.WithTransportCredentials(insecure.NewCredentials()))
+		grpc.WithTransportCredentials(credentials.NewTLS(pki.ClientConfig(&pki.Trusted))))
 	if err != nil {
 		t.Fatal(err)
 	}

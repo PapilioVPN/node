@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/server"
 )
 
 const (
@@ -26,7 +26,7 @@ const (
 
 // PKI contains isolated Node and controller test credentials.
 type PKI struct {
-	Files     settings.TLS
+	Files     server.TLS
 	Trusted   tls.Certificate
 	Untrusted tls.Certificate
 	Observer  tls.Certificate
@@ -41,7 +41,7 @@ func NewPKI(t testing.TB) PKI {
 	nodeCA := newCA(t, "Node CA")
 	controllerCA := newCA(t, "Controller CA")
 	foreignCA := newCA(t, "Foreign CA")
-	server := nodeCA.issue(t, x509.ExtKeyUsageServerAuth)
+	node := nodeCA.issue(t, x509.ExtKeyUsageServerAuth)
 	root, err := x509.ParseCertificate(nodeCA.der)
 	if err != nil {
 		t.Fatal(err)
@@ -49,13 +49,13 @@ func NewPKI(t testing.TB) PKI {
 	roots := x509.NewCertPool()
 	roots.AddCert(root)
 	dir := t.TempDir()
-	key, err := x509.MarshalPKCS8PrivateKey(server.PrivateKey)
+	key, err := x509.MarshalPKCS8PrivateKey(node.PrivateKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return PKI{
-		Files: settings.TLS{
-			CertFile:     writePEM(t, dir, "node.pem", "CERTIFICATE", server.Certificate[0]),
+		Files: server.TLS{
+			CertFile:     writePEM(t, dir, "node.pem", "CERTIFICATE", node.Certificate[0]),
 			KeyFile:      writePEM(t, dir, "node.key", "PRIVATE KEY", key),
 			ClientCAFile: writePEM(t, dir, "controllers.pem", "CERTIFICATE", controllerCA.der),
 		},

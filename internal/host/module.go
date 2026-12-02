@@ -4,8 +4,8 @@ package host
 import (
 	"context"
 
+	"github.com/PapilioVPN/node/internal/host/bridge"
 	hostgrpc "github.com/PapilioVPN/node/internal/host/bridge/grpc"
-	"github.com/PapilioVPN/node/internal/host/bridge/native"
 	"github.com/PapilioVPN/node/internal/host/services"
 	"google.golang.org/grpc"
 )
@@ -13,7 +13,7 @@ import (
 // Register connects host stats to the backend selector and registers its RPC.
 // The runtime owner runs the returned sampler with its context.
 func Register(reg grpc.ServiceRegistrar, permit func(context.Context) bool, backend func() services.Backend) *services.Stats {
-	stats := services.NewStats(native.Stats{}, backend)
+	stats := services.NewStats(bridge.Stats{}, backend)
 	hostgrpc.Register(reg, stats.Get, permit)
 	return stats
 }
