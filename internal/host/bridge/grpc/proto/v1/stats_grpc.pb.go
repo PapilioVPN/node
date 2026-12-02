@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NodeService_GetSystemStats_FullMethodName  = "/service.NodeService/GetSystemStats"
 	NodeService_GetBackendStats_FullMethodName = "/service.NodeService/GetBackendStats"
+	NodeService_GetStats_FullMethodName        = "/service.NodeService/GetStats"
 )
 
 // NodeServiceClient is the client API for NodeService service.
@@ -29,6 +30,7 @@ const (
 type NodeServiceClient interface {
 	GetSystemStats(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SystemStatsResponse, error)
 	GetBackendStats(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*BackendStatsResponse, error)
+	GetStats(ctx context.Context, in *StatRequest, opts ...grpc.CallOption) (*StatResponse, error)
 }
 
 type nodeServiceClient struct {
@@ -59,12 +61,23 @@ func (c *nodeServiceClient) GetBackendStats(ctx context.Context, in *Empty, opts
 	return out, nil
 }
 
+func (c *nodeServiceClient) GetStats(ctx context.Context, in *StatRequest, opts ...grpc.CallOption) (*StatResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StatResponse)
+	err := c.cc.Invoke(ctx, NodeService_GetStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NodeServiceServer is the server API for NodeService service.
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
 	GetSystemStats(context.Context, *Empty) (*SystemStatsResponse, error)
 	GetBackendStats(context.Context, *Empty) (*BackendStatsResponse, error)
+	GetStats(context.Context, *StatRequest) (*StatResponse, error)
 	mustEmbedUnimplementedNodeServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedNodeServiceServer) GetSystemStats(context.Context, *Empty) (*
 }
 func (UnimplementedNodeServiceServer) GetBackendStats(context.Context, *Empty) (*BackendStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBackendStats not implemented")
+}
+func (UnimplementedNodeServiceServer) GetStats(context.Context, *StatRequest) (*StatResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStats not implemented")
 }
 func (UnimplementedNodeServiceServer) mustEmbedUnimplementedNodeServiceServer() {}
 func (UnimplementedNodeServiceServer) testEmbeddedByValue()                     {}
@@ -138,6 +154,24 @@ func _NodeService_GetBackendStats_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NodeService_GetStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StatRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServiceServer).GetStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NodeService_GetStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServiceServer).GetStats(ctx, req.(*StatRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NodeService_ServiceDesc is the grpc.ServiceDesc for NodeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBackendStats",
 			Handler:    _NodeService_GetBackendStats_Handler,
+		},
+		{
+			MethodName: "GetStats",
+			Handler:    _NodeService_GetStats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

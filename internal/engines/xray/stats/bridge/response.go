@@ -21,6 +21,10 @@ func Response(s domain.Stats) *v1.BackendStatsResponse {
 
 // Status discards upstream diagnostics while preserving operation failure codes.
 func Status(err error) (codes.Code, string) {
+	return statusFor(err, "read backend stats")
+}
+
+func statusFor(err error, failure string) (codes.Code, string) {
 	switch {
 	case errors.Is(err, domain.ErrNoBackend):
 		return codes.Unavailable, domain.ErrNoBackend.Error()
@@ -35,6 +39,6 @@ func Status(err error) (codes.Code, string) {
 		if code == codes.OK {
 			code = codes.Internal
 		}
-		return code, "read backend stats"
+		return code, failure
 	}
 }

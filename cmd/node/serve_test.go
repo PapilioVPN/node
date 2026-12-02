@@ -88,7 +88,7 @@ func TestServeHostHTTPRequiresGrant(t *testing.T) {
 		}
 	})
 	client := &http.Client{Timeout: time.Second}
-	for _, path := range []string{"/stats/system", "/stats/backend"} {
+	for _, path := range []string{"/stats/system", "/stats/backend", "/stats/"} {
 		resp := awaitHTTP(t, client, "http://"+address.String()+path)
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusForbidden {

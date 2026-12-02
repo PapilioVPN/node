@@ -21,6 +21,64 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type StatType int32
+
+const (
+	StatType_Outbounds StatType = 0
+	StatType_Outbound  StatType = 1
+	StatType_Inbounds  StatType = 2
+	StatType_Inbound   StatType = 3
+	StatType_UsersStat StatType = 4
+	StatType_UserStat  StatType = 5
+)
+
+// Enum value maps for StatType.
+var (
+	StatType_name = map[int32]string{
+		0: "Outbounds",
+		1: "Outbound",
+		2: "Inbounds",
+		3: "Inbound",
+		4: "UsersStat",
+		5: "UserStat",
+	}
+	StatType_value = map[string]int32{
+		"Outbounds": 0,
+		"Outbound":  1,
+		"Inbounds":  2,
+		"Inbound":   3,
+		"UsersStat": 4,
+		"UserStat":  5,
+	}
+)
+
+func (x StatType) Enum() *StatType {
+	p := new(StatType)
+	*p = x
+	return p
+}
+
+func (x StatType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StatType) Descriptor() protoreflect.EnumDescriptor {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_enumTypes[0].Descriptor()
+}
+
+func (StatType) Type() protoreflect.EnumType {
+	return &file_internal_host_bridge_grpc_proto_v1_stats_proto_enumTypes[0]
+}
+
+func (x StatType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StatType.Descriptor instead.
+func (StatType) EnumDescriptor() ([]byte, []int) {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP(), []int{0}
+}
+
 type Empty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -265,6 +323,178 @@ func (x *BackendStatsResponse) GetUptime() uint32 {
 	return 0
 }
 
+type StatRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Reset_        bool                   `protobuf:"varint,2,opt,name=reset,proto3" json:"reset,omitempty"`
+	Type          StatType               `protobuf:"varint,3,opt,name=type,proto3,enum=service.StatType" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatRequest) Reset() {
+	*x = StatRequest{}
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatRequest) ProtoMessage() {}
+
+func (x *StatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatRequest.ProtoReflect.Descriptor instead.
+func (*StatRequest) Descriptor() ([]byte, []int) {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StatRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *StatRequest) GetReset_() bool {
+	if x != nil {
+		return x.Reset_
+	}
+	return false
+}
+
+func (x *StatRequest) GetType() StatType {
+	if x != nil {
+		return x.Type
+	}
+	return StatType_Outbounds
+}
+
+type Stat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	Link          string                 `protobuf:"bytes,3,opt,name=link,proto3" json:"link,omitempty"`
+	Value         int64                  `protobuf:"varint,4,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Stat) Reset() {
+	*x = Stat{}
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Stat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Stat) ProtoMessage() {}
+
+func (x *Stat) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Stat.ProtoReflect.Descriptor instead.
+func (*Stat) Descriptor() ([]byte, []int) {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Stat) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Stat) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Stat) GetLink() string {
+	if x != nil {
+		return x.Link
+	}
+	return ""
+}
+
+func (x *Stat) GetValue() int64 {
+	if x != nil {
+		return x.Value
+	}
+	return 0
+}
+
+type StatResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Stats         []*Stat                `protobuf:"bytes,1,rep,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatResponse) Reset() {
+	*x = StatResponse{}
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatResponse) ProtoMessage() {}
+
+func (x *StatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatResponse.ProtoReflect.Descriptor instead.
+func (*StatResponse) Descriptor() ([]byte, []int) {
+	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *StatResponse) GetStats() []*Stat {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
 var File_internal_host_bridge_grpc_proto_v1_stats_proto protoreflect.FileDescriptor
 
 const file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc = "" +
@@ -291,10 +521,29 @@ const file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc = "" +
 	"\flive_objects\x18\b \x01(\x04R\vliveObjects\x12$\n" +
 	"\x0epause_total_ns\x18\t \x01(\x04R\fpauseTotalNs\x12\x16\n" +
 	"\x06uptime\x18\n" +
-	" \x01(\rR\x06uptime2\x8f\x01\n" +
+	" \x01(\rR\x06uptime\"^\n" +
+	"\vStatRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05reset\x18\x02 \x01(\bR\x05reset\x12%\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x11.service.StatTypeR\x04type\"X\n" +
+	"\x04Stat\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\x12\x12\n" +
+	"\x04link\x18\x03 \x01(\tR\x04link\x12\x14\n" +
+	"\x05value\x18\x04 \x01(\x03R\x05value\"3\n" +
+	"\fStatResponse\x12#\n" +
+	"\x05stats\x18\x01 \x03(\v2\r.service.StatR\x05stats*_\n" +
+	"\bStatType\x12\r\n" +
+	"\tOutbounds\x10\x00\x12\f\n" +
+	"\bOutbound\x10\x01\x12\f\n" +
+	"\bInbounds\x10\x02\x12\v\n" +
+	"\aInbound\x10\x03\x12\r\n" +
+	"\tUsersStat\x10\x04\x12\f\n" +
+	"\bUserStat\x10\x052\xc8\x01\n" +
 	"\vNodeService\x12>\n" +
 	"\x0eGetSystemStats\x12\x0e.service.Empty\x1a\x1c.service.SystemStatsResponse\x12@\n" +
-	"\x0fGetBackendStats\x12\x0e.service.Empty\x1a\x1d.service.BackendStatsResponseB?Z=github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1b\x06proto3"
+	"\x0fGetBackendStats\x12\x0e.service.Empty\x1a\x1d.service.BackendStatsResponse\x127\n" +
+	"\bGetStats\x12\x14.service.StatRequest\x1a\x15.service.StatResponseB?Z=github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1b\x06proto3"
 
 var (
 	file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescOnce sync.Once
@@ -308,22 +557,31 @@ func file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescGZIP() []byte {
 	return file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDescData
 }
 
-var file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_internal_host_bridge_grpc_proto_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_internal_host_bridge_grpc_proto_v1_stats_proto_goTypes = []any{
-	(*Empty)(nil),                // 0: service.Empty
-	(*SystemStatsResponse)(nil),  // 1: service.SystemStatsResponse
-	(*BackendStatsResponse)(nil), // 2: service.BackendStatsResponse
+	(StatType)(0),                // 0: service.StatType
+	(*Empty)(nil),                // 1: service.Empty
+	(*SystemStatsResponse)(nil),  // 2: service.SystemStatsResponse
+	(*BackendStatsResponse)(nil), // 3: service.BackendStatsResponse
+	(*StatRequest)(nil),          // 4: service.StatRequest
+	(*Stat)(nil),                 // 5: service.Stat
+	(*StatResponse)(nil),         // 6: service.StatResponse
 }
 var file_internal_host_bridge_grpc_proto_v1_stats_proto_depIdxs = []int32{
-	0, // 0: service.NodeService.GetSystemStats:input_type -> service.Empty
-	0, // 1: service.NodeService.GetBackendStats:input_type -> service.Empty
-	1, // 2: service.NodeService.GetSystemStats:output_type -> service.SystemStatsResponse
-	2, // 3: service.NodeService.GetBackendStats:output_type -> service.BackendStatsResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: service.StatRequest.type:type_name -> service.StatType
+	5, // 1: service.StatResponse.stats:type_name -> service.Stat
+	1, // 2: service.NodeService.GetSystemStats:input_type -> service.Empty
+	1, // 3: service.NodeService.GetBackendStats:input_type -> service.Empty
+	4, // 4: service.NodeService.GetStats:input_type -> service.StatRequest
+	2, // 5: service.NodeService.GetSystemStats:output_type -> service.SystemStatsResponse
+	3, // 6: service.NodeService.GetBackendStats:output_type -> service.BackendStatsResponse
+	6, // 7: service.NodeService.GetStats:output_type -> service.StatResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_internal_host_bridge_grpc_proto_v1_stats_proto_init() }
@@ -336,13 +594,14 @@ func file_internal_host_bridge_grpc_proto_v1_stats_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc), len(file_internal_host_bridge_grpc_proto_v1_stats_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   3,
+			NumEnums:      1,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_internal_host_bridge_grpc_proto_v1_stats_proto_goTypes,
 		DependencyIndexes: file_internal_host_bridge_grpc_proto_v1_stats_proto_depIdxs,
+		EnumInfos:         file_internal_host_bridge_grpc_proto_v1_stats_proto_enumTypes,
 		MessageInfos:      file_internal_host_bridge_grpc_proto_v1_stats_proto_msgTypes,
 	}.Build()
 	File_internal_host_bridge_grpc_proto_v1_stats_proto = out.File

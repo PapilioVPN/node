@@ -29,15 +29,25 @@ can access, with permission for Node to connect.
 }
 ```
 
-Add the matching path and operation grant to the existing Node configuration:
+For a local setup with both listeners, create a private `config.yml` like
+this. Supply your Node certificate, private key, and controller trust CA.
+The controller's client certificate must contain the URI SAN you grant.
 
 ```yaml
+http:
+  listen: "127.0.0.1:8080"
+grpc:
+  listen: "127.0.0.1:9090"
+tls:
+  cert_file: node.pem
+  key_file: node.key
+  client_ca_file: controllers.pem
 host:
   xray_socket: /run/papilio/xray/stats.sock
 access:
   controllers:
     - id: spiffe://papilio/core
-      allow: [host.stats.read]
+      allow: [host.stats.read, backend.stats.read, traffic.stats.read]
 ```
 
 A relative socket path is resolved from the directory containing the Node
@@ -63,3 +73,29 @@ including heap, allocation, GC and goroutine counters. They are not host
 metrics. Memory sizes are bytes, total GC pause is nanoseconds, and
 uptime is seconds. Granting only `backend.stats.read` does not start the
 host sampler.
+
+## Traffic counters
+
+Use gRPC `service.NodeService/GetStats`, or HTTPS `GET /stats/` with a
+protobuf `StatRequest` body. HTTP returns an `application/x-protobuf`
+`StatResponse`. Select one or all users, inbounds, or outbounds. Single
+selections require the exact email or tag. A missing counter is omitted.
+A present zero is returned as zero. Values are signed 64-bit byte counters.
+
+Use `traffic.stats.read` to observe counters and `traffic.stats.reset`
+for read-and-reset. The latter returns the value acknowledged immediately
+before each reset. One read scans the native counters once and filters
+results by exact scope and name. Node does not sample the host or
+open a new connection for these requests.
+
+Xray matches native group patterns by substring. Node does not use this
+pattern to reset counters. A named reset uses exact uplink and downlink
+keys. A group reset discovers the group without mutation and clears only
+the exact keys in that result. Group reset supports up to 1024 selected
+counters, with up to eight exact calls at a time and one reset operation
+in progress per Node. A collection response over 4 MiB fails rather than
+returning a partial success.
+
+Resets are per-counter operations, not an atomic transaction or a billing
+snapshot. A timeout or incomplete reset may leave some counters changed.
+Node does not retry such a request.

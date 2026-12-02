@@ -16,6 +16,8 @@ const (
 	HealthWatch  Operation = "health.watch"
 	HostStats    Operation = "host.stats.read"
 	BackendStats Operation = "backend.stats.read"
+	TrafficRead  Operation = "traffic.stats.read"
+	TrafficReset Operation = "traffic.stats.reset"
 )
 
 // Identity is the canonical URI SAN of a controller.
@@ -59,7 +61,7 @@ func New(grants []Grant) (Policy, error) {
 		allow := make(map[Operation]struct{}, len(grant.Allow))
 		for _, op := range grant.Allow {
 			switch op {
-			case HealthCheck, HealthList, HealthWatch, HostStats, BackendStats:
+			case HealthCheck, HealthList, HealthWatch, HostStats, BackendStats, TrafficRead, TrafficReset:
 			default:
 				return Policy{}, fmt.Errorf("controller %d: unknown operation", i+1)
 			}

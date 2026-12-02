@@ -59,16 +59,7 @@ func (x *Client) Read(ctx context.Context) (domain.Stats, error) {
 	defer cancel()
 	var response SysStatsResponse
 	if err := x.conn.Invoke(ctx, sysStats, &emptypb.Empty{}, &response); err != nil {
-		switch status.Code(err) {
-		case codes.Unavailable:
-			return domain.Stats{}, domain.ErrStopped
-		case codes.Canceled:
-			return domain.Stats{}, context.Canceled
-		case codes.DeadlineExceeded:
-			return domain.Stats{}, context.DeadlineExceeded
-		default:
-			return domain.Stats{}, err
-		}
+		return domain.Stats{}, upstream(err)
 	}
 	return domain.Stats{
 		NumGoroutine: response.NumGoroutine, NumGC: response.NumGc,
@@ -85,3 +76,16 @@ func (x *Client) Uptime(ctx context.Context) (seconds uint64, started bool, err 
 }
 
 func (x *Client) Close() error { return x.conn.Close() }
+
+func upstream(err error) error {
+	switch status.Code(err) {
+	case codes.Unavailable:
+		return domain.ErrStopped
+	case codes.Canceled:
+		return context.Canceled
+	case codes.DeadlineExceeded:
+		return context.DeadlineExceeded
+	default:
+		return err
+	}
+}

@@ -13,3 +13,10 @@ func New(client *bridge.Client) services.Stats {
 	}
 	return services.New(client)
 }
+
+func NewTraffic(client *bridge.Client) *services.Traffic {
+	if client == nil {
+		return services.NewTraffic(nil)
+	}
+	return services.NewTraffic(client)
+}

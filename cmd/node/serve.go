@@ -60,8 +60,9 @@ func serveNode(ctx context.Context, cfg Config) error {
 	}
 	hasHost := security != nil && cfg.Access.Has(server.HostStats)
 	hasBackend := security != nil && cfg.Access.Has(server.BackendStats)
+	hasTraffic := security != nil && (cfg.Access.Has(server.TrafficRead) || cfg.Access.Has(server.TrafficReset))
 	var engine *enginebridge.Client
-	if cfg.XraySocket != "" && (hasHost || hasBackend) {
+	if cfg.XraySocket != "" && (hasHost || hasBackend || hasTraffic) {
 		engine, err = enginebridge.Open(cfg.XraySocket)
 		if err != nil {
 			return fmt.Errorf("connect Xray stats: %w", err)
@@ -69,6 +70,7 @@ func serveNode(ctx context.Context, cfg Config) error {
 		defer engine.Close()
 	}
 	backend := enginestats.New(engine)
+	traffic := enginestats.NewTraffic(engine)
 	var uptime services.Backend
 	if engine != nil && hasHost {
 		uptime = engine
@@ -92,6 +94,9 @@ func serveNode(ctx context.Context, cfg Config) error {
 				enginehttp.Register(app, serveCtx, backend.Get, func(c fiber.Ctx) bool {
 					return httpbridge.Allows(c, cfg.Access, server.BackendStats)
 				})
+				enginehttp.Traffic(app, serveCtx, traffic.Get, func(c fiber.Ctx, reset bool) bool {
+					return httpbridge.Allows(c, cfg.Access, trafficGrant(reset))
+				})
 			})
 			return httpErr
 		})
@@ -105,6 +110,9 @@ func serveNode(ctx context.Context, cfg Config) error {
 					}),
 					backend: enginegrpc.Handler(backend.Get, func(ctx context.Context) bool {
 						return grpcbridge.AllowsGRPC(ctx, cfg.Access, server.BackendStats)
+					}),
+					traffic: enginegrpc.Traffic(traffic.Get, func(ctx context.Context, reset bool) bool {
+						return grpcbridge.AllowsGRPC(ctx, cfg.Access, trafficGrant(reset))
 					}),
 				})
 			})
