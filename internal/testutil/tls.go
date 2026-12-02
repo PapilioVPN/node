@@ -10,6 +10,7 @@ import (
 	"encoding/pem"
 	"math/big"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -18,11 +19,19 @@ import (
 	"github.com/PapilioVPN/node/internal/settings"
 )
 
+const (
+	CoreID     = "spiffe://papilio/core"
+	ObserverID = "spiffe://papilio/observer"
+)
+
 // PKI contains isolated Node and controller test credentials.
 type PKI struct {
 	Files     settings.TLS
 	Trusted   tls.Certificate
 	Untrusted tls.Certificate
+	Observer  tls.Certificate
+	NoID      tls.Certificate
+	Ambiguous tls.Certificate
 	nodeRoots *x509.CertPool
 }
 
@@ -50,8 +59,11 @@ func NewPKI(t testing.TB) PKI {
 			KeyFile:      writePEM(t, dir, "node.key", "PRIVATE KEY", key),
 			ClientCAFile: writePEM(t, dir, "controllers.pem", "CERTIFICATE", controllerCA.der),
 		},
-		Trusted:   controllerCA.issue(t, x509.ExtKeyUsageClientAuth),
-		Untrusted: foreignCA.issue(t, x509.ExtKeyUsageClientAuth),
+		Trusted:   controllerCA.issue(t, x509.ExtKeyUsageClientAuth, CoreID),
+		Untrusted: foreignCA.issue(t, x509.ExtKeyUsageClientAuth, CoreID),
+		Observer:  controllerCA.issue(t, x509.ExtKeyUsageClientAuth, ObserverID),
+		NoID:      controllerCA.issue(t, x509.ExtKeyUsageClientAuth),
+		Ambiguous: controllerCA.issue(t, x509.ExtKeyUsageClientAuth, CoreID, ObserverID),
 		nodeRoots: roots,
 	}
 }
@@ -97,14 +109,14 @@ func newCA(t testing.TB, name string) testCA {
 	return testCA{cert: cert, key: key, der: der}
 }
 
-func (ca testCA) issue(t testing.TB, usage x509.ExtKeyUsage) tls.Certificate {
+func (ca testCA) issue(t testing.TB, usage x509.ExtKeyUsage, ids ...string) tls.Certificate {
 	t.Helper()
 	pub, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	cert := &x509.Certificate{
-		SerialNumber: big.NewInt(2),
+		SerialNumber: new(big.Int).SetBytes(pub[:16]),
 		NotBefore:    ca.cert.NotBefore,
 		NotAfter:     ca.cert.NotAfter,
 		KeyUsage:     x509.KeyUsageDigitalSignature,
@@ -112,6 +124,15 @@ func (ca testCA) issue(t testing.TB, usage x509.ExtKeyUsage) tls.Certificate {
 	}
 	if usage == x509.ExtKeyUsageServerAuth {
 		cert.IPAddresses = []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback}
+	} else {
+		cert.Subject.CommonName = CoreID
+	}
+	for _, id := range ids {
+		uri, err := url.Parse(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert.URIs = append(cert.URIs, uri)
 	}
 	der, err := x509.CreateCertificate(rand.Reader, cert, ca.cert, pub, ca.key)
 	if err != nil {

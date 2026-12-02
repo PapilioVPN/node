@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/PapilioVPN/node/internal/access"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -18,17 +19,19 @@ const maxBytes = 1 << 20
 
 // Config contains the process settings from a single YAML document.
 type Config struct {
-	Node Node
-	HTTP HTTP
-	GRPC GRPC
-	TLS  *TLS
+	Node   Node
+	HTTP   HTTP
+	GRPC   GRPC
+	TLS    *TLS
+	Access access.Policy
 }
 
 type configFile struct {
-	Node nodeFile    `yaml:"node"`
-	HTTP *listenFile `yaml:"http"`
-	GRPC *listenFile `yaml:"grpc"`
-	TLS  *tlsFile    `yaml:"tls"`
+	Node   nodeFile    `yaml:"node"`
+	HTTP   *listenFile `yaml:"http"`
+	GRPC   *listenFile `yaml:"grpc"`
+	TLS    *tlsFile    `yaml:"tls"`
+	Access *accessFile `yaml:"access"`
 }
 
 // Load reads and validates the selected configuration file.
@@ -74,6 +77,10 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	policy, err := source.Access.policy(security != nil)
+	if err != nil {
+		return Config{}, err
+	}
 	http, err := source.HTTP.address("http.listen", security != nil)
 	if err != nil {
 		return Config{}, err
@@ -82,7 +89,7 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}, TLS: security}, nil
+	return Config{Node: node, HTTP: HTTP{Listen: http}, GRPC: GRPC{Listen: grpc}, TLS: security, Access: policy}, nil
 }
 
 // The decoder's diagnostics can include values from the configuration.

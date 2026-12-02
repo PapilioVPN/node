@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PapilioVPN/node/internal/access"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -22,7 +23,7 @@ func TestServeHealth(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(done)
-		serveErr = serve(ctx, listener, time.Second, nil)
+		serveErr = serve(ctx, listener, time.Second, nil, access.Policy{})
 	}()
 	awaitStop := func() {
 		cancel()
@@ -78,7 +79,7 @@ func TestServeReportsBindFailure(t *testing.T) {
 	addr := listener.Addr().(*net.TCPAddr).AddrPort()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := Serve(ctx, addr, time.Second, nil); !errors.Is(err, syscall.EADDRINUSE) {
+	if err := Serve(ctx, addr, time.Second, nil, access.Policy{}); !errors.Is(err, syscall.EADDRINUSE) {
 		t.Errorf("Serve error = %v, want address in use", err)
 	}
 }
@@ -90,7 +91,7 @@ func TestServeForcesDrainOnDeadline(t *testing.T) {
 	var serveErr error
 	go func() {
 		defer close(served)
-		serveErr = serve(ctx, listener, 150*time.Millisecond, nil)
+		serveErr = serve(ctx, listener, 150*time.Millisecond, nil, access.Policy{})
 	}()
 	defer func() {
 		cancel()

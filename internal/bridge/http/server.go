@@ -10,12 +10,13 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/PapilioVPN/node/internal/access"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/healthcheck"
 )
 
 // Serve runs HTTP on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config) error {
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config, policy access.Policy) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -23,10 +24,14 @@ func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, s
 	if err != nil {
 		return fmt.Errorf("listen HTTP: %w", err)
 	}
-	return serve(ctx, listener, newApp(), timeout, security)
+	var gate *access.Policy
+	if security != nil {
+		gate = &policy
+	}
+	return serve(ctx, listener, newApp(gate), timeout, security)
 }
 
-func newApp() *fiber.App {
+func newApp(gate *access.Policy) *fiber.App {
 	app := fiber.New(fiber.Config{
 		BodyLimit:    1024,
 		Concurrency:  128,
@@ -37,6 +42,12 @@ func newApp() *fiber.App {
 	probe := healthcheck.New(healthcheck.Config{ResponseFormat: healthcheck.FormatJSON})
 	app.Add([]string{fiber.MethodGet, fiber.MethodHead}, healthcheck.LivenessEndpoint, func(c fiber.Ctx) error {
 		c.Set(fiber.HeaderCacheControl, "no-store")
+		if gate != nil {
+			state := c.RequestCtx().TLSConnectionState()
+			if state == nil || !gate.Allows(state.VerifiedChains, access.HealthCheck) {
+				return c.SendStatus(fiber.StatusForbidden)
+			}
+		}
 		return probe(c)
 	})
 	return app

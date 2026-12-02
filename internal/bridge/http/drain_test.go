@@ -27,7 +27,7 @@ func TestDrainHTTP(t *testing.T) {
 			started, draining, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			handlerDone := make(chan struct{})
 			finish := sync.OnceFunc(func() { close(release) })
-			app := newApp()
+			app := newApp(nil)
 			app.Get("/work", func(c fiber.Ctx) error {
 				close(started)
 				defer close(handlerDone)

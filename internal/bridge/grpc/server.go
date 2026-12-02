@@ -11,6 +11,7 @@ import (
 	"time"
 
 	bridge "github.com/PapilioVPN/go-bridge/api/grpc/server"
+	"github.com/PapilioVPN/node/internal/access"
 	"golang.org/x/net/netutil"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -18,7 +19,7 @@ import (
 )
 
 // Serve runs gRPC on the validated address until the context is canceled.
-func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config) error {
+func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, security *tls.Config, policy access.Policy) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -26,10 +27,10 @@ func Serve(ctx context.Context, address netip.AddrPort, timeout time.Duration, s
 	if err != nil {
 		return fmt.Errorf("listen gRPC: %w", err)
 	}
-	return serve(ctx, listener, timeout, security)
+	return serve(ctx, listener, timeout, security, policy)
 }
 
-func serve(ctx context.Context, listener net.Listener, timeout time.Duration, security *tls.Config) error {
+func serve(ctx context.Context, listener net.Listener, timeout time.Duration, security *tls.Config, policy access.Policy) error {
 	defer listener.Close()
 	server, err := bridge.NewServer(bridge.Config{TLS: security},
 		grpc.ConnectionTimeout(5*time.Second),
@@ -41,7 +42,11 @@ func serve(ctx context.Context, listener net.Listener, timeout time.Duration, se
 		return fmt.Errorf("create gRPC server: %w", err)
 	}
 	probe := health.NewServer()
-	healthpb.RegisterHealthServer(server, probe)
+	if security == nil {
+		healthpb.RegisterHealthServer(server, probe)
+	} else {
+		healthpb.RegisterHealthServer(server, healthGate{probe: probe, policy: policy})
+	}
 
 	stopped := make(chan error, 1)
 	stop := context.AfterFunc(ctx, func() {

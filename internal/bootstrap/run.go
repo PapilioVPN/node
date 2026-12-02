@@ -30,13 +30,13 @@ func Run(ctx context.Context, cfg settings.Config) error {
 	var httpErr, grpcErr error
 	if http.IsValid() {
 		group.Go(func() error {
-			httpErr = httpbridge.Serve(serveCtx, http, timeout, security)
+			httpErr = httpbridge.Serve(serveCtx, http, timeout, security, cfg.Access)
 			return httpErr
 		})
 	}
 	if grpc.IsValid() {
 		group.Go(func() error {
-			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout, security)
+			grpcErr = grpcbridge.Serve(serveCtx, grpc, timeout, security, cfg.Access)
 			return grpcErr
 		})
 	}
