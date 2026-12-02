@@ -8,13 +8,13 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines"
 	"github.com/PapilioVPN/node/internal/engines/hysteria"
 	"github.com/PapilioVPN/node/internal/engines/openvpn"
 	"github.com/PapilioVPN/node/internal/engines/wireguard"
 	"github.com/PapilioVPN/node/internal/engines/xray"
 	"github.com/PapilioVPN/node/internal/host"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
 )
@@ -62,10 +62,10 @@ func hysteriaSettings(config settings.Hysteria) hysteria.Config {
 	return hysteria.Config{Instances: instances}
 }
 
-func newManagementActivity(config settings.Management) *engines.ManagementActivity {
+func newManagementActivity(config settings.Management) *infra.LastSeen {
 	if !config.RenewLeaseOnAuthRequest || config.TLS.CertFile == "" ||
 		(config.APIKey == "" && config.TLS.ClientCAFile == "") {
 		return nil
 	}
-	return engines.NewManagementActivity()
+	return infra.NewLastSeen()
 }

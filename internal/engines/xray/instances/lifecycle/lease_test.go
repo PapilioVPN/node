@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"google.golang.org/grpc"
 )
 
 func TestManagementActivityPreventsExpiryOfAnActiveLease(t *testing.T) {
 	service := newTestService(t, newTestChild(t), func(context.Context, grpc.ClientConnInterface) error { return nil })
-	activity := engines.NewManagementActivity()
+	activity := infra.NewLastSeen()
 	service.WithManagementActivity(activity)
 	if _, err := service.Start(t.Context(), "primary"); err != nil {
 		t.Fatal(err)

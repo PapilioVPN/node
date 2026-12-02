@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines"
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"github.com/google/uuid"
 )
 
@@ -71,12 +71,12 @@ type Service struct {
 	applied             atomic.Pointer[Checkpoint]
 	lease               *managementLease
 	leaseInterval       time.Duration
-	activity            *engines.ManagementActivity
+	activity            *infra.LastSeen
 	closing             bool
 	defaultPeerKey      [32]byte
 }
 
-func (service *Service) WithManagementActivity(activity *engines.ManagementActivity) *Service {
+func (service *Service) WithManagementActivity(activity *infra.LastSeen) *Service {
 	service.activity = activity
 	return service
 }

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/buildinfo"
-	"github.com/PapilioVPN/node/internal/engines"
 	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"golang.org/x/sync/semaphore"
 	"google.golang.org/grpc"
 )
@@ -52,7 +52,7 @@ type Service struct {
 	launch             func(context.Context, Config, []byte, *live.Execution) (child, error)
 	probe              func(context.Context, grpc.ClientConnInterface) error
 	health             func(context.Context, grpc.ClientConnInterface) error
-	activity           *engines.ManagementActivity
+	activity           *infra.LastSeen
 
 	control      *semaphore.Weighted
 	shutdown     context.Context
@@ -65,7 +65,7 @@ type Service struct {
 	run   *execution
 }
 
-func (service *Service) WithManagementActivity(activity *engines.ManagementActivity) *Service {
+func (service *Service) WithManagementActivity(activity *infra.LastSeen) *Service {
 	service.activity = activity
 	return service
 }

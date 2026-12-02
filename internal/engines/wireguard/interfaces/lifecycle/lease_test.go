@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 )
 
 func TestManagementActivityPreventsExpiryOfAnActiveLease(t *testing.T) {
 	control := new(failedUpdateControl)
-	activity := engines.NewManagementActivity()
+	activity := infra.NewLastSeen()
 	service := New("wg0", control, nil, nil).WithManagementActivity(activity)
 	if _, err := service.Start(t.Context(), "wg0", []byte(validSource)); err != nil {
 		t.Fatal(err)

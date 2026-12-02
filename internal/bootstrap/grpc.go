@@ -6,11 +6,11 @@ import (
 	"fmt"
 
 	bridgerpc "github.com/PapilioVPN/go-bridge/api/grpc/server"
-	"github.com/PapilioVPN/node/internal/engines"
 	hysteriagrpc "github.com/PapilioVPN/node/internal/engines/hysteria/logs/bridge/grpc"
 	wggrpc "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/bridge/grpc"
 	logsgrpc "github.com/PapilioVPN/node/internal/engines/xray/logs/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -23,7 +23,7 @@ func newReadiness() *health.Server {
 	return readiness
 }
 
-func newGRPCServer(config settings.Management, tlsConfig *tls.Config, readiness *health.Server, activity *engines.ManagementActivity) (*grpc.Server, error) {
+func newGRPCServer(config settings.Management, tlsConfig *tls.Config, readiness *health.Server, activity *infra.LastSeen) (*grpc.Server, error) {
 	options := []grpc.ServerOption{grpc.InTapHandle(logTransportContext)}
 	if activity != nil {
 		// go-bridge registers the authentication interceptors before these.

@@ -57,7 +57,15 @@ func (service *Service) leaseExpiry(current *Checkpoint) time.Time {
 	if current == nil {
 		return time.Time{}
 	}
-	return service.activity.Extend(current.LeaseExpiresAt, current.leaseWindow)
+	expiry := current.LeaseExpiresAt
+	if !expiry.IsZero() && current.leaseWindow > 0 {
+		if seen := service.activity.Latest(); !seen.IsZero() {
+			if next := seen.Add(current.leaseWindow); next.After(expiry) {
+				return next
+			}
+		}
+	}
+	return expiry
 }
 
 func (service *Service) watchLease(ctx context.Context, watch *managementLease) {

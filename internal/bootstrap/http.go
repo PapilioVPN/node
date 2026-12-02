@@ -7,14 +7,14 @@ import (
 	"time"
 
 	bridgehttp "github.com/PapilioVPN/go-bridge/api/http/server"
-	"github.com/PapilioVPN/node/internal/engines"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-func newHTTPRouter(config settings.Management, readiness *health.Server, activity *engines.ManagementActivity) *chi.Mux {
+func newHTTPRouter(config settings.Management, readiness *health.Server, activity *infra.LastSeen) *chi.Mux {
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return bridgehttp.RequireAPIKey(config.APIKey, next)

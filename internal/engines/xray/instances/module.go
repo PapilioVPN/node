@@ -2,12 +2,12 @@
 package instances
 
 import (
-	"github.com/PapilioVPN/node/internal/engines"
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/bridge/http"
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
 	"github.com/PapilioVPN/node/internal/engines/xray/logs/live"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/infra"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"
 	grpcserver "google.golang.org/grpc"
@@ -18,7 +18,7 @@ var Module = fx.Module("xray-instances",
 	fx.Invoke(register),
 )
 
-func newService(config settings.Xray, logs *live.Service, activity *engines.ManagementActivity) *lifecycle.Service {
+func newService(config settings.Xray, logs *live.Service, activity *infra.LastSeen) *lifecycle.Service {
 	return lifecycle.New(lifecycle.Config{
 		ID: config.ID, Executable: config.Executable,
 		ConfigFile: config.ConfigFile, RuntimeDirectory: config.RuntimeDirectory,

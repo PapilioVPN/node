@@ -45,8 +45,6 @@ func TestLeaseActivityRequiresAuthenticatedRequests(t *testing.T) {
 	t.Cleanup(client.CloseIdleConnections)
 	url := "https://" + httpListener.Addr().String() + "/healthz"
 
-	base := time.Now().Add(-time.Second)
-	expiry := func() time.Time { return activity.Extend(base, time.Minute) }
 	checkHTTP(t, t.Context(), client, url, "", http.StatusUnauthorized)
 	call := func(key string) error {
 		connection, err := bridgerpc.NewClient(bridgerpc.Config{
@@ -62,22 +60,19 @@ func TestLeaseActivityRequiresAuthenticatedRequests(t *testing.T) {
 	if err := call("wrong-key"); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("unauthenticated gRPC request: %v", err)
 	}
-	if !expiry().Equal(base) {
-		t.Fatal("unauthenticated request extended the lease")
+	if !activity.Latest().IsZero() {
+		t.Fatal("unauthenticated request recorded management activity")
 	}
 	checkHTTP(t, t.Context(), client, url, config.APIKey, http.StatusNoContent)
-	afterHTTP := expiry()
-	if !afterHTTP.After(base) {
-		t.Fatal("authenticated HTTP request did not extend the lease")
+	afterHTTP := activity.Latest()
+	if afterHTTP.IsZero() {
+		t.Fatal("authenticated HTTP request did not record management activity")
 	}
 	if err := call(config.APIKey); err != nil {
 		t.Fatal(err)
 	}
-	if !expiry().After(afterHTTP) {
-		t.Fatal("authenticated gRPC request did not extend the lease")
-	}
-	if !activity.Extend(time.Time{}, time.Minute).IsZero() {
-		t.Fatal("request created a lease")
+	if !activity.Latest().After(afterHTTP) {
+		t.Fatal("authenticated gRPC request did not record newer management activity")
 	}
 	if newManagementActivity(settings.Management{APIKey: config.APIKey}) != nil {
 		t.Fatal("request renewal is enabled by default")

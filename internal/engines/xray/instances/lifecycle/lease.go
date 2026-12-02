@@ -30,10 +30,19 @@ func (service *Service) wakeLease() {
 }
 
 func (service *Service) leaseExpiryLocked() time.Time {
-	if service.state == Ready {
-		return service.activity.Extend(service.run.expiresAt, service.run.keepAlive+keepAliveGrace)
+	if service.state != Ready {
+		return time.Time{}
 	}
-	return time.Time{}
+	expiry := service.run.expiresAt
+	window := service.run.keepAlive + keepAliveGrace
+	if !expiry.IsZero() && window > 0 {
+		if seen := service.activity.Latest(); !seen.IsZero() {
+			if next := seen.Add(window); next.After(expiry) {
+				return next
+			}
+		}
+	}
+	return expiry
 }
 
 func (service *Service) watchLease(done chan<- struct{}) {
