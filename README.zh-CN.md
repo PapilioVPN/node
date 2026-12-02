@@ -7,17 +7,13 @@
 
 <h1 align="center">PapilioVPN Node</h1>
 
-<p align="center" lang="zh-CN">在 Linux 上管理 Xray、WireGuard、OpenVPN 和 Hysteria 2。通过 HTTP 和 gRPC 控制运行实例，查看流量、实时日志和主机指标。</p>
+<p align="center" lang="zh-CN">在 Linux 上通过 HTTP 和 gRPC 观察正在运行的 Xray。</p>
 
 <p align="center">
   <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
   <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
   <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
   <strong lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/PapilioVPN/node/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/PapilioVPN/node/actions/workflows/check.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center">
@@ -42,55 +38,40 @@
 
 ## 快速开始
 
-通过 SSH 在 Linux amd64 服务器上运行此命令。安装程序按需安装 Docker 和 Compose，校验发布包并启动 Node。
+此分支是 `2.0.0-alpha.1` 重写版，不包含安装程序或引擎生命周期管理。上一个可安装版本请参见 [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1)。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+go build -o node ./cmd/node
+./node --version
+./node check-config --config config.yml
+./node serve --config config.yml
 ```
-
-<details>
-<summary>快速无人值守安装</summary>
-
-```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
-```
-
-</details>
-
-管理 API 默认仅监听回环地址。安装程序会显示健康检查地址，并将最近一次安装过程写入 `/opt/papiliovpn-node/install.log`。离线安装和引擎配置见[安装指南](docs/install.md)。
 
 <a name="capabilities"></a>
 <a name="current-capabilities"></a>
 
 ## 功能
 
-| 引擎或主机 | Node 功能 |
+| 模块 | 已验证操作 |
 | --- | --- |
-| **主机** | 运行时间、CPU、内存、存储和网络吞吐量。 |
-| **Xray** | 生命周期管理、配置验证、账户同步和恢复、流量和在线统计、路由、日志和出站健康状态。 |
-| **WireGuard** | Linux 接口生命周期、管理租约与修复、配置验证和多项设置在线更新、对等端管理及通过 HTTP 和 gRPC 分块提交变更、活动监测、运行统计与日志、出站探测，以及可选的 IPv4 转发、NAT 和策略路由。 |
-| [**OpenVPN**](docs/openvpn.md) | 通过 HTTP 和 gRPC 管理 Linux 服务器，验证配置，查看会话与计数器、跟踪日志、断开会话并发布签名吊销列表。 |
-| [**Hysteria 2**](benchmarks/hysteria/README.md) | 通过 HTTP 和 gRPC 管理 Linux 服务器，支持已确认的配置摘要、启动前检查、脱敏实时日志、运行和按 ID 统计流量、实例级计数器重置、在线设备计数与原生断开请求。 |
+| **主机** | 通过 `GetSystemStats` 获取 CPU、内存、网络计数器和引擎运行时间。 |
+| **Xray** | 通过 `GetBackendStats` 和 `GetStats` 获取现有 Xray 进程的运行和流量统计。 |
 
 <a name="management"></a>
 
-[HTTP 和 gRPC 参考](docs/management.zh-CN.md)
+[HTTP 和 gRPC 配置与操作](docs/host.md)
 
 <a name="benchmarks"></a>
 
 ## 基准测试
 
-<!-- benchmark-summary -->
-**PapilioVPN 在 102 个可比的 Xray 场景中的 82 个领先**。13 个场景的结果各有优劣，PasarGuard 0.5.7 在 7 个场景领先。汇总还列出 16 个使用同一测试环境、但输入、输出字段或保证不同的场景。
-<!-- /benchmark-summary -->
-
-[基准测试汇总、分组报告和原始数据](benchmarks/xray/README.md) · [WireGuard 接口基准测试](benchmarks/wireguard/interfaces/README.md) · [Hysteria 2 接口约定与基准测试](benchmarks/hysteria/README.md)
+[v1.7.1 基准测试存档](https://github.com/PapilioVPN/node/tree/v1.7.1/benchmarks) 描述的是上一版本，而不是此重写版本。
 
 <a name="development"></a>
 
 ## 开发
 
-本地检查和提交 Pull Request 的流程见[贡献指南](CONTRIBUTING.md)。
+运行 `go test -race ./...` 和 `go vet ./...`。请参阅[贡献指南](CONTRIBUTING.md)。
 
 ## 许可证
 

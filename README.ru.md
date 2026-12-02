@@ -7,17 +7,13 @@
 
 <h1 align="center">PapilioVPN Node</h1>
 
-<p align="center" lang="ru">Управляйте Xray, WireGuard, OpenVPN и Hysteria 2 на Linux. Запуск, трафик, журналы и метрики хоста доступны через HTTP и gRPC.</p>
+<p align="center" lang="ru">Наблюдение за работающим Xray на Linux через HTTP и gRPC.</p>
 
 <p align="center">
   <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
   <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
   <strong lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</strong> ·
   <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/PapilioVPN/node/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/PapilioVPN/node/actions/workflows/check.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center">
@@ -42,55 +38,40 @@
 
 ## Быстрый старт
 
-Выполните эту команду по SSH на сервере Linux amd64. Установщик при необходимости настроит Docker и Compose, проверит архив релиза и запустит Node.
+Эта ветка содержит переработанную версию `2.0.0-alpha.1` без установщика и управления жизненным циклом движков. Предыдущий установочный выпуск доступен в [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1).
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+go build -o node ./cmd/node
+./node --version
+./node check-config --config config.yml
+./node serve --config config.yml
 ```
-
-<details>
-<summary>Быстрая установка без запроса</summary>
-
-```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
-```
-
-</details>
-
-По умолчанию API слушает loopback. Установщик показывает URL проверки и записывает последний запуск в `/opt/papiliovpn-node/install.log`. Автономная установка и настройка движков описаны в [руководстве по установке](docs/install.md).
 
 <a name="capabilities"></a>
 <a name="current-capabilities"></a>
 
 ## Возможности
 
-| Движок или хост | Возможности Node |
+| Область | Проверенные операции |
 | --- | --- |
-| **Хост** | время работы, CPU, память, хранилище и скорость сетевого трафика. |
-| **Xray** | запуск и остановка, проверка конфигурации, синхронизация и восстановление учётных записей, трафик, онлайн-статистика, маршрутизация, журналы и состояние исходящих подключений. |
-| **WireGuard** | управление интерфейсом Linux с таймаутом управления и восстановлением, проверка конфигурации и изменение нескольких параметров на ходу, управление пирами и передача изменений по частям через HTTP и gRPC, мониторинг активности, статистика процесса, журналы, проверка исходящего соединения и опциональные пересылка IPv4, NAT и маршрутизация по правилам. |
-| [**OpenVPN**](docs/openvpn.md) | Управление сервером Linux, проверка конфигурации, сессии и счётчики, журналы, отключение клиентов и публикация подписанных списков отзыва через HTTP и gRPC. |
-| [**Hysteria 2**](benchmarks/hysteria/README.md) | Управление серверами Linux через HTTP и gRPC. Подтверждённый хеш конфигурации, предварительная проверка, журналы без секретов, статистика работы и трафика по ID, сброс счётчиков всего экземпляра, число подключённых устройств и нативные запросы на отключение. |
+| **Хост** | CPU, память и сетевые счётчики вместе со временем работы движка через `GetSystemStats`. |
+| **Xray** | Метрики процесса и счётчики трафика работающего Xray через `GetBackendStats` и `GetStats`. |
 
 <a name="management"></a>
 
-[Справочник HTTP и gRPC](docs/management.ru.md)
+[Настройка и операции HTTP и gRPC](docs/host.md)
 
 <a name="benchmarks"></a>
 
 ## Бенчмарки
 
-<!-- benchmark-summary -->
-**PapilioVPN лидирует в 82 из 102 сопоставимых сценариев Xray**. В 13 сценариях результаты смешанные, в 7 лидирует PasarGuard 0.5.7. Сводка также содержит 16 сценариев на общей тестовой установке, в которых различаются входные данные, поля ответа или гарантии.
-<!-- /benchmark-summary -->
-
-[Сводка, отчёты по группам и исходные данные](benchmarks/xray/README.md) · [Бенчмарк интерфейса WireGuard](benchmarks/wireguard/interfaces/README.md) · [Контракт и бенчмарк Hysteria 2](benchmarks/hysteria/README.md)
+[Архив тестов v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1/benchmarks) относится к предыдущему выпуску, а не к этой ветке.
 
 <a name="development"></a>
 
 ## Разработка
 
-Локальные проверки и порядок открытия pull request описаны в [руководстве для участников](CONTRIBUTING.md).
+Запустите `go test -race ./...` и `go vet ./...`. См. [руководство для участников](CONTRIBUTING.md).
 
 ## Лицензия
 

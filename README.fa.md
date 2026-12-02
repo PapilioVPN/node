@@ -7,17 +7,13 @@
 
 <h1 align="center">PapilioVPN Node</h1>
 
-<p align="center" lang="fa" dir="rtl">مدیریت Xray، WireGuard، OpenVPN و Hysteria 2 روی لینوکس. چرخهٔ اجرا، ترافیک، لاگ زنده و وضعیت میزبان از HTTP و gRPC در دسترس‌اند.</p>
+<p align="center" lang="fa" dir="rtl">پایش Xray در حال اجرا روی لینوکس از طریق HTTP و gRPC.</p>
 
 <p align="center">
   <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
   <strong lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</strong> ·
   <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
   <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/PapilioVPN/node/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/PapilioVPN/node/actions/workflows/check.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center" dir="rtl">
@@ -44,55 +40,40 @@
 
 ## شروع سریع
 
-روی سرور Linux amd64 این خط را در SSH اجرا کن. نصاب در صورت نیاز Docker و Compose را نصب می‌کند، صحت بسته را بررسی می‌کند و Node را بالا می‌آورد.
+این شاخه بازسازی `2.0.0-alpha.1` است و نصاب یا مدیریت چرخهٔ عمر موتور ندارد. برای نسخهٔ قابل نصب قبلی به [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1) مراجعه کنید.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+go build -o node ./cmd/node
+./node --version
+./node check-config --config config.yml
+./node serve --config config.yml
 ```
-
-<details>
-<summary>نصب سریع و بدون سؤال</summary>
-
-```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v1.7.1/node-1.7.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
-```
-
-</details>
-
-رابط مدیریتی به‌صورت پیش‌فرض روی loopback است. نصاب آدرس سلامت را نشان می‌دهد و گزارش آخرین اجرا را در `/opt/papiliovpn-node/install.log` می‌نویسد. نصب آفلاین و راه‌اندازی موتورها در [راهنمای نصب](docs/install.md) آمده است.
 
 <a name="capabilities"></a>
 <a name="current-capabilities"></a>
 
 ## قابلیت‌ها
 
-| موتور یا میزبان | قابلیت‌های Node |
+| مالک | عملیات تأییدشده |
 | --- | --- |
-| **میزبان** | زمان کارکرد، CPU، حافظه، فضای ذخیره‌سازی و نرخ دریافت و ارسال شبکه. |
-| **Xray** | چرخهٔ عمر، بررسی کانفیگ، همگام‌سازی و بازیابی حساب‌ها، آمار ترافیک و آنلاین، مسیریابی، لاگ و سلامت خروجی. |
-| **WireGuard** | چرخهٔ عمر رابط لینوکس با lease مدیریتی و بازیابی، اعتبارسنجی و تغییر زندهٔ چند تنظیم با یک درخواست، مدیریت peerها و تغییرات تکه‌ای با HTTP و gRPC، پایش فعالیت، آمار اجرا و لاگ، بررسی دسترسی خروجی و تنظیم اختیاری forwarding، NAT و policy routing برای IPv4. |
-| [**OpenVPN**](docs/openvpn.md) | مدیریت سرور لینوکس، اعتبارسنجی کانفیگ، سشن‌ها و شمارنده‌ها، لاگ زنده، قطع اتصال و انتشار فهرست ابطال امضاشده از HTTP و gRPC. |
-| [**Hysteria 2**](benchmarks/hysteria/README.md) | مدیریت سرورهای لینوکس از HTTP و gRPC، با اثرانگشت کانفیگ تأییدشده، بررسی پیش‌اجرای کانفیگ، لاگ زنده بدون دادهٔ حساس، آمار اجرا و ترافیک هر شناسه، بازنشانی ترافیک کل نمونه، شمارش دستگاه‌های آنلاین و درخواست بومی قطع اتصال. |
+| **میزبان** | آمار CPU، حافظه و شبکه همراه با زمان کارکرد موتور از طریق `GetSystemStats`. |
+| **Xray** | آمار اجرا و ترافیک Xray در حال اجرا از طریق `GetBackendStats` و `GetStats`. |
 
 <a name="management"></a>
 
-[مرجع HTTP و gRPC](docs/management.fa.md)
+[تنظیمات و عملیات HTTP و gRPC](docs/host.md)
 
 <a name="benchmarks"></a>
 
 ## بنچمارک‌ها
 
-<!-- benchmark-summary -->
-**در ۸۲ از ۱۰۲ سناریوی هم‌ارز Xray جلو بودیم**. نتیجهٔ ۱۳ سناریو ترکیبی بود و PasarGuard 0.5.7 در ۷ سناریو جلو بود. گزارش کامل ۱۶ سناریوی دیگر با ورودی، خروجی یا تضمین‌های متفاوت را هم پوشش می‌دهد.
-<!-- /benchmark-summary -->
-
-[خلاصهٔ بنچمارک، گزارش گروه‌ها و داده‌های خام](benchmarks/xray/README.md) · [بنچمارک رابط WireGuard](benchmarks/wireguard/interfaces/README.md) · [قرارداد و بنچمارک Hysteria 2](benchmarks/hysteria/README.md)
+[آرشیو بنچمارک v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1/benchmarks) مربوط به نسخهٔ قبلی است و نتیجهٔ این بازسازی نیست.
 
 <a name="development"></a>
 
 ## توسعه
 
-برای بررسی محلی و ارسال Pull Request، [راهنمای مشارکت](CONTRIBUTING.md) را بخوان.
+`go test -race ./...` و `go vet ./...` را اجرا کنید. [راهنمای مشارکت](CONTRIBUTING.md) را هم ببینید.
 
 ## مجوز
 

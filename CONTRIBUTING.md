@@ -23,12 +23,11 @@ benchmarks, and focused code changes are welcome.
 3. Open a pull request against `main`. Summarize the user-visible change, link the
    issue if there is one, and list the checks you ran. Call out any changes to
    HTTP, gRPC, configuration, or deployment behavior.
-4. Address review feedback and make sure the [Checks workflow][checks] passes
-   before merge. Delete the topic branch once the work is merged.
+4. Address review feedback and rerun the local checks below before merge.
+   Delete the topic branch once the work is merged.
 
-`main` is the long-lived branch. Published versions use tags and [GitHub
-Releases][releases]. Maintainers publish the package built and checked by CI
-for the release commit.
+`main` is the long-lived branch. Published packages are tracked separately
+in [GitHub Releases][releases]. A push to `main` is not a packaged release.
 
 ## Follow the code conventions
 
@@ -47,33 +46,30 @@ for the release commit.
 
 ## Verify the change
 
-Use the Go version declared in [go.mod](go.mod) and run the shared checks from the
-repository root.
+Use the Go version declared in [go.mod](go.mod) and run from the repository root:
 
 ```bash
-bash scripts/ci/check.sh
+go mod tidy -diff
+go mod verify
+go vet ./...
+go test -race ./...
+go build ./cmd/node
 ```
 
-Put unit tests beside the code they exercise and cover cross-layer behavior in
-the owning capability’s integration tests. For Xray, use the pinned standalone
-binary from the [Checks workflow](.github/workflows/check.yml) and set
-`NODE_TEST_XRAY` to its absolute path before running checks. Note any
-environment-dependent checks you skipped. Run `bash scripts/ci/package.sh`
-when changing runtime packaging or deployment behavior. It requires Linux,
-Docker with Compose, curl, and jq.
+Put tests beside the code they exercise. For changes to Xray operations, also
+verify the built Node against an isolated Xray process using the setup in
+[docs/host.md](docs/host.md). Record the engine version and any checks skipped.
 
-If a protobuf contract changes, use `protoc` 36.2, `protoc-gen-go`
-v1.36.12, and `protoc-gen-go-grpc` v1.6.0 for engine services. Run
-`go generate ./internal/host/bridge/grpc` for Host or
-`go generate ./internal/engines/xray/...` for Xray. For WireGuard, run
-`go generate ./internal/engines/wireguard/...`. Include the schema and
-source-relative generated files in the same change.
+For protobuf changes, use protoc 36.2, protoc-gen-go v1.36.12, and
+protoc-gen-go-grpc v1.6.2. Generate from the repository root with
+`--go_out=. --go_opt=paths=source_relative`. For
+`internal/host/bridge/grpc/proto/v1/stats.proto`, also use
+`--go-grpc_out=. --go-grpc_opt=paths=source_relative`. Include the schema
+and generated Go files together.
 
-For performance changes, provide the workload, engine and tool versions,
-machine details, command to reproduce, and before-and-after measurements for
-the same operation and guarantees. If there is a comparable PasarGuard
-operation, use the pinned reference for that workload. Put benchmark code and
-results under the relevant capability in [benchmarks/](benchmarks/).
+For performance changes, record the workload, engine and tool versions,
+machine details, reproduction command, and raw measurements. Use the same
+inputs and guarantees for comparisons. Report different guarantees separately.
 
 When adding or changing a public capability, update the affected sections of
 the [English](README.md), [Persian](README.fa.md), [Russian](README.ru.md),
@@ -82,5 +78,4 @@ and [Simplified Chinese](README.zh-CN.md) READMEs together.
 [repo]: https://github.com/PapilioVPN/node
 [issues]: https://github.com/PapilioVPN/node/issues
 [pulls]: https://github.com/PapilioVPN/node/pulls
-[checks]: https://github.com/PapilioVPN/node/actions/workflows/check.yml
 [releases]: https://github.com/PapilioVPN/node/releases
