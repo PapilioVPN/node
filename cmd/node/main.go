@@ -28,7 +28,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !showVersion {
-				return errors.New("use --version to print the version, check-config to validate a file, or --help for usage")
+				return errors.New("use --version to print the version, serve to start Node, or --help for usage")
 			}
 			exitCode = 1
 			_, err := fmt.Fprintln(cmd.OutOrStdout(), version)
@@ -36,9 +36,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		},
 	}
 	cmd.Flags().BoolVar(&showVersion, "version", false, "Print the Node version")
-	checkConfig := configCommand()
-	checkConfig.PreRun = func(*cobra.Command, []string) { exitCode = 1 }
-	cmd.AddCommand(checkConfig)
+	for _, command := range []*cobra.Command{configCommand(), serveCommand()} {
+		command.PreRun = func(*cobra.Command, []string) { exitCode = 1 }
+		cmd.AddCommand(command)
+	}
 	cmd.SetArgs(args)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
