@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 
 	"github.com/PapilioVPN/node/benchmarks/xray/internal/fixture"
 
@@ -21,20 +22,26 @@ const (
 	clearOp    = "clear"
 )
 
+const (
+	probeInbound = "bench-in"
+	probeDomain  = "fixture.route.test"
+)
+
 type routingControl struct {
 	probe func(context.Context) (string, error)
 	set   func(context.Context, string) error
 }
 
 func routingHTTPControl(client *http.Client, address string, reference bool) routingControl {
+	selected := selectedProbe()
 	if reference {
-		probe, err := proto.Marshal(referenceProbe())
+		probe, err := proto.Marshal(referenceProbe(selected))
 		fixture.Check(err)
 		return routingControl{
 			probe: func(ctx context.Context) (string, error) {
 				var result routingv1.XrayRouteSelection
 				err := routingHTTPRead(ctx, client, http.MethodPost, address+"/routing/test", probe, &result, false)
-				return result.GetOutboundTag(), err
+				return checkProbe(&result, selected, err)
 			},
 			set: func(ctx context.Context, target string) error {
 				request := overrideFixture(target)
@@ -45,6 +52,10 @@ func routingHTTPControl(client *http.Client, address string, reference bool) rou
 	}
 	base := address + "/v1/xray/instances/primary/routing"
 	probe := []byte(`{"network":"tcp","target_ip":"192.0.2.1","target_port":2002}`)
+	if selected {
+		probe = []byte(`{"network":"tcp","target_ip":"192.0.2.1","target_port":2002,"inbound_tag":"` +
+			probeInbound + `","target_domain":"` + probeDomain + `","field_selectors":["outbound","inbound","network","domain"]}`)
+	}
 	payloads := map[string][]byte{
 		fixtureOverride: []byte(`{"target":"direct"}`),
 		"":              []byte(`{"target":""}`),
@@ -53,7 +64,7 @@ func routingHTTPControl(client *http.Client, address string, reference bool) rou
 		probe: func(ctx context.Context) (string, error) {
 			var result routingv1.XrayRouteSelection
 			err := routingHTTPRead(ctx, client, http.MethodPost, base+"/tests", probe, &result, true)
-			return result.GetOutboundTag(), err
+			return checkProbe(&result, selected, err)
 		},
 		set: func(ctx context.Context, target string) error {
 			return routingHTTPRead(ctx, client, http.MethodPut, base+"/balancer/override?tag="+fixtureBalancer,
@@ -63,14 +74,15 @@ func routingHTTPControl(client *http.Client, address string, reference bool) rou
 }
 
 func routingGRPCControl(conn *grpc.ClientConn, reference bool) routingControl {
+	selected := selectedProbe()
 	if reference {
 		const service = "/service.NodeService/"
-		probe := referenceProbe()
+		probe := referenceProbe(selected)
 		return routingControl{
 			probe: func(ctx context.Context) (string, error) {
 				var result routingv1.XrayRouteSelection
 				err := conn.Invoke(routingKey(ctx), service+"TestRoute", probe, &result, grpc.StaticMethod())
-				return result.GetOutboundTag(), err
+				return checkProbe(&result, selected, err)
 			},
 			set: func(ctx context.Context, target string) error {
 				return conn.Invoke(routingKey(ctx), service+"OverrideBalancerTarget", overrideFixture(target), &emptypb.Empty{}, grpc.StaticMethod())
@@ -79,10 +91,14 @@ func routingGRPCControl(conn *grpc.ClientConn, reference bool) routingControl {
 	}
 	client := routingv1.NewXrayRoutingServiceClient(conn)
 	probe := &routingv1.XrayTestRouteRequest{Id: "primary", Network: "tcp", TargetIp: "192.0.2.1", TargetPort: 2002}
+	if selected {
+		probe.InboundTag, probe.TargetDomain = probeInbound, probeDomain
+		probe.FieldSelectors = &routingv1.XrayRouteFieldSelectors{Prefixes: []string{"outbound", "inbound", "network", "domain"}}
+	}
 	return routingControl{
 		probe: func(ctx context.Context) (string, error) {
 			result, err := client.TestRoute(routingKey(ctx), probe)
-			return result.GetOutboundTag(), err
+			return checkProbe(result, selected, err)
 		},
 		set: func(ctx context.Context, target string) error {
 			_, err := client.OverrideBalancerTarget(routingKey(ctx), &routingv1.XrayOverrideBalancerTargetRequest{
@@ -99,14 +115,34 @@ func routingKey(ctx context.Context) context.Context {
 
 // PasarGuard's TestRouteRequest fields at 739eab9. The outbound selectors give
 // both products the same native response projection.
-func referenceProbe() *emptypb.Empty {
+func referenceProbe(selected bool) *emptypb.Empty {
 	encoded := protowire.AppendString(protowire.AppendTag(nil, 2, protowire.BytesType), "tcp")
 	encoded = protowire.AppendString(protowire.AppendTag(encoded, 3, protowire.BytesType), "192.0.2.1")
 	encoded = protowire.AppendVarint(protowire.AppendTag(encoded, 5, protowire.VarintType), 2002)
 	encoded = protowire.AppendString(protowire.AppendTag(encoded, 9, protowire.BytesType), "outbound")
+	if selected {
+		encoded = protowire.AppendString(protowire.AppendTag(encoded, 1, protowire.BytesType), probeInbound)
+		encoded = protowire.AppendString(protowire.AppendTag(encoded, 4, protowire.BytesType), probeDomain)
+		for _, prefix := range [...]string{"inbound", "network", "domain"} {
+			encoded = protowire.AppendString(protowire.AppendTag(encoded, 9, protowire.BytesType), prefix)
+		}
+	}
 	message := &emptypb.Empty{}
 	message.ProtoReflect().SetUnknown(encoded)
 	return message
+}
+
+func selectedProbe() bool { return os.Getenv("XRAY_BENCH_ROUTING_PROJECTION") == "shared" }
+
+func checkProbe(result *routingv1.XrayRouteSelection, selected bool, err error) (string, error) {
+	if err != nil {
+		return "", err
+	}
+	if selected && (result.GetInboundTag() != probeInbound || result.GetNetwork() != "tcp" ||
+		result.GetTargetDomain() != probeDomain || len(result.GetOutboundGroupTags()) != 0) {
+		return "", fmt.Errorf("unexpected selected route fields: %v", result)
+	}
+	return result.GetOutboundTag(), nil
 }
 
 func routingControlRead(calls routingControl, operation string) func(context.Context) (uint32, error) {
