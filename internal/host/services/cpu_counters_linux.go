@@ -1,9 +1,10 @@
-package cpu
+package services
 
 import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/PapilioVPN/node/internal/host/domain"
 	"strconv"
 	"time"
 )
@@ -19,14 +20,6 @@ const (
 	cpuSteal
 	cpuCounterCount
 )
-
-type Sample struct {
-	BusyPercent  float64
-	StealPercent float64
-	HasSteal     bool
-	Window       time.Duration
-	ObservedAt   time.Time
-}
 
 type cpuReading struct {
 	ticks      [cpuCounterCount]uint64
@@ -50,7 +43,7 @@ func parseCPU(line []byte, observedAt time.Time) (cpuReading, error) {
 	return reading, nil
 }
 
-func cpuDelta(previous, current cpuReading) *Sample {
+func cpuDelta(previous, current cpuReading) *domain.CPUSample {
 	window := current.observedAt.Sub(previous.observedAt)
 	if current.count != previous.count || window < time.Millisecond {
 		return nil
@@ -70,7 +63,7 @@ func cpuDelta(previous, current cpuReading) *Sample {
 	// Guest ticks are already included in user and nice. Idle, I/O wait and
 	// stolen time contribute to the elapsed CPU time without running local work.
 	busy := delta[cpuUser] + delta[cpuNice] + delta[cpuSystem] + delta[cpuIRQ] + delta[cpuSoftIRQ]
-	return &Sample{
+	return &domain.CPUSample{
 		BusyPercent:  100 * (busy / total),
 		StealPercent: 100 * (delta[cpuSteal] / total),
 		HasSteal:     current.count > cpuSteal,

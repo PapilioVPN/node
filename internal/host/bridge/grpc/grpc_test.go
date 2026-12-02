@@ -1,19 +1,18 @@
 package grpc
 
 import (
+	"github.com/PapilioVPN/node/internal/host/services"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/network"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestCPUWithoutAValidSample(t *testing.T) {
-	if _, err := getCPU(cpu.NewSampler())(t.Context(), &emptypb.Empty{}); status.Code(err) != codes.Unavailable {
+	if _, err := getCPU(services.NewCPUSampler())(t.Context(), &emptypb.Empty{}); status.Code(err) != codes.Unavailable {
 		t.Fatalf("gRPC CPU error = %v, want Unavailable", err)
 	}
 }
@@ -26,9 +25,9 @@ func TestStorageUnavailableForMissingConfiguredPath(t *testing.T) {
 }
 
 func TestSystemStatsReturnsAvailableSections(t *testing.T) {
-	sampler := cpu.NewSampler()
+	sampler := services.NewCPUSampler()
 	path := filepath.Join(t.TempDir(), "missing-volume")
-	snapshot, err := getSystemStats(sampler, network.NewSampler(), path)(t.Context(), &emptypb.Empty{})
+	snapshot, err := getSystemStats(sampler, services.NewNetworkSampler(), path)(t.Context(), &emptypb.Empty{})
 	if err != nil {
 		t.Fatal(err)
 	}

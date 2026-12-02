@@ -2,18 +2,13 @@ package http
 
 import (
 	"encoding/json"
+	"github.com/PapilioVPN/node/internal/host/services"
 	"net/http"
-
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/memory"
-	"github.com/PapilioVPN/node/internal/host/network"
-	"github.com/PapilioVPN/node/internal/host/storage"
-	"github.com/PapilioVPN/node/internal/host/system"
 )
 
 func handleUptime(w http.ResponseWriter, request *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	seconds, err := system.Uptime(request.Context())
+	seconds, err := services.Uptime(request.Context())
 	if err != nil {
 		http.Error(w, "host uptime is unavailable", http.StatusInternalServerError)
 		return
@@ -22,7 +17,7 @@ func handleUptime(w http.ResponseWriter, request *http.Request) {
 	_ = json.NewEncoder(w).Encode(uptimeResponse{UptimeSeconds: seconds})
 }
 
-func handleCPU(sampler *cpu.Sampler) http.HandlerFunc {
+func handleCPU(sampler *services.CPUSampler) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		sample, ok := sampler.Latest()
@@ -37,7 +32,7 @@ func handleCPU(sampler *cpu.Sampler) http.HandlerFunc {
 
 func handleMemory(w http.ResponseWriter, request *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	snapshot, err := memory.Read(request.Context())
+	snapshot, err := services.ReadMemory(request.Context())
 	if err != nil {
 		http.Error(w, "host memory is unavailable", http.StatusInternalServerError)
 		return
@@ -49,7 +44,7 @@ func handleMemory(w http.ResponseWriter, request *http.Request) {
 func handleStorage(path string) http.HandlerFunc {
 	return func(w http.ResponseWriter, request *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		snapshot, err := storage.Read(request.Context(), path)
+		snapshot, err := services.ReadStorage(request.Context(), path)
 		if err != nil {
 			http.Error(w, "host storage is unavailable", http.StatusServiceUnavailable)
 			return
@@ -59,10 +54,10 @@ func handleStorage(path string) http.HandlerFunc {
 	}
 }
 
-func handleSystemStats(sampler *cpu.Sampler, netSampler *network.Sampler, storagePath string) http.HandlerFunc {
+func handleSystemStats(sampler *services.CPUSampler, netSampler *services.NetworkSampler, storagePath string) http.HandlerFunc {
 	return func(w http.ResponseWriter, request *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		snapshot, err := system.Stats(request.Context(), sampler, netSampler, storagePath)
+		snapshot, err := services.Stats(request.Context(), sampler, netSampler, storagePath)
 		if err != nil {
 			http.Error(w, "host system stats are unavailable", http.StatusServiceUnavailable)
 			return

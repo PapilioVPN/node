@@ -4,8 +4,7 @@ package host
 import (
 	hostgrpc "github.com/PapilioVPN/node/internal/host/bridge/grpc"
 	hosthttp "github.com/PapilioVPN/node/internal/host/bridge/http"
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/network"
+	"github.com/PapilioVPN/node/internal/host/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"
@@ -13,11 +12,11 @@ import (
 )
 
 var Module = fx.Module("host",
-	fx.Provide(cpu.NewSampler, network.NewSampler),
+	fx.Provide(services.NewCPUSampler, services.NewNetworkSampler),
 	fx.Invoke(registerSamplers, register),
 )
 
-func register(httpRouter *chi.Mux, grpcServer *grpc.Server, sampler *cpu.Sampler, netSampler *network.Sampler, config settings.Host) error {
+func register(httpRouter *chi.Mux, grpcServer *grpc.Server, sampler *services.CPUSampler, netSampler *services.NetworkSampler, config settings.Host) error {
 	path := config.StoragePath
 	if path == "" {
 		path = "/"
@@ -29,7 +28,7 @@ func register(httpRouter *chi.Mux, grpcServer *grpc.Server, sampler *cpu.Sampler
 	return nil
 }
 
-func registerSamplers(lifecycle fx.Lifecycle, sampler *cpu.Sampler, netSampler *network.Sampler) {
+func registerSamplers(lifecycle fx.Lifecycle, sampler *services.CPUSampler, netSampler *services.NetworkSampler) {
 	lifecycle.Append(fx.Hook{OnStart: sampler.Start, OnStop: sampler.Stop})
 	lifecycle.Append(fx.Hook{OnStart: netSampler.Start, OnStop: netSampler.Stop})
 }

@@ -2,20 +2,19 @@ package http
 
 import (
 	"encoding/json"
+	"github.com/PapilioVPN/node/internal/host/services"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/network"
 	"github.com/go-chi/chi/v5"
 )
 
 func TestCPUWithoutAValidSample(t *testing.T) {
 	router := chi.NewRouter()
-	Register(router, cpu.NewSampler(), network.NewSampler(), "/")
+	Register(router, services.NewCPUSampler(), services.NewNetworkSampler(), "/")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/host/cpu", nil))
 	if response.Code != http.StatusServiceUnavailable || response.Header().Get("Cache-Control") != "no-store" {
@@ -25,7 +24,7 @@ func TestCPUWithoutAValidSample(t *testing.T) {
 
 func TestSystemStatsReportsUsedMemoryAndLogicalCPUs(t *testing.T) {
 	router := chi.NewRouter()
-	Register(router, cpu.NewSampler(), network.NewSampler(), "/")
+	Register(router, services.NewCPUSampler(), services.NewNetworkSampler(), "/")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/host/stats", nil))
 	var snapshot struct {
@@ -46,7 +45,7 @@ func TestSystemStatsReportsUsedMemoryAndLogicalCPUs(t *testing.T) {
 func TestStorageUnavailableForMissingConfiguredPath(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing-volume")
 	router := chi.NewRouter()
-	Register(router, cpu.NewSampler(), network.NewSampler(), path)
+	Register(router, services.NewCPUSampler(), services.NewNetworkSampler(), path)
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/host/storage?path=/", nil))
 	if response.Code != http.StatusServiceUnavailable || response.Header().Get("Cache-Control") != "no-store" ||
@@ -58,7 +57,7 @@ func TestStorageUnavailableForMissingConfiguredPath(t *testing.T) {
 func TestSystemStatsReturnsAvailableSections(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing-volume")
 	router := chi.NewRouter()
-	Register(router, cpu.NewSampler(), network.NewSampler(), path)
+	Register(router, services.NewCPUSampler(), services.NewNetworkSampler(), path)
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/host/stats", nil))
 	if response.Code != http.StatusOK || response.Header().Get("Cache-Control") != "no-store" {

@@ -1,9 +1,10 @@
-package cpu
+package services
 
 import (
 	"bufio"
 	"bytes"
 	"context"
+	"github.com/PapilioVPN/node/internal/host/domain"
 	"os"
 	"sync/atomic"
 	"time"
@@ -11,20 +12,20 @@ import (
 
 const cpuSampleInterval = time.Second
 
-// Sampler publishes one immutable sample shared by all Host transports.
+// CPUSampler publishes one immutable sample shared by all Host transports.
 // Start and Stop are called once in order by the Host lifecycle.
-type Sampler struct {
-	latest      atomic.Pointer[Sample]
+type CPUSampler struct {
+	latest      atomic.Pointer[domain.CPUSample]
 	cancel      context.CancelFunc
 	done        chan struct{}
 	logicalCPUs uint32
 }
 
-func NewSampler() *Sampler {
-	return &Sampler{logicalCPUs: readLogicalCPUs()}
+func NewCPUSampler() *CPUSampler {
+	return &CPUSampler{logicalCPUs: readLogicalCPUs()}
 }
 
-func (sampler *Sampler) LogicalCPUs() uint32 { return sampler.logicalCPUs }
+func (sampler *CPUSampler) LogicalCPUs() uint32 { return sampler.logicalCPUs }
 
 func readLogicalCPUs() uint32 {
 	file, err := os.Open("/proc/stat")
@@ -50,7 +51,7 @@ func readLogicalCPUs() uint32 {
 	return count
 }
 
-func (sampler *Sampler) Start(ctx context.Context) error {
+func (sampler *CPUSampler) Start(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -62,7 +63,7 @@ func (sampler *Sampler) Start(ctx context.Context) error {
 	return nil
 }
 
-func (sampler *Sampler) Stop(ctx context.Context) error {
+func (sampler *CPUSampler) Stop(ctx context.Context) error {
 	sampler.cancel()
 	select {
 	case <-sampler.done:
@@ -72,15 +73,15 @@ func (sampler *Sampler) Stop(ctx context.Context) error {
 	}
 }
 
-func (sampler *Sampler) Latest() (Sample, bool) {
+func (sampler *CPUSampler) Latest() (domain.CPUSample, bool) {
 	sample := sampler.latest.Load()
 	if sample == nil {
-		return Sample{}, false
+		return domain.CPUSample{}, false
 	}
 	return *sample, true
 }
 
-func (sampler *Sampler) run(ctx context.Context) {
+func (sampler *CPUSampler) run(ctx context.Context) {
 	defer close(sampler.done)
 	defer sampler.latest.Store(nil)
 
@@ -94,7 +95,7 @@ func (sampler *Sampler) run(ctx context.Context) {
 			return
 		case <-ticker.C:
 			current, err := readCPU()
-			var sample *Sample
+			var sample *domain.CPUSample
 			if err == nil && hasPrevious {
 				sample = cpuDelta(previous, current)
 			}

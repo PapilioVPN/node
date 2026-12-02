@@ -5,14 +5,11 @@ package grpc
 
 import (
 	hostv1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/memory"
-	"github.com/PapilioVPN/node/internal/host/storage"
-	"github.com/PapilioVPN/node/internal/host/system"
+	"github.com/PapilioVPN/node/internal/host/domain"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func cpuMessage(sample cpu.Sample) *hostv1.CPUSnapshot {
+func cpuMessage(sample domain.CPUSample) *hostv1.CPUSnapshot {
 	message := &hostv1.CPUSnapshot{
 		BusyPercent:        sample.BusyPercent,
 		WindowMilliseconds: uint64(sample.Window.Milliseconds()),
@@ -24,7 +21,7 @@ func cpuMessage(sample cpu.Sample) *hostv1.CPUSnapshot {
 	return message
 }
 
-func memoryMessage(snapshot memory.Snapshot) *hostv1.MemorySnapshot {
+func memoryMessage(snapshot domain.MemorySnapshot) *hostv1.MemorySnapshot {
 	return &hostv1.MemorySnapshot{
 		TotalBytes:     snapshot.TotalBytes,
 		AvailableBytes: snapshot.AvailableBytes,
@@ -34,7 +31,7 @@ func memoryMessage(snapshot memory.Snapshot) *hostv1.MemorySnapshot {
 	}
 }
 
-func storageMessage(snapshot storage.Snapshot) *hostv1.StorageSnapshot {
+func storageMessage(snapshot domain.StorageSnapshot) *hostv1.StorageSnapshot {
 	return &hostv1.StorageSnapshot{
 		Path:           snapshot.Path,
 		TotalBytes:     snapshot.TotalBytes,
@@ -44,7 +41,7 @@ func storageMessage(snapshot storage.Snapshot) *hostv1.StorageSnapshot {
 	}
 }
 
-func systemMessage(snapshot system.Snapshot) *hostv1.SystemSnapshot {
+func systemMessage(snapshot domain.Snapshot) *hostv1.SystemSnapshot {
 	response := &hostv1.SystemSnapshot{UptimeSeconds: snapshot.UptimeSeconds, LogicalCpuCount: snapshot.LogicalCPUs}
 	if net := snapshot.Network; net != nil {
 		response.Network = &hostv1.NetworkSnapshot{

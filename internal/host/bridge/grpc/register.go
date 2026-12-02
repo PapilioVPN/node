@@ -3,12 +3,11 @@ package grpc
 
 import (
 	bridgegrpc "github.com/PapilioVPN/go-bridge/api/grpc/server"
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/network"
+	"github.com/PapilioVPN/node/internal/host/services"
 	"google.golang.org/grpc"
 )
 
-func Register(server *grpc.Server, sampler *cpu.Sampler, netSampler *network.Sampler, storagePath string) error {
+func Register(server *grpc.Server, sampler *services.CPUSampler, netSampler *services.NetworkSampler, storagePath string) error {
 	router, err := bridgegrpc.NewRouter("papiliovpn.node.v1.HostService")
 	if err != nil {
 		return err

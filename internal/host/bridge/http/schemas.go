@@ -3,8 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/system"
+	"github.com/PapilioVPN/node/internal/host/domain"
 )
 
 type uptimeResponse struct {
@@ -50,7 +49,7 @@ type systemResponse struct {
 	Storage       *storageResponse `json:"storage,omitempty"`
 }
 
-func cpuHTTPResponse(sample cpu.Sample) cpuResponse {
+func cpuHTTPResponse(sample domain.CPUSample) cpuResponse {
 	response := cpuResponse{
 		BusyPercent:        sample.BusyPercent,
 		WindowMilliseconds: uint64(sample.Window.Milliseconds()),
@@ -62,7 +61,7 @@ func cpuHTTPResponse(sample cpu.Sample) cpuResponse {
 	return response
 }
 
-func systemHTTPResponse(snapshot system.Snapshot) systemResponse {
+func systemHTTPResponse(snapshot domain.Snapshot) systemResponse {
 	response := systemResponse{
 		UptimeSeconds: snapshot.UptimeSeconds,
 		LogicalCPUs:   snapshot.LogicalCPUs,

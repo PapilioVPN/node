@@ -1,11 +1,11 @@
-// Package network observes byte rates in Node's Linux network namespace.
-package network
+package services
 
 import (
 	"bufio"
 	"bytes"
 	"context"
 	"errors"
+	"github.com/PapilioVPN/node/internal/host/domain"
 	"io"
 	"math"
 	"math/bits"
@@ -15,22 +15,15 @@ import (
 	"time"
 )
 
-type Sample struct {
-	RXBytesPerSecond uint64
-	TXBytesPerSecond uint64
-	WindowMillis     uint64
-	ObservedAt       time.Time
-}
-
-type Sampler struct {
-	latest atomic.Pointer[Sample]
+type NetworkSampler struct {
+	latest atomic.Pointer[domain.NetworkSample]
 	cancel context.CancelFunc
 	done   chan struct{}
 }
 
-func NewSampler() *Sampler { return &Sampler{} }
+func NewNetworkSampler() *NetworkSampler { return &NetworkSampler{} }
 
-func (s *Sampler) Start(ctx context.Context) error {
+func (s *NetworkSampler) Start(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -40,7 +33,7 @@ func (s *Sampler) Start(ctx context.Context) error {
 	return nil
 }
 
-func (s *Sampler) Stop(ctx context.Context) error {
+func (s *NetworkSampler) Stop(ctx context.Context) error {
 	s.cancel()
 	select {
 	case <-s.done:
@@ -50,16 +43,16 @@ func (s *Sampler) Stop(ctx context.Context) error {
 	}
 }
 
-func (s *Sampler) Latest() (Sample, bool) {
+func (s *NetworkSampler) Latest() (domain.NetworkSample, bool) {
 	if value := s.latest.Load(); value != nil {
 		return *value, true
 	}
-	return Sample{}, false
+	return domain.NetworkSample{}, false
 }
 
 type counters struct{ rx, tx uint64 }
 
-func (s *Sampler) run(ctx context.Context) {
+func (s *NetworkSampler) run(ctx context.Context) {
 	defer close(s.done)
 	defer s.latest.Store(nil)
 	before, at := readCounters()
@@ -121,7 +114,7 @@ func parseCounters(reader io.Reader) (map[string]counters, error) {
 	return devices, scan.Err()
 }
 
-func sampleDelta(before, after map[string]counters, window time.Duration, at time.Time) *Sample {
+func sampleDelta(before, after map[string]counters, window time.Duration, at time.Time) *domain.NetworkSample {
 	if before == nil || after == nil || window < time.Millisecond {
 		return nil
 	}
@@ -132,7 +125,7 @@ func sampleDelta(before, after map[string]counters, window time.Duration, at tim
 			tx = saturatingAdd(tx, counterDelta(previous.tx, current.tx))
 		}
 	}
-	return &Sample{RXBytesPerSecond: rate(rx, window), TXBytesPerSecond: rate(tx, window), WindowMillis: uint64(window.Milliseconds()), ObservedAt: at}
+	return &domain.NetworkSample{RXBytesPerSecond: rate(rx, window), TXBytesPerSecond: rate(tx, window), WindowMillis: uint64(window.Milliseconds()), ObservedAt: at}
 }
 
 func counterDelta(previous, current uint64) uint64 {

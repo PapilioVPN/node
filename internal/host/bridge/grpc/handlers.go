@@ -2,13 +2,9 @@ package grpc
 
 import (
 	"context"
+	"github.com/PapilioVPN/node/internal/host/services"
 
 	hostv1 "github.com/PapilioVPN/node/internal/host/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/host/cpu"
-	"github.com/PapilioVPN/node/internal/host/memory"
-	"github.com/PapilioVPN/node/internal/host/network"
-	"github.com/PapilioVPN/node/internal/host/storage"
-	"github.com/PapilioVPN/node/internal/host/system"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -17,7 +13,7 @@ import (
 
 func getStorage(path string) func(context.Context, *emptypb.Empty) (*hostv1.StorageSnapshot, error) {
 	return func(ctx context.Context, _ *emptypb.Empty) (*hostv1.StorageSnapshot, error) {
-		snapshot, err := storage.Read(ctx, path)
+		snapshot, err := services.ReadStorage(ctx, path)
 		if err != nil {
 			if cause := ctx.Err(); cause != nil {
 				return nil, status.FromContextError(cause).Err()
@@ -28,7 +24,7 @@ func getStorage(path string) func(context.Context, *emptypb.Empty) (*hostv1.Stor
 	}
 }
 
-func getCPU(sampler *cpu.Sampler) func(context.Context, *emptypb.Empty) (*hostv1.CPUSnapshot, error) {
+func getCPU(sampler *services.CPUSampler) func(context.Context, *emptypb.Empty) (*hostv1.CPUSnapshot, error) {
 	return func(_ context.Context, _ *emptypb.Empty) (*hostv1.CPUSnapshot, error) {
 		sample, ok := sampler.Latest()
 		if !ok {
@@ -39,7 +35,7 @@ func getCPU(sampler *cpu.Sampler) func(context.Context, *emptypb.Empty) (*hostv1
 }
 
 func getUptime(ctx context.Context, _ *emptypb.Empty) (*wrapperspb.UInt64Value, error) {
-	seconds, err := system.Uptime(ctx)
+	seconds, err := services.Uptime(ctx)
 	if err != nil {
 		if cause := ctx.Err(); cause != nil {
 			return nil, status.FromContextError(cause).Err()
@@ -50,7 +46,7 @@ func getUptime(ctx context.Context, _ *emptypb.Empty) (*wrapperspb.UInt64Value, 
 }
 
 func getMemory(ctx context.Context, _ *emptypb.Empty) (*hostv1.MemorySnapshot, error) {
-	snapshot, err := memory.Read(ctx)
+	snapshot, err := services.ReadMemory(ctx)
 	if err != nil {
 		if cause := ctx.Err(); cause != nil {
 			return nil, status.FromContextError(cause).Err()
@@ -60,9 +56,9 @@ func getMemory(ctx context.Context, _ *emptypb.Empty) (*hostv1.MemorySnapshot, e
 	return memoryMessage(snapshot), nil
 }
 
-func getSystemStats(sampler *cpu.Sampler, netSampler *network.Sampler, storagePath string) func(context.Context, *emptypb.Empty) (*hostv1.SystemSnapshot, error) {
+func getSystemStats(sampler *services.CPUSampler, netSampler *services.NetworkSampler, storagePath string) func(context.Context, *emptypb.Empty) (*hostv1.SystemSnapshot, error) {
 	return func(ctx context.Context, _ *emptypb.Empty) (*hostv1.SystemSnapshot, error) {
-		snapshot, err := system.Stats(ctx, sampler, netSampler, storagePath)
+		snapshot, err := services.Stats(ctx, sampler, netSampler, storagePath)
 		if err != nil {
 			if cause := ctx.Err(); cause != nil {
 				return nil, status.FromContextError(cause).Err()
