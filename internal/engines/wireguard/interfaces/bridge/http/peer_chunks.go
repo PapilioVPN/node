@@ -12,8 +12,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/services"
+	peersdomain "github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
 )
 
 func peerDeltaChunks(managed *lifecycle.Service) http.HandlerFunc {
@@ -38,7 +39,7 @@ func peerDeltaChunks(managed *lifecycle.Service) http.HandlerFunc {
 		stream := bufio.NewScanner(http.MaxBytesReader(w, r.Body, lifecycle.MaxConfigBytes))
 		stream.Buffer(nil, lifecycle.MaxConfigBytes+1)
 		name := interfaceName(r)
-		result, err := managed.ApplyPeerDeltaChunks(ctx, func() (lifecycle.PeerDeltaChunk, error) {
+		result, err := managed.ApplyPeerDeltaChunks(ctx, func() (domain.PeerDeltaChunk, error) {
 			return readPeerChunk(stream, name)
 		})
 		if err == nil {
@@ -48,9 +49,9 @@ func peerDeltaChunks(managed *lifecycle.Service) http.HandlerFunc {
 			w.Header().Set("Connection", "close")
 		}
 		switch {
-		case errors.Is(err, lifecycle.ErrPeerDeltaStreamSize):
+		case errors.Is(err, domain.ErrPeerDeltaStreamSize):
 			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
-		case errors.Is(err, lifecycle.ErrPeerDeltaStreamBusy):
+		case errors.Is(err, domain.ErrPeerDeltaStreamBusy):
 			http.Error(w, err.Error(), http.StatusTooManyRequests)
 		default:
 			writePeerDelta(w, result, err)
@@ -58,27 +59,27 @@ func peerDeltaChunks(managed *lifecycle.Service) http.HandlerFunc {
 	}
 }
 
-func readPeerChunk(stream *bufio.Scanner, name string) (lifecycle.PeerDeltaChunk, error) {
+func readPeerChunk(stream *bufio.Scanner, name string) (domain.PeerDeltaChunk, error) {
 	scanned := stream.Scan()
 	var tooLarge *http.MaxBytesError
 	err := stream.Err()
 	switch {
 	case errors.As(err, &tooLarge):
-		return lifecycle.PeerDeltaChunk{}, lifecycle.ErrPeerDeltaStreamSize
+		return domain.PeerDeltaChunk{}, domain.ErrPeerDeltaStreamSize
 	case errors.Is(err, os.ErrDeadlineExceeded):
-		return lifecycle.PeerDeltaChunk{}, context.DeadlineExceeded
+		return domain.PeerDeltaChunk{}, context.DeadlineExceeded
 	case err != nil:
-		return lifecycle.PeerDeltaChunk{}, peers.ErrInvalid
+		return domain.PeerDeltaChunk{}, peersdomain.ErrInvalid
 	case !scanned:
-		return lifecycle.PeerDeltaChunk{}, io.EOF
+		return domain.PeerDeltaChunk{}, io.EOF
 	}
 	var frame struct {
 		Index *uint32 `json:"index"`
 		Last  bool    `json:"last"`
-		peers.DeltaInput
+		peersdomain.DeltaInput
 	}
 	if err := jsonv2.Unmarshal(stream.Bytes(), &frame, json.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true)); err != nil || frame.Index == nil {
-		return lifecycle.PeerDeltaChunk{}, peers.ErrInvalid
+		return domain.PeerDeltaChunk{}, peersdomain.ErrInvalid
 	}
-	return lifecycle.PeerDeltaChunk{Index: *frame.Index, Last: frame.Last, Name: name, DeltaInput: frame.DeltaInput}, nil
+	return domain.PeerDeltaChunk{Index: *frame.Index, Last: frame.Last, Name: name, DeltaInput: frame.DeltaInput}, nil
 }

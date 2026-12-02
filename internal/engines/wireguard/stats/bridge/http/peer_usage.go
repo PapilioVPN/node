@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
+	accounting "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 )
 
 type peerUsageRow struct {
@@ -20,7 +20,7 @@ type usageSample struct {
 	Incomplete bool      `json:"incomplete,omitempty"`
 }
 
-func peerUsage(service *accounting.Service, reset bool) http.HandlerFunc {
+func peerUsage(service *accounting.Accounting, reset bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		key, err := peerKey(r)
@@ -37,7 +37,7 @@ func peerUsage(service *accounting.Service, reset bool) http.HandlerFunc {
 			usageSample
 			Peer *peerUsageRow `json:"peer,omitempty"`
 		}{usageSample: usageSample(result.Sample)}
-		if result.Peer.Counters != (traffic.Counters{}) {
+		if result.Peer.Counters != (domain.Counters{}) {
 			row := toUsageRow(&result.Peer)
 			response.Peer = &row
 		}
@@ -46,7 +46,7 @@ func peerUsage(service *accounting.Service, reset bool) http.HandlerFunc {
 	}
 }
 
-func allPeerUsage(service *accounting.Service, reset bool) http.HandlerFunc {
+func allPeerUsage(service *accounting.Accounting, reset bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		result, err := service.ReadAll(r.Context(), interfaceName(r), reset)
@@ -66,6 +66,6 @@ func allPeerUsage(service *accounting.Service, reset bool) http.HandlerFunc {
 	}
 }
 
-func toUsageRow(row *accounting.Usage) peerUsageRow {
+func toUsageRow(row *domain.Usage) peerUsageRow {
 	return peerUsageRow{PublicKey: row.PublicKey[:], RXBytes: row.RXBytes, TXBytes: row.TXBytes}
 }

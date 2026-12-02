@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
 	gennetlink "github.com/mdlayher/netlink"
 	"golang.org/x/sys/unix"
 )
@@ -18,8 +18,8 @@ func TestPeerSnapshotJoinsMultipartPrefixLists(t *testing.T) {
 	prefixes := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24"), netip.MustParsePrefix("fd00::1/128")}
 	var snapshot peerSnapshot
 	for index, prefix := range prefixes {
-		change := peers.Change{
-			Peer:              peers.Peer{PublicKey: key, PresharedKey: psk, AllowedIPs: []netip.Prefix{prefix}},
+		change := domain.Change{
+			Peer:              domain.Peer{PublicKey: key, PresharedKey: psk, AllowedIPs: []netip.Prefix{prefix}},
 			ReplaceAllowedIPs: true,
 			SetPresharedKey:   index == 0,
 		}
@@ -29,14 +29,14 @@ func TestPeerSnapshotJoinsMultipartPrefixLists(t *testing.T) {
 		}
 		clear(message)
 	}
-	expected := []peers.Peer{{PublicKey: key, PresharedKey: psk, AllowedIPs: prefixes}}
+	expected := []domain.Peer{{PublicKey: key, PresharedKey: psk, AllowedIPs: prefixes}}
 	if !reflect.DeepEqual(snapshot.peers, expected) {
 		t.Fatal("multipart decode did not retain the peer and both prefixes")
 	}
 }
 
 func TestPeerSnapshotRejectsTruncatedAttributes(t *testing.T) {
-	message := peerSnapshotFragment(t, peers.Change{Peer: peers.Peer{PublicKey: [32]byte{1}}})
+	message := peerSnapshotFragment(t, domain.Change{Peer: domain.Peer{PublicKey: [32]byte{1}}})
 	for length := 1; length < len(message); length++ {
 		var snapshot peerSnapshot
 		if err := snapshot.decode(message[:length]); !errors.Is(err, errPeerSnapshot) {
@@ -45,7 +45,7 @@ func TestPeerSnapshotRejectsTruncatedAttributes(t *testing.T) {
 	}
 }
 
-func peerSnapshotFragment(t *testing.T, change peers.Change) []byte {
+func peerSnapshotFragment(t *testing.T, change domain.Change) []byte {
 	t.Helper()
 	encoder := gennetlink.NewAttributeEncoder()
 	encoder.Nested(unix.WGDEVICE_A_PEERS, func(list *gennetlink.AttributeEncoder) error {

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	statsdomain "github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
 )
@@ -52,27 +52,27 @@ func (reader *Reader) Close(context.Context) error {
 	return nil
 }
 
-func (reader *Reader) Read(ctx context.Context, name string) (status.Interface, error) {
+func (reader *Reader) Read(ctx context.Context, name string) (domain.Interface, error) {
 	link, err := reader.readLink(ctx, name)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	return interfaceStatus(link), nil
 }
 
-func (reader *Reader) ReadConfiguration(ctx context.Context, link status.Interface, device *PeerStatsReader) (status.Configuration, error) {
+func (reader *Reader) ReadConfiguration(ctx context.Context, link domain.Interface, device *PeerStatsReader) (domain.Configuration, error) {
 	addresses, err := reader.readAddresses(ctx, link.Index)
 	if err != nil {
-		return status.Configuration{}, err
+		return domain.Configuration{}, err
 	}
 	var identity deviceIdentity
 	if err := device.readSnapshot(ctx, &peerStatsSnapshot{name: link.Name, identity: &identity}); err != nil {
-		return status.Configuration{}, err
+		return domain.Configuration{}, err
 	}
 	if identity.index != uint32(link.Index) {
-		return status.Configuration{}, status.ErrNotFound
+		return domain.Configuration{}, domain.ErrNotFound
 	}
-	return status.Configuration{PublicKey: identity.publicKey, ListenPort: identity.port, Addresses: addresses}, nil
+	return domain.Configuration{PublicKey: identity.publicKey, ListenPort: identity.port, Addresses: addresses}, nil
 }
 
 func (reader *Reader) readAddresses(ctx context.Context, index int) ([]netip.Prefix, error) {
@@ -80,11 +80,11 @@ func (reader *Reader) readAddresses(ctx context.Context, index int) ([]netip.Pre
 		return nil, err
 	}
 	if !reader.mu.TryLock() {
-		return nil, status.ErrBusy
+		return nil, domain.ErrBusy
 	}
 	if reader.handle == nil {
 		reader.mu.Unlock()
-		return nil, status.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	link := &netlink.Device{LinkAttrs: netlink.LinkAttrs{Index: index}}
 	observed, err := reader.handle.AddrList(link, netlink.FAMILY_ALL)
@@ -107,18 +107,18 @@ func (reader *Reader) readAddresses(ctx context.Context, index int) ([]netip.Pre
 	return addresses, nil
 }
 
-func (reader *Reader) ReadInterfaceTraffic(ctx context.Context, name string) (traffic.LinkTrafficSample, error) {
+func (reader *Reader) ReadInterfaceTraffic(ctx context.Context, name string) (statsdomain.LinkTrafficSample, error) {
 	link, err := reader.readLink(ctx, name)
 	if err != nil {
-		return traffic.LinkTrafficSample{}, err
+		return statsdomain.LinkTrafficSample{}, err
 	}
 	attrs := link.Attrs()
 	counters := attrs.Statistics
 	if counters == nil {
-		return traffic.LinkTrafficSample{}, status.ErrUnavailable
+		return statsdomain.LinkTrafficSample{}, domain.ErrUnavailable
 	}
-	return traffic.LinkTrafficSample{
-		Counters: traffic.Counters{RXBytes: counters.RxBytes, TXBytes: counters.TxBytes},
+	return statsdomain.LinkTrafficSample{
+		Counters: statsdomain.Counters{RXBytes: counters.RxBytes, TXBytes: counters.TxBytes},
 		Index:    attrs.Index, Alias: attrs.Alias,
 	}, nil
 }
@@ -130,11 +130,11 @@ func (reader *Reader) readLink(ctx context.Context, name string) (netlink.Link, 
 	// One socket has one request in flight. Admission also protects the
 	// handle's internal lookup mode and serializes reads with Close.
 	if !reader.mu.TryLock() {
-		return nil, status.ErrBusy
+		return nil, domain.ErrBusy
 	}
 	defer reader.mu.Unlock()
 	if reader.handle == nil {
-		return nil, status.ErrUnavailable
+		return nil, domain.ErrUnavailable
 	}
 	link, err := reader.handle.LinkByName(name)
 	if ctxErr := ctx.Err(); ctxErr != nil {
@@ -144,7 +144,7 @@ func (reader *Reader) readLink(ctx context.Context, name string) (netlink.Link, 
 		var missing netlink.LinkNotFoundError
 		switch {
 		case errors.As(err, &missing):
-			return nil, status.ErrNotFound
+			return nil, domain.ErrNotFound
 		case errors.Is(err, unix.EAGAIN), errors.Is(err, unix.ETIMEDOUT):
 			return nil, errors.Join(context.DeadlineExceeded, err)
 		default:
@@ -153,14 +153,14 @@ func (reader *Reader) readLink(ctx context.Context, name string) (netlink.Link, 
 	}
 	attrs := link.Attrs()
 	if link.Type() != "wireguard" || attrs.Name != name {
-		return nil, status.ErrNotFound
+		return nil, domain.ErrNotFound
 	}
 	return link, nil
 }
 
-func interfaceStatus(link netlink.Link) status.Interface {
+func interfaceStatus(link netlink.Link) domain.Interface {
 	attrs := link.Attrs()
-	return status.Interface{
+	return domain.Interface{
 		Name: attrs.Name, MTU: uint32(attrs.MTU), Up: attrs.Flags&net.FlagUp != 0,
 		Index: attrs.Index, Alias: attrs.Alias,
 	}

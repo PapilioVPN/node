@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"github.com/google/uuid"
 	"golang.org/x/sys/unix"
 )
@@ -33,10 +33,10 @@ type CheckpointStore struct {
 }
 
 type storedCheckpoint struct {
-	Version   uint8                `json:"version"`
-	BootID    string               `json:"boot_id"`
-	Namespace string               `json:"network_namespace"`
-	State     lifecycle.Checkpoint `json:"state"`
+	Version   uint8             `json:"version"`
+	BootID    string            `json:"boot_id"`
+	Namespace string            `json:"network_namespace"`
+	State     domain.Checkpoint `json:"state"`
 }
 
 func (store *CheckpointStore) Open(ctx context.Context) error {
@@ -99,43 +99,43 @@ func checkpointOwned(info os.FileInfo) bool {
 	return ok && int(stat.Uid) == os.Geteuid()
 }
 
-func (store *CheckpointStore) Load() (lifecycle.Checkpoint, error) {
+func (store *CheckpointStore) Load() (domain.Checkpoint, error) {
 	file, err := store.root.OpenFile(checkpointFile, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
 	if errors.Is(err, os.ErrNotExist) {
-		return lifecycle.Checkpoint{}, nil
+		return domain.Checkpoint{}, nil
 	}
 	if err != nil {
-		return lifecycle.Checkpoint{}, err
+		return domain.Checkpoint{}, err
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return lifecycle.Checkpoint{}, err
+		return domain.Checkpoint{}, err
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || !checkpointOwned(info) || info.Size() > checkpointLimit {
-		return lifecycle.Checkpoint{}, errInvalidCheckpoint
+		return domain.Checkpoint{}, errInvalidCheckpoint
 	}
 	data, err := io.ReadAll(io.LimitReader(file, checkpointLimit+1))
 	if err != nil {
-		return lifecycle.Checkpoint{}, err
+		return domain.Checkpoint{}, err
 	}
 	var record storedCheckpoint
 	if len(data) > checkpointLimit || json.Unmarshal(data, &record) != nil || record.Version != 1 {
-		return lifecycle.Checkpoint{}, errInvalidCheckpoint
+		return domain.Checkpoint{}, errInvalidCheckpoint
 	}
 	if record.BootID != store.bootID {
-		return lifecycle.Checkpoint{}, nil
+		return domain.Checkpoint{}, nil
 	}
 	if record.Namespace != store.namespace {
-		return lifecycle.Checkpoint{}, errors.New("wireguard recovery state belongs to another network namespace")
+		return domain.Checkpoint{}, errors.New("wireguard recovery state belongs to another network namespace")
 	}
 	if !validCheckpoint(record.State) {
-		return lifecycle.Checkpoint{}, errInvalidCheckpoint
+		return domain.Checkpoint{}, errInvalidCheckpoint
 	}
 	return record.State, nil
 }
 
-func validCheckpoint(state lifecycle.Checkpoint) bool {
+func validCheckpoint(state domain.Checkpoint) bool {
 	id, ok := strings.CutPrefix(state.Link.Alias, "papiliovpn-node:")
 	if !ok || uuid.Validate(id) != nil || state.Link.Name == "" {
 		return false
@@ -149,7 +149,7 @@ func validCheckpoint(state lifecycle.Checkpoint) bool {
 		len(state.Fixed.Addresses) > 0 && len(state.Fixed.Addresses) <= 16
 }
 
-func (store *CheckpointStore) Save(state lifecycle.Checkpoint) error {
+func (store *CheckpointStore) Save(state domain.Checkpoint) error {
 	file, err := store.root.OpenFile(checkpointPending, os.O_WRONLY|os.O_CREATE|os.O_EXCL|unix.O_NOFOLLOW, 0600)
 	if err != nil {
 		return err

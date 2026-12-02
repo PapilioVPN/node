@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	interfacesv1 "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -81,7 +81,7 @@ func assertPeerDelta(t *testing.T, f fixture, client interfacesv1.WireGuardInter
 	if got := wgOutput(t, "allowed-ips"); !strings.Contains(got, firstKey+"\t192.0.2.46/32") {
 		t.Fatal("gRPC delta missed the kernel prefix update")
 	}
-	_, err = client.ApplyPeerDelta(ctx, &interfacesv1.WireGuardApplyPeerDeltaRequest{Name: interfaceName, Remove: make([][]byte, peers.MaxPeers+1)})
+	_, err = client.ApplyPeerDelta(ctx, &interfacesv1.WireGuardApplyPeerDeltaRequest{Name: interfaceName, Remove: make([][]byte, domain.MaxPeers+1)})
 	if status.Code(err) != codes.ResourceExhausted {
 		t.Fatalf("oversized delta returned %v", err)
 	}

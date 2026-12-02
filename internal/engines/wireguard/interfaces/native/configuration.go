@@ -8,8 +8,8 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/services"
 	gennetlink "github.com/mdlayher/netlink"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
@@ -77,69 +77,69 @@ func (control *Control) readIdentity(ctx context.Context, index int) (identity d
 	return identity, nil
 }
 
-func (control *Control) UpdateConfiguration(ctx context.Context, owner lifecycle.Link, previous lifecycle.Checkpoint, desired lifecycle.Config, fields lifecycle.LiveField) (status.Interface, error) {
-	if fields&(lifecycle.LiveMTU|lifecycle.LiveAddresses) != 0 && fields&(fields-1) != 0 {
+func (control *Control) UpdateConfiguration(ctx context.Context, owner domain.Link, previous domain.Checkpoint, desired domain.Config, fields domain.LiveField) (domain.Interface, error) {
+	if fields&(domain.LiveMTU|domain.LiveAddresses) != 0 && fields&(fields-1) != 0 {
 		return control.updateCombined(ctx, owner, previous, desired, fields)
 	}
 	return control.updateConfiguration(ctx, owner, previous.Fixed, desired, fields)
 }
 
-func (control *Control) updateConfiguration(ctx context.Context, owner lifecycle.Link, previous lifecycle.FixedConfig, desired lifecycle.Config, field lifecycle.LiveField) (status.Interface, error) {
+func (control *Control) updateConfiguration(ctx context.Context, owner domain.Link, previous domain.FixedConfig, desired domain.Config, field domain.LiveField) (domain.Interface, error) {
 	link, err := control.lookup(ctx, owner)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	observed := interfaceStatus(link)
 	if !observed.Up || observed.Name != owner.Name || observed.MTU != desired.MTU {
-		return status.Interface{}, status.ErrUnavailable
+		return domain.Interface{}, domain.ErrUnavailable
 	}
-	if field == lifecycle.LiveAddresses {
+	if field == domain.LiveAddresses {
 		return control.updateAddresses(ctx, owner, link, previous.Addresses, desired.Addresses)
 	}
 	before, err := control.readIdentity(ctx, owner.Index)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	if previous.ListenPort != 0 && previous.ListenPort != before.port {
-		return status.Interface{}, status.ErrUnavailable
+		return domain.Interface{}, domain.ErrUnavailable
 	}
 	want := before
 	encoder := gennetlink.NewAttributeEncoder()
 	encoder.Uint32(unix.WGDEVICE_A_IFINDEX, uint32(owner.Index))
-	if field&lifecycle.LivePort != 0 {
+	if field&domain.LivePort != 0 {
 		want.port = desired.ListenPort
 		encoder.Uint16(unix.WGDEVICE_A_LISTEN_PORT, desired.ListenPort)
 	}
-	if field&lifecycle.LivePrivateKey != 0 {
+	if field&domain.LivePrivateKey != 0 {
 		want.publicKey = desired.PublicKey()
 		peers, err := control.ReadPeerSet(ctx, owner)
 		if err != nil {
-			return status.Interface{}, err
+			return domain.Interface{}, err
 		}
 		for _, peer := range peers.Peers {
 			if peer.PublicKey == want.publicKey {
-				return status.Interface{}, lifecycle.ErrConflict
+				return domain.Interface{}, domain.ErrConflict
 			}
 		}
 		encoder.Bytes(unix.WGDEVICE_A_PRIVATE_KEY, desired.PrivateKey[:])
 	}
 	data, err := encoder.Encode()
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	defer clear(data)
 	if err := control.prepareWireGuard(ctx, wireGuardDeadline(ctx)); err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	writeErr := control.setWireGuard(data)
 	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), socketTimeout)
 	defer cancel()
 	after, readErr := control.readIdentity(readCtx, owner.Index)
 	if readErr == nil {
-		if field&lifecycle.LivePort != 0 && desired.ListenPort == 0 && after.port != 0 && writeErr == nil {
+		if field&domain.LivePort != 0 && desired.ListenPort == 0 && after.port != 0 && writeErr == nil {
 			want.port = after.port
 		}
 		if after == want {
@@ -147,29 +147,29 @@ func (control *Control) updateConfiguration(ctx context.Context, owner lifecycle
 			if err == nil && confirmed.Up && confirmed.MTU == desired.MTU {
 				return confirmed, nil
 			}
-			return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, err)
+			return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, err)
 		}
 		if after == before {
-			return status.Interface{}, errors.Join(status.ErrUnavailable, writeErr, ctx.Err())
+			return domain.Interface{}, errors.Join(domain.ErrUnavailable, writeErr, ctx.Err())
 		}
 	}
-	return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, writeErr, readErr)
+	return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, writeErr, readErr)
 }
 
 // Apply reversible link changes before the WireGuard key/port write. Do not
 // retain a previous private key in memory or publish any intermediate state.
-func (control *Control) updateCombined(ctx context.Context, owner lifecycle.Link, previous lifecycle.Checkpoint, desired lifecycle.Config, fields lifecycle.LiveField) (status.Interface, error) {
+func (control *Control) updateCombined(ctx context.Context, owner domain.Link, previous domain.Checkpoint, desired domain.Config, fields domain.LiveField) (domain.Interface, error) {
 	current, err := control.Inspect(ctx, owner)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	if current.Name != owner.Name || !current.Up || current.MTU != previous.MTU {
-		return status.Interface{}, status.ErrUnavailable
+		return domain.Interface{}, domain.ErrUnavailable
 	}
 	var addressesChanged, mtuChanged bool
-	rollback := func(cause error) (status.Interface, error) {
+	rollback := func(cause error) (domain.Interface, error) {
 		if !addressesChanged && !mtuChanged {
-			return status.Interface{}, cause
+			return domain.Interface{}, cause
 		}
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), lifecycle.OperationTimeout)
 		defer cancel()
@@ -187,27 +187,27 @@ func (control *Control) updateCombined(ctx context.Context, owner lifecycle.Link
 			}
 		}
 		if err != nil {
-			return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, cause, err)
+			return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, cause, err)
 		}
-		return status.Interface{}, cause
+		return domain.Interface{}, cause
 	}
-	if fields&lifecycle.LiveAddresses != 0 {
+	if fields&domain.LiveAddresses != 0 {
 		stage := desired
 		stage.MTU = previous.MTU
-		current, err = control.updateConfiguration(ctx, owner, previous.Fixed, stage, lifecycle.LiveAddresses)
+		current, err = control.updateConfiguration(ctx, owner, previous.Fixed, stage, domain.LiveAddresses)
 		if err != nil {
-			return status.Interface{}, err
+			return domain.Interface{}, err
 		}
 		addressesChanged = true
 	}
-	if fields&lifecycle.LiveMTU != 0 {
+	if fields&domain.LiveMTU != 0 {
 		current, err = control.UpdateMTU(ctx, owner, previous.MTU, desired.MTU)
 		if err != nil {
 			return rollback(err)
 		}
 		mtuChanged = true
 	}
-	if deviceFields := fields & (lifecycle.LivePort | lifecycle.LivePrivateKey); deviceFields != 0 {
+	if deviceFields := fields & (domain.LivePort | domain.LivePrivateKey); deviceFields != 0 {
 		current, err = control.updateConfiguration(ctx, owner, previous.Fixed, desired, deviceFields)
 		if err != nil {
 			return rollback(err)
@@ -220,21 +220,21 @@ func addressFor(prefix netip.Prefix) *netlink.Addr {
 	return &netlink.Addr{IPNet: &net.IPNet{IP: prefix.Addr().AsSlice(), Mask: net.CIDRMask(prefix.Bits(), prefix.Addr().BitLen())}}
 }
 
-func (control *Control) updateAddresses(ctx context.Context, owner lifecycle.Link, link netlink.Link, previous, desired []netip.Prefix) (status.Interface, error) {
+func (control *Control) updateAddresses(ctx context.Context, owner domain.Link, link netlink.Link, previous, desired []netip.Prefix) (domain.Interface, error) {
 	present, err := control.route.AddrList(link, netlink.FAMILY_ALL)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	for _, prefix := range previous {
 		if !slices.ContainsFunc(present, func(addr netlink.Addr) bool { return observedPrefix(addr) == prefix }) {
-			return status.Interface{}, status.ErrUnavailable
+			return domain.Interface{}, domain.ErrUnavailable
 		}
 	}
 	for _, prefix := range desired {
 		if !slices.Contains(previous, prefix) && slices.ContainsFunc(present, func(addr netlink.Addr) bool {
 			return observedPrefix(addr).Addr() == prefix.Addr() && !slices.Contains(previous, observedPrefix(addr))
 		}) {
-			return status.Interface{}, lifecycle.ErrConflict
+			return domain.Interface{}, domain.ErrConflict
 		}
 	}
 	var added, removed []netip.Prefix
@@ -269,7 +269,7 @@ func (control *Control) updateAddresses(ctx context.Context, owner lifecycle.Lin
 		rollbackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), socketTimeout)
 		defer cancel()
 		if _, ownershipErr := control.lookup(rollbackCtx, owner); ownershipErr != nil {
-			return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, err, ownershipErr)
+			return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, err, ownershipErr)
 		}
 		var rollbackErr error
 		for _, prefix := range added {
@@ -281,25 +281,25 @@ func (control *Control) updateAddresses(ctx context.Context, owner lifecycle.Lin
 		current, listErr := control.route.AddrList(link, netlink.FAMILY_ALL)
 		rollbackErr = errors.Join(rollbackErr, listErr)
 		if listErr == nil && !matchesAddressEdit(current, previous, desired) {
-			rollbackErr = errors.Join(rollbackErr, lifecycle.ErrUnconfirmed)
+			rollbackErr = errors.Join(rollbackErr, domain.ErrUnconfirmed)
 		}
 		if rollbackErr != nil {
-			return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, err, rollbackErr)
+			return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, err, rollbackErr)
 		}
-		return status.Interface{}, errors.Join(status.ErrUnavailable, err)
+		return domain.Interface{}, errors.Join(domain.ErrUnavailable, err)
 	}
 	verify, cancel := context.WithTimeout(context.WithoutCancel(ctx), socketTimeout)
 	defer cancel()
 	confirmed, err := control.Inspect(verify, owner)
 	if err != nil || !confirmed.Up {
-		return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, err)
+		return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, err)
 	}
 	present, err = control.route.AddrList(link, netlink.FAMILY_ALL)
 	if err != nil {
-		return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, err)
+		return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, err)
 	}
 	if !matchesAddressEdit(present, desired, previous) {
-		return status.Interface{}, lifecycle.ErrUnconfirmed
+		return domain.Interface{}, domain.ErrUnconfirmed
 	}
 	return confirmed, nil
 }

@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	interfacesdomain "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	peersdomain "github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
 	"github.com/mdlayher/genetlink"
 	gennetlink "github.com/mdlayher/netlink"
 	"golang.org/x/sys/unix"
@@ -41,7 +41,7 @@ func (reader *PeerStatsReader) closeDump() error {
 	return err
 }
 
-func (reader *PeerStatsReader) ReadPeerStats(ctx context.Context, name string) (_ []traffic.PeerStats, err error) {
+func (reader *PeerStatsReader) ReadPeerStats(ctx context.Context, name string) (_ []domain.PeerStats, err error) {
 	snapshot := peerStatsSnapshot{name: name}
 	if err := reader.readSnapshot(ctx, &snapshot); err != nil {
 		return nil, err
@@ -49,39 +49,39 @@ func (reader *PeerStatsReader) ReadPeerStats(ctx context.Context, name string) (
 	return snapshot.peers, nil
 }
 
-func (reader *PeerStatsReader) ReadPeerStatsForKey(ctx context.Context, name string, key [32]byte) (traffic.PeerStats, error) {
+func (reader *PeerStatsReader) ReadPeerStatsForKey(ctx context.Context, name string, key [32]byte) (domain.PeerStats, error) {
 	snapshot := peerStatsSnapshot{name: name, target: key, targetStats: true}
 	if err := reader.readSnapshot(ctx, &snapshot); err != nil {
-		return traffic.PeerStats{}, err
+		return domain.PeerStats{}, err
 	}
 	if !snapshot.found {
-		return traffic.PeerStats{}, traffic.ErrPeerNotFound
+		return domain.PeerStats{}, domain.ErrPeerNotFound
 	}
 	return snapshot.peers[0], nil
 }
 
-func (reader *PeerStatsReader) ReadMembership(ctx context.Context, name string) ([]peers.Member, error) {
+func (reader *PeerStatsReader) ReadMembership(ctx context.Context, name string) ([]peersdomain.Member, error) {
 	snapshot := peerStatsSnapshot{name: name, membership: &peerSnapshot{publicOnly: true}}
 	if err := reader.readSnapshot(ctx, &snapshot); err != nil {
 		return nil, err
 	}
-	result := make([]peers.Member, len(snapshot.membership.peers))
+	result := make([]peersdomain.Member, len(snapshot.membership.peers))
 	for i, peer := range snapshot.membership.peers {
-		result[i] = peers.Member{PublicKey: peer.PublicKey, AllowedIPs: peer.AllowedIPs}
+		result[i] = peersdomain.Member{PublicKey: peer.PublicKey, AllowedIPs: peer.AllowedIPs}
 	}
 	return result, nil
 }
 
-func (reader *PeerStatsReader) ReadPeerTraffic(ctx context.Context, name string, key [32]byte) (traffic.PeerTrafficSample, error) {
+func (reader *PeerStatsReader) ReadPeerTraffic(ctx context.Context, name string, key [32]byte) (domain.PeerTrafficSample, error) {
 	snapshot := peerStatsSnapshot{name: name, target: key}
 	if err := reader.readSnapshot(ctx, &snapshot); err != nil {
-		return traffic.PeerTrafficSample{}, err
+		return domain.PeerTrafficSample{}, err
 	}
 	if !snapshot.found {
-		return traffic.PeerTrafficSample{}, traffic.ErrPeerNotFound
+		return domain.PeerTrafficSample{}, domain.ErrPeerNotFound
 	}
 	if snapshot.sample.LinkIndex == 0 {
-		return traffic.PeerTrafficSample{}, errPeerSnapshot
+		return domain.PeerTrafficSample{}, errPeerSnapshot
 	}
 	return snapshot.sample, nil
 }
@@ -91,11 +91,11 @@ func (reader *PeerStatsReader) readSnapshot(ctx context.Context, snapshot *peerS
 		return err
 	}
 	if !reader.mu.TryLock() {
-		return status.ErrBusy
+		return interfacesdomain.ErrBusy
 	}
 	defer reader.mu.Unlock()
 	if reader.closed {
-		return status.ErrUnavailable
+		return interfacesdomain.ErrUnavailable
 	}
 	defer func() {
 		if err != nil {
@@ -125,10 +125,10 @@ func (reader *PeerStatsReader) readSnapshot(ctx context.Context, snapshot *peerS
 		return peerStatsError(reader.dump.query(ctx, reader.family, data, snapshot.identity.decode))
 	}
 	if snapshot.membership != nil {
-		snapshot.membership.peers = make([]peers.Peer, 0, reader.dump.peerCount)
+		snapshot.membership.peers = make([]peersdomain.Peer, 0, reader.dump.peerCount)
 		snapshot.membership.allowedIPs = make([]netip.Prefix, 0, reader.dump.prefixCount)
 	} else if snapshot.target == [32]byte{} {
-		snapshot.peers = make([]traffic.PeerStats, 0, reader.dump.peerCount)
+		snapshot.peers = make([]domain.PeerStats, 0, reader.dump.peerCount)
 	}
 	if err := reader.dump.query(ctx, reader.family, data, snapshot.decode); err != nil {
 		return peerStatsError(err)
@@ -148,7 +148,7 @@ func (reader *PeerStatsReader) readSnapshot(ctx context.Context, snapshot *peerS
 func peerStatsError(err error) error {
 	switch {
 	case errors.Is(err, unix.ENODEV), errors.Is(err, unix.EOPNOTSUPP):
-		return status.ErrNotFound
+		return interfacesdomain.ErrNotFound
 	case errors.Is(err, os.ErrDeadlineExceeded):
 		return context.DeadlineExceeded
 	default:
@@ -159,9 +159,9 @@ func peerStatsError(err error) error {
 type peerStatsSnapshot struct {
 	name        string
 	seenName    bool
-	peers       []traffic.PeerStats
+	peers       []domain.PeerStats
 	target      [32]byte
-	sample      traffic.PeerTrafficSample
+	sample      domain.PeerTrafficSample
 	found       bool
 	membership  *peerSnapshot
 	identity    *deviceIdentity
@@ -218,7 +218,7 @@ func (snapshot *peerStatsSnapshot) appendPeer(data []byte) error {
 		tx
 		handshake
 	)
-	var peer traffic.PeerStats
+	var peer domain.PeerStats
 	var fields uint8
 	attributes := snapshotAttributes{remaining: data}
 	for attributes.next() {

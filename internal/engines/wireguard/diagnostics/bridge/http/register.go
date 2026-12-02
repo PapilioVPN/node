@@ -7,14 +7,13 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/events"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/probe"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/process"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	diagnosticsdomain "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/domain"
+	events "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/services"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"github.com/go-chi/chi/v5"
 )
 
-func Register(router chi.Router, logs *events.Service, runtime *process.Runtime, check *probe.Service) {
+func Register(router chi.Router, logs *events.Logs, runtime *events.Runtime, check *events.Probe) {
 	const path = "/v1/wireguard/interfaces/{name}"
 	router.Get(path+"/egress-probe", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -84,9 +83,9 @@ func interfaceName(r *http.Request) string {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, status.ErrNotFound):
-		http.Error(w, status.ErrNotFound.Error(), http.StatusNotFound)
-	case errors.Is(err, events.ErrCapacity), errors.Is(err, status.ErrBusy):
+	case errors.Is(err, domain.ErrNotFound):
+		http.Error(w, domain.ErrNotFound.Error(), http.StatusNotFound)
+	case errors.Is(err, diagnosticsdomain.ErrCapacity), errors.Is(err, domain.ErrBusy):
 		http.Error(w, err.Error(), http.StatusTooManyRequests)
 	default:
 		http.Error(w, "wireguard diagnostics unavailable", http.StatusServiceUnavailable)

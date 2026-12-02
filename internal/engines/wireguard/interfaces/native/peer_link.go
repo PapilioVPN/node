@@ -7,8 +7,7 @@ import (
 	"errors"
 	"syscall"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"github.com/mdlayher/netlink"
 	"golang.org/x/sys/unix"
 )
@@ -33,7 +32,7 @@ func openPeerLink() (*peerLinkSocket, error) {
 	return &peerLinkSocket{Conn: conn, raw: raw}, nil
 }
 
-func (socket *peerLinkSocket) check(ctx context.Context, owner lifecycle.Link) error {
+func (socket *peerLinkSocket) check(ctx context.Context, owner domain.Link) error {
 	if err := socket.SetDeadline(wireGuardDeadline(ctx)); err != nil {
 		return err
 	}
@@ -66,7 +65,7 @@ func (socket *peerLinkSocket) check(ctx context.Context, owner lifecycle.Link) e
 	}
 	address, ok := sender.(*unix.SockaddrNetlink)
 	if !ok || address.Pid != 0 || address.Groups != 0 || n <= 0 || n > len(socket.buffer) {
-		return status.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -74,24 +73,24 @@ func (socket *peerLinkSocket) check(ctx context.Context, owner lifecycle.Link) e
 	return checkPeerLinkReceipt(socket.buffer[:n], request.Header, owner)
 }
 
-func checkPeerLinkReceipt(data []byte, request netlink.Header, owner lifecycle.Link) error {
+func checkPeerLinkReceipt(data []byte, request netlink.Header, owner domain.Link) error {
 	if len(data) < unix.NLMSG_HDRLEN || int(binary.NativeEndian.Uint32(data)) != len(data) ||
 		binary.NativeEndian.Uint32(data[8:]) != request.Sequence || binary.NativeEndian.Uint32(data[12:]) != request.PID {
-		return status.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	kind := binary.NativeEndian.Uint16(data[4:])
 	body := data[unix.NLMSG_HDRLEN:]
 	if kind == unix.NLMSG_ERROR && len(body) >= 4 {
 		code := int32(binary.NativeEndian.Uint32(body))
 		if code == -int32(unix.ENODEV) {
-			return status.ErrNotFound
+			return domain.ErrNotFound
 		}
 		if code < 0 {
 			return unix.Errno(-int64(code))
 		}
 	}
 	if kind != unix.RTM_NEWLINK || len(body) < unix.SizeofIfInfomsg || int(binary.NativeEndian.Uint32(body[4:])) != owner.Index {
-		return status.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	var name, alias, linkKind []byte
 	fields := snapshotAttributes{remaining: body[unix.SizeofIfInfomsg:]}
@@ -109,18 +108,18 @@ func checkPeerLinkReceipt(data []byte, request netlink.Header, owner lifecycle.L
 				}
 			}
 			if info.err != nil {
-				return status.ErrUnavailable
+				return domain.ErrUnavailable
 			}
 		}
 	}
 	if fields.err != nil {
-		return status.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	if !bytes.Equal(bytes.TrimRight(alias, "\x00"), []byte(owner.Alias)) || !bytes.Equal(linkKind, []byte("wireguard\x00")) {
-		return lifecycle.ErrConflict
+		return domain.ErrConflict
 	}
 	if !bytes.Equal(bytes.TrimRight(name, "\x00"), []byte(owner.Name)) || binary.NativeEndian.Uint32(body[8:])&unix.IFF_UP == 0 {
-		return status.ErrUnavailable
+		return domain.ErrUnavailable
 	}
 	return nil
 }

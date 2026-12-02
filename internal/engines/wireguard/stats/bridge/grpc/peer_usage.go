@@ -4,9 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/wireguard/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,18 +25,18 @@ func (h *handlers) ResetAllPeerUsage(ctx context.Context, req *statsv1.WireGuard
 	return allUsage(h.usage.ReadAll(ctx, req.GetName(), true))
 }
 
-func singleUsage(result accounting.Single, err error) (*statsv1.WireGuardPeerUsage, error) {
+func singleUsage(result domain.Single, err error) (*statsv1.WireGuardPeerUsage, error) {
 	if err != nil {
 		return nil, trafficError(err)
 	}
 	response := &statsv1.WireGuardPeerUsage{SampledAt: sampledAt(result.SampledAt), Incomplete: result.Incomplete}
-	if result.Peer.Counters != (traffic.Counters{}) {
+	if result.Peer.Counters != (domain.Counters{}) {
 		response.Peer = usageRow(&result.Peer)
 	}
 	return response, nil
 }
 
-func allUsage(result accounting.Collection, err error) (*statsv1.WireGuardPeerUsageList, error) {
+func allUsage(result domain.Collection, err error) (*statsv1.WireGuardPeerUsageList, error) {
 	if err != nil {
 		return nil, trafficError(err)
 	}
@@ -51,7 +50,7 @@ func allUsage(result accounting.Collection, err error) (*statsv1.WireGuardPeerUs
 	return response, nil
 }
 
-func usageRow(row *accounting.Usage) *statsv1.WireGuardUsageRow {
+func usageRow(row *domain.Usage) *statsv1.WireGuardUsageRow {
 	return &statsv1.WireGuardUsageRow{PublicKey: row.PublicKey[:], RxBytes: row.RXBytes, TxBytes: row.TXBytes}
 }
 

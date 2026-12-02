@@ -8,16 +8,15 @@ import (
 	"os"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	interfacesdomain "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
 	gennetlink "github.com/mdlayher/netlink"
 	"golang.org/x/sys/unix"
 )
 
 const (
 	maxSnapshotPeers = 4096
-	maxSnapshotIPs   = maxSnapshotPeers * peers.MaxAllowedIPs
+	maxSnapshotIPs   = maxSnapshotPeers * domain.MaxAllowedIPs
 	maxPeerBatch     = 48 << 10
 )
 
@@ -25,23 +24,23 @@ var errPeerSnapshot = errors.New("wireguard peer snapshot is incomplete or excee
 
 type peerSnapshot struct {
 	self       [32]byte
-	peers      []peers.Peer
+	peers      []domain.Peer
 	allowedIPs []netip.Prefix
 	publicOnly bool
 }
 
-func (control *Control) WritePeer(ctx context.Context, link lifecycle.Link, change peers.Change) error {
-	return control.writePeerMessage(ctx, peerDeadline(ctx), link.Index, []peers.Change{change})
+func (control *Control) WritePeer(ctx context.Context, link interfacesdomain.Link, change domain.Change) error {
+	return control.writePeerMessage(ctx, peerDeadline(ctx), link.Index, []domain.Change{change})
 }
 
-func (control *Control) WritePeerChanges(ctx context.Context, link lifecycle.Link, updates, removals []peers.Change) error {
+func (control *Control) WritePeerChanges(ctx context.Context, link interfacesdomain.Link, updates, removals []domain.Change) error {
 	if err := control.writePeers(ctx, link.Index, removals); err != nil {
 		return err
 	}
 	return control.writePeers(ctx, link.Index, updates)
 }
 
-func (control *Control) CheckPeerLink(ctx context.Context, owner lifecycle.Link) error {
+func (control *Control) CheckPeerLink(ctx context.Context, owner interfacesdomain.Link) error {
 	if owner.Index > 0 && owner.Alias != "" {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -54,7 +53,7 @@ func (control *Control) CheckPeerLink(ctx context.Context, owner lifecycle.Link)
 			control.peerLink = socket
 		}
 		err := control.peerLink.check(ctx, owner)
-		if err != nil && !errors.Is(err, status.ErrNotFound) && !errors.Is(err, lifecycle.ErrConflict) {
+		if err != nil && !errors.Is(err, interfacesdomain.ErrNotFound) && !errors.Is(err, interfacesdomain.ErrConflict) {
 			// A timed-out receipt must not enter the next ownership check.
 			_ = control.peerLink.Close()
 			control.peerLink = nil
@@ -66,20 +65,20 @@ func (control *Control) CheckPeerLink(ctx context.Context, owner lifecycle.Link)
 		return err
 	}
 	if !link.Up || link.Name != owner.Name {
-		return status.ErrUnavailable
+		return interfacesdomain.ErrUnavailable
 	}
 	return nil
 }
 
-func (control *Control) ReadPeerSet(ctx context.Context, owner lifecycle.Link) (peers.Snapshot, error) {
+func (control *Control) ReadPeerSet(ctx context.Context, owner interfacesdomain.Link) (domain.Snapshot, error) {
 	snapshot, err := control.readPeers(ctx, owner.Index)
 	if errors.Is(err, os.ErrDeadlineExceeded) {
-		return peers.Snapshot{}, context.DeadlineExceeded
+		return domain.Snapshot{}, context.DeadlineExceeded
 	}
 	if err != nil {
-		return peers.Snapshot{}, err
+		return domain.Snapshot{}, err
 	}
-	return peers.Snapshot{PublicKey: snapshot.self, Peers: snapshot.peers}, nil
+	return domain.Snapshot{PublicKey: snapshot.self, Peers: snapshot.peers}, nil
 }
 
 func (control *Control) readPeers(ctx context.Context, index int) (snapshot peerSnapshot, err error) {
@@ -112,7 +111,7 @@ func (control *Control) readPeers(ctx context.Context, index int) (snapshot peer
 	}
 	dump := control.peerDump
 	// Previous counts are allocation hints. Every operation reads a fresh dump.
-	snapshot.peers = make([]peers.Peer, 0, dump.peerCount)
+	snapshot.peers = make([]domain.Peer, 0, dump.peerCount)
 	snapshot.allowedIPs = make([]netip.Prefix, 0, dump.prefixCount)
 	if err := dump.query(ctx, control.family, data, snapshot.decode); err != nil {
 		return peerSnapshot{}, err
@@ -200,36 +199,36 @@ func (snapshot *peerSnapshot) decodePeers(data []byte) error {
 	return list.err
 }
 
-func (snapshot *peerSnapshot) decodePeer(data []byte) (peers.Peer, error) {
-	var peer peers.Peer
+func (snapshot *peerSnapshot) decodePeer(data []byte) (domain.Peer, error) {
+	var peer domain.Peer
 	fields := snapshotAttributes{remaining: data}
 	for fields.next() {
 		switch fields.kind {
 		case unix.WGPEER_A_PUBLIC_KEY:
 			if err := readKey(fields.value, &peer.PublicKey); err != nil {
-				return peers.Peer{}, err
+				return domain.Peer{}, err
 			}
 		case unix.WGPEER_A_PRESHARED_KEY:
 			if snapshot.publicOnly {
 				continue
 			}
 			if err := readKey(fields.value, &peer.PresharedKey); err != nil {
-				return peers.Peer{}, err
+				return domain.Peer{}, err
 			}
 		case unix.WGPEER_A_ALLOWEDIPS:
 			prefixes := snapshotAttributes{remaining: fields.value}
 			for prefixes.next() {
 				if len(snapshot.allowedIPs) == maxSnapshotIPs {
-					return peers.Peer{}, errPeerSnapshot
+					return domain.Peer{}, errPeerSnapshot
 				}
 				prefix, err := decodeAllowedIP(prefixes.value)
 				if err != nil {
-					return peers.Peer{}, err
+					return domain.Peer{}, err
 				}
 				snapshot.allowedIPs = append(snapshot.allowedIPs, prefix)
 			}
 			if prefixes.err != nil {
-				return peers.Peer{}, prefixes.err
+				return domain.Peer{}, prefixes.err
 			}
 		}
 	}
@@ -269,7 +268,7 @@ func decodeAllowedIP(data []byte) (netip.Prefix, error) {
 	return prefix.Masked(), nil
 }
 
-func (control *Control) writePeers(ctx context.Context, index int, changes []peers.Change) error {
+func (control *Control) writePeers(ctx context.Context, index int, changes []domain.Change) error {
 	if len(changes) == 0 {
 		return nil
 	}
@@ -294,7 +293,7 @@ func (control *Control) writePeers(ctx context.Context, index int, changes []pee
 	return nil
 }
 
-func (control *Control) writePeerMessage(ctx context.Context, deadline time.Time, index int, changes []peers.Change) error {
+func (control *Control) writePeerMessage(ctx context.Context, deadline time.Time, index int, changes []domain.Change) error {
 	if err := control.prepareWireGuard(ctx, deadline); err != nil {
 		return err
 	}
@@ -324,7 +323,7 @@ func peerDeadline(ctx context.Context) time.Time {
 	return wireGuardDeadline(ctx)
 }
 
-func encodePeerChange(encoder *gennetlink.AttributeEncoder, change *peers.Change) {
+func encodePeerChange(encoder *gennetlink.AttributeEncoder, change *domain.Change) {
 	encoder.Bytes(unix.WGPEER_A_PUBLIC_KEY, change.PublicKey[:])
 	if change.Remove {
 		encoder.Uint32(unix.WGPEER_A_FLAGS, unix.WGPEER_F_REMOVE_ME)

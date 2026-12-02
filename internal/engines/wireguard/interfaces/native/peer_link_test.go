@@ -6,14 +6,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"github.com/mdlayher/netlink"
 	"golang.org/x/sys/unix"
 )
 
 func TestPeerLinkReceipt(t *testing.T) {
-	owner := lifecycle.Link{Index: 23, Name: "wg-test", Alias: "owned"}
+	owner := domain.Link{Index: 23, Name: "wg-test", Alias: "owned"}
 	request := netlink.Header{Sequence: 1, PID: 21}
 	for _, tc := range []struct {
 		name  string
@@ -21,14 +20,14 @@ func TestPeerLinkReceipt(t *testing.T) {
 		want  error
 	}{
 		{name: "ready"},
-		{name: "down", want: status.ErrUnavailable},
-		{name: "renamed", value: "wg-other", want: status.ErrUnavailable},
-		{name: "wrong-alias", value: "other", want: lifecycle.ErrConflict},
-		{name: "wrong-kind", value: "dummy", want: lifecycle.ErrConflict},
-		{name: "wrong-index", want: status.ErrUnavailable},
-		{name: "wrong-sequence", want: status.ErrUnavailable},
-		{name: "missing", want: status.ErrNotFound},
-		{name: "short", want: status.ErrUnavailable},
+		{name: "down", want: domain.ErrUnavailable},
+		{name: "renamed", value: "wg-other", want: domain.ErrUnavailable},
+		{name: "wrong-alias", value: "other", want: domain.ErrConflict},
+		{name: "wrong-kind", value: "dummy", want: domain.ErrConflict},
+		{name: "wrong-index", want: domain.ErrUnavailable},
+		{name: "wrong-sequence", want: domain.ErrUnavailable},
+		{name: "missing", want: domain.ErrNotFound},
+		{name: "short", want: domain.ErrUnavailable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			name, alias, kind := owner.Name, owner.Alias, "wireguard"

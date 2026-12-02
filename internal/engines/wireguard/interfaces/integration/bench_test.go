@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	interfacesv1 "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/native"
+	lifecycle "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/services"
 )
 
 func BenchmarkCheckpointRecovery(b *testing.B) {

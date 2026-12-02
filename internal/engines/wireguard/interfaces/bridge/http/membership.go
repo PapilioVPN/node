@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/netip"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
+	peers "github.com/PapilioVPN/node/internal/engines/wireguard/peers/services"
 )
 
 type peerMemberResponse struct {

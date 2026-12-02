@@ -7,9 +7,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	peersdomain "github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
 	"github.com/mdlayher/genetlink"
 	gennetlink "github.com/mdlayher/netlink"
 	"github.com/vishvananda/netlink"
@@ -60,23 +59,23 @@ func (control *Control) Close() error {
 	return err
 }
 
-func (control *Control) Create(ctx context.Context, owner lifecycle.Link, config lifecycle.Config) (status.Interface, error) {
+func (control *Control) Create(ctx context.Context, owner domain.Link, config domain.Config) (domain.Interface, error) {
 	if err := ctx.Err(); err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	link := &netlink.Wireguard{LinkAttrs: netlink.LinkAttrs{
 		Name: owner.Name, MTU: int(config.MTU),
 	}}
 	if err := control.route.LinkAdd(link); err != nil {
 		if errors.Is(err, unix.EEXIST) {
-			return status.Interface{}, lifecycle.ErrConflict
+			return domain.Interface{}, domain.ErrConflict
 		}
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	// Linux accepts the create request without applying IFLA_IFALIAS.
 	// Tag the index returned by LinkAdd before publishing ownership.
 	if link.Index == 0 {
-		return status.Interface{}, status.ErrUnavailable
+		return domain.Interface{}, domain.ErrUnavailable
 	}
 	owner.Index = link.Index
 	result := interfaceStatus(link)
@@ -87,9 +86,9 @@ func (control *Control) Create(ctx context.Context, owner lifecycle.Link, config
 		return result, err
 	}
 	if len(config.InitialPeers) != 0 {
-		initial := make([]peers.Change, len(config.InitialPeers))
+		initial := make([]peersdomain.Change, len(config.InitialPeers))
 		for i, peer := range config.InitialPeers {
-			initial[i] = peers.Change{Peer: peer, ReplaceAllowedIPs: true, SetPresharedKey: peer.PresharedKey != [32]byte{}}
+			initial[i] = peersdomain.Change{Peer: peer, ReplaceAllowedIPs: true, SetPresharedKey: peer.PresharedKey != [32]byte{}}
 		}
 		if err := control.writePeers(ctx, owner.Index, initial); err != nil {
 			return result, err
@@ -117,7 +116,7 @@ func (control *Control) Create(ctx context.Context, owner lifecycle.Link, config
 		return result, err
 	}
 	if !confirmed.Up || confirmed.Name != owner.Name || confirmed.MTU != config.MTU {
-		return result, status.ErrUnavailable
+		return result, domain.ErrUnavailable
 	}
 	addresses, err := control.route.AddrList(link, netlink.FAMILY_ALL)
 	if err != nil {
@@ -132,7 +131,7 @@ func (control *Control) Create(ctx context.Context, owner lifecycle.Link, config
 			}
 		}
 		if !found {
-			return result, status.ErrUnavailable
+			return result, domain.ErrUnavailable
 		}
 	}
 	if err := ctx.Err(); err != nil {
@@ -141,7 +140,7 @@ func (control *Control) Create(ctx context.Context, owner lifecycle.Link, config
 	return confirmed, nil
 }
 
-func (control *Control) configure(ctx context.Context, index int, config lifecycle.Config) error {
+func (control *Control) configure(ctx context.Context, index int, config domain.Config) error {
 	if err := control.prepareWireGuard(ctx, wireGuardDeadline(ctx)); err != nil {
 		return err
 	}
@@ -202,50 +201,50 @@ func (control *Control) setWireGuard(data []byte) error {
 	return err
 }
 
-func (control *Control) Inspect(ctx context.Context, owner lifecycle.Link) (status.Interface, error) {
+func (control *Control) Inspect(ctx context.Context, owner domain.Link) (domain.Interface, error) {
 	link, err := control.lookup(ctx, owner)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	return interfaceStatus(link), ctx.Err()
 }
 
-func (control *Control) Repair(ctx context.Context, owner lifecycle.Link, mtu uint32) (status.Interface, error) {
+func (control *Control) Repair(ctx context.Context, owner domain.Link, mtu uint32) (domain.Interface, error) {
 	link, err := control.lookup(ctx, owner)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	before := interfaceStatus(link)
 	if before.Name != owner.Name {
-		return status.Interface{}, lifecycle.ErrConflict
+		return domain.Interface{}, domain.ErrConflict
 	}
 	if before.MTU != mtu {
 		if err := control.route.LinkSetMTU(link, int(mtu)); err != nil {
-			return status.Interface{}, err
+			return domain.Interface{}, err
 		}
 	}
 	if err := ctx.Err(); err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	if !before.Up {
 		if err := control.route.LinkSetUp(link); err != nil {
-			return status.Interface{}, err
+			return domain.Interface{}, err
 		}
 	}
 	return control.Inspect(ctx, owner)
 }
 
-func (control *Control) UpdateMTU(ctx context.Context, owner lifecycle.Link, previous, desired uint32) (status.Interface, error) {
+func (control *Control) UpdateMTU(ctx context.Context, owner domain.Link, previous, desired uint32) (domain.Interface, error) {
 	link, err := control.lookup(ctx, owner)
 	if err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	before := interfaceStatus(link)
 	if !before.Up || before.Name != owner.Name || before.MTU != previous {
-		return status.Interface{}, status.ErrUnavailable
+		return domain.Interface{}, domain.ErrUnavailable
 	}
 	if err := ctx.Err(); err != nil {
-		return status.Interface{}, err
+		return domain.Interface{}, err
 	}
 	changeErr := control.route.LinkSetMTU(link, int(desired))
 	observed, readErr := control.Inspect(ctx, owner)
@@ -261,15 +260,15 @@ func (control *Control) UpdateMTU(ctx context.Context, owner lifecycle.Link, pre
 		case desired:
 			return observed, nil
 		case previous:
-			return status.Interface{}, errors.Join(status.ErrUnavailable, changeErr, ctx.Err())
+			return domain.Interface{}, errors.Join(domain.ErrUnavailable, changeErr, ctx.Err())
 		}
 	}
-	return status.Interface{}, errors.Join(lifecycle.ErrUnconfirmed, changeErr, readErr)
+	return domain.Interface{}, errors.Join(domain.ErrUnconfirmed, changeErr, readErr)
 }
 
-func (control *Control) Remove(ctx context.Context, owner lifecycle.Link) error {
+func (control *Control) Remove(ctx context.Context, owner domain.Link) error {
 	link, err := control.lookup(ctx, owner)
-	if errors.Is(err, status.ErrNotFound) {
+	if errors.Is(err, domain.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
@@ -284,7 +283,7 @@ func (control *Control) Remove(ctx context.Context, owner lifecycle.Link) error 
 	return nil
 }
 
-func (control *Control) lookup(ctx context.Context, owner lifecycle.Link) (netlink.Link, error) {
+func (control *Control) lookup(ctx context.Context, owner domain.Link) (netlink.Link, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -298,11 +297,11 @@ func (control *Control) lookup(ctx context.Context, owner lifecycle.Link) (netli
 	var missing netlink.LinkNotFoundError
 	switch {
 	case errors.As(err, &missing), errors.Is(err, unix.ENODEV):
-		return nil, status.ErrNotFound
+		return nil, domain.ErrNotFound
 	case err != nil:
 		return nil, err
 	case owner.Alias != "" && (link.Type() != "wireguard" || link.Attrs().Alias != owner.Alias):
-		return nil, lifecycle.ErrConflict
+		return nil, domain.ErrConflict
 	default:
 		return link, nil
 	}

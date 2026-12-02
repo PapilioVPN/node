@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/buildinfo"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"golang.org/x/sys/unix"
 )
 
-func Versions() status.Versions {
-	versions := status.Versions{Node: buildinfo.Version}
+func Versions() domain.Versions {
+	versions := domain.Versions{Node: buildinfo.Version}
 	var uts unix.Utsname
 	if unix.Uname(&uts) == nil {
 		versions.Kernel = unix.ByteSliceToString(uts.Release[:])

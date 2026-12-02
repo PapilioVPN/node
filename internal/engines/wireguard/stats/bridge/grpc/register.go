@@ -7,10 +7,10 @@ import (
 	"context"
 	"errors"
 
-	interfacestatus "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
-	statsv1 "github.com/PapilioVPN/node/internal/engines/wireguard/stats/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	interfacesdomain "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,11 +18,11 @@ import (
 
 type handlers struct {
 	statsv1.UnimplementedWireGuardStatsServiceServer
-	service *traffic.Service
-	usage   *accounting.Service
+	service *traffic.Traffic
+	usage   *traffic.Accounting
 }
 
-func Register(server grpc.ServiceRegistrar, service *traffic.Service, usage *accounting.Service) {
+func Register(server grpc.ServiceRegistrar, service *traffic.Traffic, usage *traffic.Accounting) {
 	statsv1.RegisterWireGuardStatsServiceServer(server, &handlers{service: service, usage: usage})
 }
 
@@ -50,14 +50,14 @@ func (h *handlers) ResetInterfaceUsage(ctx context.Context, req *statsv1.WireGua
 	return usageResponse(h.service.ResetInterfaceUsage(ctx, req.GetName()))
 }
 
-func usageResponse(counters traffic.Counters, err error) (*statsv1.WireGuardInterfaceUsage, error) {
+func usageResponse(counters domain.Counters, err error) (*statsv1.WireGuardInterfaceUsage, error) {
 	if err != nil {
 		return nil, trafficError(err)
 	}
 	return &statsv1.WireGuardInterfaceUsage{RxBytes: counters.RXBytes, TxBytes: counters.TXBytes}, nil
 }
 
-func peerResponse(counters traffic.Counters, err error) (*statsv1.WireGuardPeerTraffic, error) {
+func peerResponse(counters domain.Counters, err error) (*statsv1.WireGuardPeerTraffic, error) {
 	if err != nil {
 		return nil, trafficError(err)
 	}
@@ -66,13 +66,13 @@ func peerResponse(counters traffic.Counters, err error) (*statsv1.WireGuardPeerT
 
 func trafficError(err error) error {
 	switch {
-	case errors.Is(err, traffic.ErrInvalidPeerKey):
-		return status.Error(codes.InvalidArgument, traffic.ErrInvalidPeerKey.Error())
-	case errors.Is(err, traffic.ErrPeerNotFound), errors.Is(err, interfacestatus.ErrNotFound):
+	case errors.Is(err, domain.ErrInvalidPeerKey):
+		return status.Error(codes.InvalidArgument, domain.ErrInvalidPeerKey.Error())
+	case errors.Is(err, domain.ErrPeerNotFound), errors.Is(err, interfacesdomain.ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, interfacestatus.ErrBusy), errors.Is(err, traffic.ErrResetCapacity):
+	case errors.Is(err, interfacesdomain.ErrBusy), errors.Is(err, domain.ErrResetCapacity):
 		return status.Error(codes.ResourceExhausted, err.Error())
-	case errors.Is(err, traffic.ErrResetDisabled), errors.Is(err, traffic.ErrLinkResetDisabled):
+	case errors.Is(err, domain.ErrResetDisabled), errors.Is(err, domain.ErrLinkResetDisabled):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, context.Canceled):
 		return status.Error(codes.Canceled, "wireguard request canceled")

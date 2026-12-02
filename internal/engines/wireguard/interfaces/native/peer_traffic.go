@@ -3,7 +3,7 @@ package native
 import (
 	"encoding/binary"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
 	"golang.org/x/sys/unix"
 )
 
@@ -43,26 +43,26 @@ func (snapshot *peerStatsSnapshot) selectTraffic(data []byte) error {
 	return list.err
 }
 
-func decodePeerTraffic(data []byte) (traffic.Counters, error) {
-	var counters traffic.Counters
+func decodePeerTraffic(data []byte) (domain.Counters, error) {
+	var counters domain.Counters
 	var rx, tx bool
 	fields := snapshotAttributes{remaining: data}
 	for fields.next() {
 		switch fields.kind {
 		case unix.WGPEER_A_RX_BYTES:
 			if len(fields.value) != 8 || rx {
-				return traffic.Counters{}, errPeerSnapshot
+				return domain.Counters{}, errPeerSnapshot
 			}
 			counters.RXBytes, rx = binary.NativeEndian.Uint64(fields.value), true
 		case unix.WGPEER_A_TX_BYTES:
 			if len(fields.value) != 8 || tx {
-				return traffic.Counters{}, errPeerSnapshot
+				return domain.Counters{}, errPeerSnapshot
 			}
 			counters.TXBytes, tx = binary.NativeEndian.Uint64(fields.value), true
 		}
 	}
 	if fields.err != nil || !rx || !tx {
-		return traffic.Counters{}, errPeerSnapshot
+		return domain.Counters{}, errPeerSnapshot
 	}
 	return counters, nil
 }

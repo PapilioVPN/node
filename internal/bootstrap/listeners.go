@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/PapilioVPN/node/internal/engines/hysteria"
-	wgevents "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/events"
+	wgevents "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/services"
 	live "github.com/PapilioVPN/node/internal/engines/xray/logs/services"
 	"github.com/PapilioVPN/node/internal/management/bridge"
 	"github.com/PapilioVPN/node/internal/settings"
@@ -24,7 +24,7 @@ func registerListeners(
 	httpServer *http.Server,
 	grpcServer *grpc.Server,
 	xrayLogs *live.Service,
-	wireguardLogs *wgevents.Service,
+	wireguardLogs *wgevents.Logs,
 	hysteriaEngine *hysteria.Engine,
 ) {
 	listeners := bridge.NewListeners(httpServer, grpcServer, config.GRPCAddress, readiness, logger, func() {

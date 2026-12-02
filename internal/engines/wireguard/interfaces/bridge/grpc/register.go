@@ -7,11 +7,12 @@ import (
 	"context"
 	"errors"
 
-	interfacesv1 "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
-	interfacestatus "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc/proto/v1"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	interfacestatus "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/services"
+	peersdomain "github.com/PapilioVPN/node/internal/engines/wireguard/peers/domain"
+	peers "github.com/PapilioVPN/node/internal/engines/wireguard/peers/services"
+	traffic "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,14 +22,14 @@ import (
 
 type handlers struct {
 	interfacesv1.UnimplementedWireGuardInterfacesServiceServer
-	service    *interfacestatus.Service
-	peerStats  *traffic.Service
-	managed    *lifecycle.Service
-	validator  *lifecycle.Validator
+	service    *interfacestatus.Status
+	peerStats  *traffic.Traffic
+	managed    *interfacestatus.Service
+	validator  *interfacestatus.Validator
 	membership *peers.Membership
 }
 
-func Register(server grpc.ServiceRegistrar, service *interfacestatus.Service, peerStats *traffic.Service, managed *lifecycle.Service, validator *lifecycle.Validator, membership *peers.Membership) {
+func Register(server grpc.ServiceRegistrar, service *interfacestatus.Status, peerStats *traffic.Traffic, managed *interfacestatus.Service, validator *interfacestatus.Validator, membership *peers.Membership) {
 	interfacesv1.RegisterWireGuardInterfacesServiceServer(server, &handlers{
 		service: service, peerStats: peerStats, managed: managed, validator: validator, membership: membership,
 	})
@@ -91,7 +92,7 @@ func (h *handlers) ValidateConfig(ctx context.Context, req *interfacesv1.WireGua
 		return nil, readError(err)
 	}
 	return &interfacesv1.WireGuardConfigValidation{
-		Valid: issue == lifecycle.ConfigIssueNone,
+		Valid: issue == domain.ConfigIssueNone,
 		Issue: interfacesv1.WireGuardConfigIssue(issue),
 	}, nil
 }
@@ -102,19 +103,19 @@ func (h *handlers) SyncPeers(ctx context.Context, req *interfacesv1.WireGuardSyn
 	}
 	desired := req.GetDesired()
 	if desired == nil {
-		return nil, readError(peers.ErrInvalid)
+		return nil, readError(peersdomain.ErrInvalid)
 	}
-	if len(desired.GetPeers()) > peers.MaxPeers {
-		return nil, readError(peers.ErrTooMany)
+	if len(desired.GetPeers()) > peersdomain.MaxPeers {
+		return nil, readError(peersdomain.ErrTooMany)
 	}
-	input := make([]peers.Input, len(desired.GetPeers()))
+	input := make([]peersdomain.Input, len(desired.GetPeers()))
 	for i, peer := range desired.GetPeers() {
 		input[i] = peerInput(peer)
 	}
 	return peerResult(h.managed.SyncPeers(ctx, req.GetName(), input, req.GetReconcile()))
 }
 
-func response(result interfacestatus.Interface) *interfacesv1.WireGuardInterfaceStatus {
+func response(result domain.Interface) *interfacesv1.WireGuardInterfaceStatus {
 	reply := &interfacesv1.WireGuardInterfaceStatus{Name: result.Name, Mtu: result.MTU, Up: result.Up}
 	reply.NodeVersion, reply.KernelRelease, reply.WireguardToolsVersion = result.Versions.Node, result.Versions.Kernel, result.Versions.Tools
 	reply.Recreated = result.Recreated
@@ -143,31 +144,31 @@ func response(result interfacestatus.Interface) *interfacesv1.WireGuardInterface
 
 func readError(err error) error {
 	switch {
-	case errors.Is(err, peers.ErrInvalid):
-		return status.Error(codes.InvalidArgument, peers.ErrInvalid.Error())
-	case errors.Is(err, peers.ErrTooMany):
-		return status.Error(codes.ResourceExhausted, peers.ErrTooMany.Error())
-	case errors.Is(err, peers.ErrUnconfirmed):
-		return status.Error(codes.Unavailable, peers.ErrUnconfirmed.Error())
-	case errors.Is(err, peers.ErrPrefixConflict), errors.Is(err, peers.ErrCapacity):
+	case errors.Is(err, peersdomain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, peersdomain.ErrInvalid.Error())
+	case errors.Is(err, peersdomain.ErrTooMany):
+		return status.Error(codes.ResourceExhausted, peersdomain.ErrTooMany.Error())
+	case errors.Is(err, peersdomain.ErrUnconfirmed):
+		return status.Error(codes.Unavailable, peersdomain.ErrUnconfirmed.Error())
+	case errors.Is(err, peersdomain.ErrPrefixConflict), errors.Is(err, peersdomain.ErrCapacity):
 		return status.Error(codes.FailedPrecondition, err.Error())
-	case errors.Is(err, lifecycle.ErrConflict):
-		return status.Error(codes.FailedPrecondition, lifecycle.ErrConflict.Error())
-	case errors.Is(err, lifecycle.ErrInvalid):
-		return status.Error(codes.InvalidArgument, lifecycle.ErrInvalid.Error())
-	case errors.Is(err, lifecycle.ErrTooLarge):
-		return status.Error(codes.ResourceExhausted, lifecycle.ErrTooLarge.Error())
-	case errors.Is(err, lifecycle.ErrUnconfirmed):
-		return status.Error(codes.Unavailable, lifecycle.ErrUnconfirmed.Error())
-	case errors.Is(err, interfacestatus.ErrNotFound):
-		return status.Error(codes.NotFound, interfacestatus.ErrNotFound.Error())
-	case errors.Is(err, interfacestatus.ErrBusy):
-		return status.Error(codes.ResourceExhausted, interfacestatus.ErrBusy.Error())
+	case errors.Is(err, domain.ErrConflict):
+		return status.Error(codes.FailedPrecondition, domain.ErrConflict.Error())
+	case errors.Is(err, domain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, domain.ErrInvalid.Error())
+	case errors.Is(err, domain.ErrTooLarge):
+		return status.Error(codes.ResourceExhausted, domain.ErrTooLarge.Error())
+	case errors.Is(err, domain.ErrUnconfirmed):
+		return status.Error(codes.Unavailable, domain.ErrUnconfirmed.Error())
+	case errors.Is(err, domain.ErrNotFound):
+		return status.Error(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, domain.ErrBusy):
+		return status.Error(codes.ResourceExhausted, domain.ErrBusy.Error())
 	case errors.Is(err, context.Canceled):
 		return status.Error(codes.Canceled, "wireguard request canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.Error(codes.DeadlineExceeded, "wireguard status deadline exceeded")
 	default:
-		return status.Error(codes.Unavailable, interfacestatus.ErrUnavailable.Error())
+		return status.Error(codes.Unavailable, domain.ErrUnavailable.Error())
 	}
 }

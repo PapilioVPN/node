@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
+	accounting "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 )
 
 type observedEndpoint struct {
@@ -14,7 +14,7 @@ type observedEndpoint struct {
 	LastActiveAt time.Time  `json:"last_active_at"`
 }
 
-func peerActivity(service *accounting.Service, endpoints bool) http.HandlerFunc {
+func peerActivity(service *accounting.Accounting, endpoints bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		key, err := peerKey(r)

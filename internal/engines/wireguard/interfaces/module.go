@@ -6,21 +6,17 @@ import (
 	"errors"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/events"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/probe"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/process"
-	"github.com/PapilioVPN/node/internal/shared/utils"
-
+	events "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/services"
 	bridgegrpc "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/grpc"
 	bridgehttp "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/bridge/http"
-	wglifecycle "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/native"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/routing"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	wglifecycle "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/services"
+	peers "github.com/PapilioVPN/node/internal/engines/wireguard/peers/services"
+	routing "github.com/PapilioVPN/node/internal/engines/wireguard/routing/services"
+	traffic "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 	"github.com/PapilioVPN/node/internal/settings"
+	"github.com/PapilioVPN/node/internal/shared/utils"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"
 	"google.golang.org/grpc"
@@ -28,7 +24,7 @@ import (
 
 var Module = fx.Module("wireguard-interfaces", fx.Invoke(register))
 
-func register(lifecycle fx.Lifecycle, config settings.WireGuard, router *chi.Mux, server *grpc.Server, peerStats *traffic.Service, usage *accounting.Service, logs *events.Service, runtime *process.Runtime, egress *probe.Service, routeService *routing.Service, activity *utils.LastSeen) error {
+func register(lifecycle fx.Lifecycle, config settings.WireGuard, router *chi.Mux, server *grpc.Server, peerStats *traffic.Traffic, usage *traffic.Accounting, logs *events.Logs, runtime *events.Runtime, egress *events.Probe, routeService *routing.Service, activity *utils.LastSeen) error {
 	if !config.Enabled() {
 		return nil
 	}
@@ -39,8 +35,8 @@ func register(lifecycle fx.Lifecycle, config settings.WireGuard, router *chi.Mux
 	reader := new(native.Reader)
 	lifecycle.Append(fx.Hook{OnStart: reader.Open, OnStop: reader.Close})
 	var managed *wglifecycle.Service
-	var appliedHash func(status.Interface) string
-	var readLease func(status.Interface) time.Time
+	var appliedHash func(domain.Interface) string
+	var readLease func(domain.Interface) time.Time
 	if config.Managed {
 		control := new(native.Control)
 		var store wglifecycle.CheckpointStore
@@ -78,7 +74,7 @@ func register(lifecycle fx.Lifecycle, config settings.WireGuard, router *chi.Mux
 	}
 	deviceReader := new(native.PeerStatsReader)
 	lifecycle.Append(fx.Hook{OnStop: deviceReader.Close})
-	service := status.New(config.Interface, reader, appliedHash, func(ctx context.Context, link status.Interface) (status.Configuration, error) {
+	service := wglifecycle.NewStatus(config.Interface, reader, appliedHash, func(ctx context.Context, link domain.Interface) (domain.Configuration, error) {
 		return reader.ReadConfiguration(ctx, link, deviceReader)
 	}).WithObservation(native.Versions(), readLease)
 	membership := peers.NewMembership(config.Interface, deviceReader)

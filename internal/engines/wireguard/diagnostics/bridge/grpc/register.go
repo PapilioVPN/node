@@ -6,11 +6,10 @@ import (
 	"context"
 	"errors"
 
-	diagnosticsv1 "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/events"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/probe"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/process"
-	linkstatus "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/bridge/grpc/proto/v1"
+	diagnosticsdomain "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/domain"
+	events "github.com/PapilioVPN/node/internal/engines/wireguard/diagnostics/services"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -30,12 +29,12 @@ func TransportContext(ctx context.Context, info *tap.Info) (context.Context, err
 
 type handlers struct {
 	diagnosticsv1.UnimplementedWireGuardDiagnosticsServiceServer
-	logs    *events.Service
-	runtime *process.Runtime
-	probe   *probe.Service
+	logs    *events.Logs
+	runtime *events.Runtime
+	probe   *events.Probe
 }
 
-func Register(server grpc.ServiceRegistrar, logs *events.Service, runtime *process.Runtime, check *probe.Service) {
+func Register(server grpc.ServiceRegistrar, logs *events.Logs, runtime *events.Runtime, check *events.Probe) {
 	diagnosticsv1.RegisterWireGuardDiagnosticsServiceServer(server, &handlers{logs: logs, runtime: runtime, probe: check})
 }
 
@@ -87,9 +86,9 @@ func (h *handlers) GetRuntimeStats(ctx context.Context, req *diagnosticsv1.WireG
 
 func rpcError(err error) error {
 	switch {
-	case errors.Is(err, linkstatus.ErrNotFound):
-		return status.Error(codes.NotFound, linkstatus.ErrNotFound.Error())
-	case errors.Is(err, events.ErrCapacity), errors.Is(err, linkstatus.ErrBusy):
+	case errors.Is(err, domain.ErrNotFound):
+		return status.Error(codes.NotFound, domain.ErrNotFound.Error())
+	case errors.Is(err, diagnosticsdomain.ErrCapacity), errors.Is(err, domain.ErrBusy):
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()

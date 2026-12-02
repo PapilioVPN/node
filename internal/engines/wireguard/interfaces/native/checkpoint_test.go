@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/lifecycle"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
 	"golang.org/x/sys/unix"
 )
 
@@ -24,7 +24,7 @@ func TestCheckpointStoreScope(t *testing.T) {
 	if err := second.Open(t.Context()); !errors.Is(err, unix.EWOULDBLOCK) {
 		t.Fatalf("second owner got %v, expected directory lock conflict", err)
 	}
-	intent := lifecycle.Checkpoint{Link: lifecycle.Link{Name: "wg0", Alias: "papiliovpn-node:91e802b0-7268-4a97-9cec-5b5a8db38a5a"}}
+	intent := domain.Checkpoint{Link: domain.Link{Name: "wg0", Alias: "papiliovpn-node:91e802b0-7268-4a97-9cec-5b5a8db38a5a"}}
 	if err := store.Save(intent); err != nil {
 		t.Fatal(err)
 	}

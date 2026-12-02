@@ -9,13 +9,13 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/accounting"
-	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/traffic"
+	interfacesdomain "github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/domain"
+	"github.com/PapilioVPN/node/internal/engines/wireguard/stats/domain"
+	traffic "github.com/PapilioVPN/node/internal/engines/wireguard/stats/services"
 	"github.com/go-chi/chi/v5"
 )
 
-func Register(router chi.Router, service *traffic.Service, usage *accounting.Service) {
+func Register(router chi.Router, service *traffic.Traffic, usage *traffic.Accounting) {
 	const path = "/v1/wireguard/interfaces/{name}"
 	router.Get(path+"/traffic", linkTraffic(service.GetInterfaceTraffic))
 	router.Get(path+"/usage", linkTraffic(service.GetInterfaceUsage))
@@ -30,7 +30,7 @@ func Register(router chi.Router, service *traffic.Service, usage *accounting.Ser
 	router.Get(path+"/peers/{key}/endpoint-ips", peerActivity(usage, true))
 }
 
-func linkTraffic(read func(context.Context, string) (traffic.Counters, error)) http.HandlerFunc {
+func linkTraffic(read func(context.Context, string) (domain.Counters, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		counters, err := read(r.Context(), interfaceName(r))
@@ -46,7 +46,7 @@ func interfaceName(r *http.Request) string {
 	return name
 }
 
-func peerTraffic(read func(context.Context, string, []byte) (traffic.Counters, error)) http.HandlerFunc {
+func peerTraffic(read func(context.Context, string, []byte) (domain.Counters, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		key, err := peerKey(r)
@@ -62,16 +62,16 @@ func peerTraffic(read func(context.Context, string, []byte) (traffic.Counters, e
 func peerKey(r *http.Request) ([]byte, error) {
 	encoded := chi.URLParam(r, "key")
 	if len(encoded) != base64.RawURLEncoding.EncodedLen(32) {
-		return nil, traffic.ErrInvalidPeerKey
+		return nil, domain.ErrInvalidPeerKey
 	}
 	key, err := base64.RawURLEncoding.Strict().DecodeString(encoded)
 	if err != nil {
-		return nil, traffic.ErrInvalidPeerKey
+		return nil, domain.ErrInvalidPeerKey
 	}
 	return key, nil
 }
 
-func writeCounters(w http.ResponseWriter, counters traffic.Counters, err error) {
+func writeCounters(w http.ResponseWriter, counters domain.Counters, err error) {
 	if err != nil {
 		writeError(w, err)
 		return
@@ -85,13 +85,13 @@ func writeCounters(w http.ResponseWriter, counters traffic.Counters, err error) 
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, traffic.ErrInvalidPeerKey):
-		http.Error(w, traffic.ErrInvalidPeerKey.Error(), http.StatusBadRequest)
-	case errors.Is(err, traffic.ErrPeerNotFound), errors.Is(err, status.ErrNotFound):
+	case errors.Is(err, domain.ErrInvalidPeerKey):
+		http.Error(w, domain.ErrInvalidPeerKey.Error(), http.StatusBadRequest)
+	case errors.Is(err, domain.ErrPeerNotFound), errors.Is(err, interfacesdomain.ErrNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
-	case errors.Is(err, traffic.ErrResetCapacity), errors.Is(err, status.ErrBusy):
+	case errors.Is(err, domain.ErrResetCapacity), errors.Is(err, interfacesdomain.ErrBusy):
 		http.Error(w, err.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, traffic.ErrResetDisabled), errors.Is(err, traffic.ErrLinkResetDisabled):
+	case errors.Is(err, domain.ErrResetDisabled), errors.Is(err, domain.ErrLinkResetDisabled):
 		http.Error(w, err.Error(), http.StatusConflict)
 	case errors.Is(err, context.DeadlineExceeded):
 		http.Error(w, "wireguard traffic deadline exceeded", http.StatusGatewayTimeout)
