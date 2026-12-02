@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -38,16 +38,16 @@ func TestUnacknowledgedMutationFencesExecution(t *testing.T) {
 	if err := client.OverrideBalancerTarget(canceled, "primary", "pool", "out"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("pre-dispatch cancellation = %v", err)
 	}
-	if err := client.OverrideBalancerTarget(t.Context(), "primary", "missing", "out"); !errors.Is(err, state.ErrBalancerNotFound) {
+	if err := client.OverrideBalancerTarget(t.Context(), "primary", "missing", "out"); !errors.Is(err, domain.ErrBalancerNotFound) {
 		t.Fatalf("known rejection = %v", err)
 	}
-	if err := client.OverrideBalancerTarget(t.Context(), "primary", "pool", "out"); !errors.Is(err, state.ErrMutationUnknown) {
+	if err := client.OverrideBalancerTarget(t.Context(), "primary", "pool", "out"); !errors.Is(err, domain.ErrMutationUnknown) {
 		t.Fatalf("lost acknowledgement = %v", err)
 	}
-	if err := client.OverrideBalancerTarget(t.Context(), "primary", "pool", ""); !errors.Is(err, state.ErrMutationFenced) {
+	if err := client.OverrideBalancerTarget(t.Context(), "primary", "pool", ""); !errors.Is(err, domain.ErrMutationFenced) {
 		t.Fatalf("mutation after uncertain effect = %v", err)
 	}
-	if err := client.RemoveRoutingRule(t.Context(), "primary", "rule"); !errors.Is(err, state.ErrMutationFenced) {
+	if err := client.RemoveRoutingRule(t.Context(), "primary", "rule"); !errors.Is(err, domain.ErrMutationFenced) {
 		t.Fatalf("rule removal after uncertain override = %v", err)
 	}
 	if got := applied.Load(); got != 1 {
@@ -87,7 +87,7 @@ func TestRuleMutationCannotOverlapOverride(t *testing.T) {
 	}
 	err := client.RemoveRoutingRule(ctx, "primary", "rule")
 	close(release)
-	if !errors.Is(err, state.ErrMutationBusy) {
+	if !errors.Is(err, domain.ErrMutationBusy) {
 		t.Fatalf("overlapping rule removal = %v", err)
 	}
 	if err := <-result; err != nil {

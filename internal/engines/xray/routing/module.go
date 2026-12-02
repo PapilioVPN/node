@@ -5,8 +5,8 @@ import (
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/grpc"
 	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/http"
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/native"
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/native"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/services"
 	"github.com/PapilioVPN/node/internal/settings"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/fx"
@@ -19,7 +19,7 @@ func register(config settings.Xray, instance *lifecycle.Service, router *chi.Mux
 	if !config.Enabled() {
 		return
 	}
-	service := state.New(native.New(instance))
+	service := services.New(native.New(instance))
 	http.Register(router, service)
 	grpc.Register(server, service)
 }

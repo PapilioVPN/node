@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 package papiliovpn.xray.native;
-option go_package = "github.com/PapilioVPN/node/internal/engines/xray/routing/native";
+option go_package = "github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/native";
 
 // Wire projections for Xray v26.11.9. The native Go module requires a
 // newer toolchain than Node's build pin.

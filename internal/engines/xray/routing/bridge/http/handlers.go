@@ -11,7 +11,8 @@ import (
 	"net/url"
 
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/services"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -24,7 +25,7 @@ type balancerInfo struct {
 	ReportedTargets *balancerTargets `json:"reported_targets,omitempty"`
 }
 
-func Register(router chi.Router, service *state.Service) {
+func Register(router chi.Router, service *services.Service) {
 	const base = "/v1/xray/instances/{id}/routing"
 	router.Post(base+"/tests", testRoute(service))
 	router.Post(base+"/rules", addRule(service))
@@ -44,7 +45,7 @@ func Register(router chi.Router, service *state.Service) {
 		w.Header().Set("Cache-Control", "no-store")
 		values, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil || len(values["tag"]) != 1 {
-			writeError(w, state.ErrInvalid)
+			writeError(w, domain.ErrInvalid)
 			return
 		}
 		info, err := service.GetBalancerInfo(r.Context(), chi.URLParam(r, "id"), values.Get("tag"))
@@ -76,15 +77,15 @@ type routeSelection struct {
 	OutboundGroupTags []string `json:"outbound_group_tags,omitempty"`
 }
 
-func testRoute(service *state.Service) http.HandlerFunc {
+func testRoute(service *services.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		var probe *routeProbe
 		if !decodeJSON(w, r, &probe) || probe == nil {
-			writeError(w, state.ErrInvalid)
+			writeError(w, domain.ErrInvalid)
 			return
 		}
-		selection, err := service.TestRoute(r.Context(), chi.URLParam(r, "id"), state.RouteProbe(*probe))
+		selection, err := service.TestRoute(r.Context(), chi.URLParam(r, "id"), domain.RouteProbe(*probe))
 		if err != nil {
 			writeError(w, err)
 			return
@@ -93,7 +94,7 @@ func testRoute(service *state.Service) http.HandlerFunc {
 	}
 }
 
-func overrideBalancer(service *state.Service) http.HandlerFunc {
+func overrideBalancer(service *services.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		values, err := url.ParseQuery(r.URL.RawQuery)
@@ -101,7 +102,7 @@ func overrideBalancer(service *state.Service) http.HandlerFunc {
 			Target *string `json:"target"`
 		}
 		if err != nil || len(values["tag"]) != 1 || !decodeJSON(w, r, &body) {
-			writeError(w, state.ErrInvalid)
+			writeError(w, domain.ErrInvalid)
 			return
 		}
 		if err := service.OverrideBalancerTarget(r.Context(), chi.URLParam(r, "id"), values.Get("tag"), body.Target); err != nil {
@@ -131,31 +132,31 @@ func writeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, lifecycle.ErrNotFound):
 		http.Error(w, lifecycle.ErrNotFound.Error(), http.StatusNotFound)
-	case errors.Is(err, state.ErrBalancerNotFound):
-		http.Error(w, state.ErrBalancerNotFound.Error(), http.StatusNotFound)
-	case errors.Is(err, state.ErrRuleExists):
-		http.Error(w, state.ErrRuleExists.Error(), http.StatusConflict)
-	case errors.Is(err, state.ErrNoRoute):
-		http.Error(w, state.ErrNoRoute.Error(), http.StatusNotFound)
-	case errors.Is(err, state.ErrMutationUnknown):
-		http.Error(w, state.ErrMutationUnknown.Error(), http.StatusBadGateway)
-	case errors.Is(err, state.ErrMutationFenced):
-		http.Error(w, state.ErrMutationFenced.Error(), http.StatusConflict)
-	case errors.Is(err, state.ErrMutationBusy):
-		http.Error(w, state.ErrMutationBusy.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, state.ErrUnsupported):
-		http.Error(w, state.ErrUnsupported.Error(), http.StatusNotImplemented)
-	case errors.Is(err, state.ErrInvalid):
-		http.Error(w, state.ErrInvalid.Error(), http.StatusBadRequest)
-	case errors.Is(err, state.ErrBusy):
-		http.Error(w, state.ErrBusy.Error(), http.StatusTooManyRequests)
-	case errors.Is(err, state.ErrTooLarge):
-		http.Error(w, state.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
+	case errors.Is(err, domain.ErrBalancerNotFound):
+		http.Error(w, domain.ErrBalancerNotFound.Error(), http.StatusNotFound)
+	case errors.Is(err, domain.ErrRuleExists):
+		http.Error(w, domain.ErrRuleExists.Error(), http.StatusConflict)
+	case errors.Is(err, domain.ErrNoRoute):
+		http.Error(w, domain.ErrNoRoute.Error(), http.StatusNotFound)
+	case errors.Is(err, domain.ErrMutationUnknown):
+		http.Error(w, domain.ErrMutationUnknown.Error(), http.StatusBadGateway)
+	case errors.Is(err, domain.ErrMutationFenced):
+		http.Error(w, domain.ErrMutationFenced.Error(), http.StatusConflict)
+	case errors.Is(err, domain.ErrMutationBusy):
+		http.Error(w, domain.ErrMutationBusy.Error(), http.StatusTooManyRequests)
+	case errors.Is(err, domain.ErrUnsupported):
+		http.Error(w, domain.ErrUnsupported.Error(), http.StatusNotImplemented)
+	case errors.Is(err, domain.ErrInvalid):
+		http.Error(w, domain.ErrInvalid.Error(), http.StatusBadRequest)
+	case errors.Is(err, domain.ErrBusy):
+		http.Error(w, domain.ErrBusy.Error(), http.StatusTooManyRequests)
+	case errors.Is(err, domain.ErrTooLarge):
+		http.Error(w, domain.ErrTooLarge.Error(), http.StatusUnprocessableEntity)
 	case errors.Is(err, context.Canceled):
 		http.Error(w, "Xray routing request canceled", http.StatusRequestTimeout)
 	case errors.Is(err, context.DeadlineExceeded):
 		http.Error(w, "Xray routing request deadline exceeded", http.StatusGatewayTimeout)
 	default:
-		http.Error(w, state.ErrUnavailable.Error(), http.StatusServiceUnavailable)
+		http.Error(w, domain.ErrUnavailable.Error(), http.StatusServiceUnavailable)
 	}
 }

@@ -8,7 +8,8 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/xray/instances/lifecycle"
 	routingv1 "github.com/PapilioVPN/node/internal/engines/xray/routing/bridge/grpc/proto/v1"
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -17,10 +18,10 @@ import (
 
 type handlers struct {
 	routingv1.UnimplementedXrayRoutingServiceServer
-	service *state.Service
+	service *services.Service
 }
 
-func Register(server grpc.ServiceRegistrar, service *state.Service) {
+func Register(server grpc.ServiceRegistrar, service *services.Service) {
 	routingv1.RegisterXrayRoutingServiceServer(server, &handlers{service: service})
 }
 
@@ -52,7 +53,7 @@ func (h *handlers) GetBalancerInfo(ctx context.Context, req *routingv1.XrayBalan
 }
 
 func (h *handlers) TestRoute(ctx context.Context, req *routingv1.XrayTestRouteRequest) (*routingv1.XrayRouteSelection, error) {
-	probe := state.RouteProbe{
+	probe := domain.RouteProbe{
 		InboundTag: req.GetInboundTag(), Network: req.GetNetwork(), TargetDomain: req.GetTargetDomain(),
 		TargetPort: req.GetTargetPort(), Protocol: req.GetProtocol(), User: req.GetUser(), Attributes: req.GetAttributes(),
 	}
@@ -60,7 +61,7 @@ func (h *handlers) TestRoute(ctx context.Context, req *routingv1.XrayTestRouteRe
 		var err error
 		probe.TargetIP, err = netip.ParseAddr(rawIP)
 		if err != nil {
-			return nil, routingError(state.ErrInvalid)
+			return nil, routingError(domain.ErrInvalid)
 		}
 	}
 	selection, err := h.service.TestRoute(ctx, req.GetId(), probe)
@@ -72,7 +73,7 @@ func (h *handlers) TestRoute(ctx context.Context, req *routingv1.XrayTestRouteRe
 
 func (h *handlers) OverrideBalancerTarget(ctx context.Context, req *routingv1.XrayOverrideBalancerTargetRequest) (*emptypb.Empty, error) {
 	if req == nil {
-		return nil, routingError(state.ErrInvalid)
+		return nil, routingError(domain.ErrInvalid)
 	}
 	if err := h.service.OverrideBalancerTarget(ctx, req.GetId(), req.GetTag(), req.Target); err != nil {
 		return nil, routingError(err)
@@ -81,16 +82,16 @@ func (h *handlers) OverrideBalancerTarget(ctx context.Context, req *routingv1.Xr
 }
 
 func (h *handlers) AddRoutingRule(ctx context.Context, req *routingv1.XrayAddRoutingRuleRequest) (*emptypb.Empty, error) {
-	var mode state.RuleMode
+	var mode domain.RuleMode
 	switch req.GetMode() {
 	case routingv1.XrayRoutingRuleMode_XRAY_ROUTING_RULE_MODE_UNSPECIFIED, routingv1.XrayRoutingRuleMode_XRAY_ROUTING_RULE_MODE_APPEND:
-		mode = state.AppendRule
+		mode = domain.AppendRule
 	case routingv1.XrayRoutingRuleMode_XRAY_ROUTING_RULE_MODE_REPLACE:
-		mode = state.ReplaceRules
+		mode = domain.ReplaceRules
 	default:
-		return nil, routingError(state.ErrInvalid)
+		return nil, routingError(domain.ErrInvalid)
 	}
-	change := state.RuleChange{Source: req.GetRuleJson(), Mode: mode, ConfirmReplace: req.GetConfirmReplace()}
+	change := domain.RuleChange{Source: req.GetRuleJson(), Mode: mode, ConfirmReplace: req.GetConfirmReplace()}
 	if err := h.service.AddRoutingRule(ctx, req.GetId(), change); err != nil {
 		return nil, routingError(err)
 	}
@@ -108,29 +109,29 @@ func routingError(err error) error {
 	switch {
 	case errors.Is(err, lifecycle.ErrNotFound):
 		return status.Error(codes.NotFound, lifecycle.ErrNotFound.Error())
-	case errors.Is(err, state.ErrBalancerNotFound):
-		return status.Error(codes.NotFound, state.ErrBalancerNotFound.Error())
-	case errors.Is(err, state.ErrRuleExists):
-		return status.Error(codes.AlreadyExists, state.ErrRuleExists.Error())
-	case errors.Is(err, state.ErrNoRoute):
-		return status.Error(codes.NotFound, state.ErrNoRoute.Error())
-	case errors.Is(err, state.ErrMutationUnknown):
-		return status.Error(codes.Aborted, state.ErrMutationUnknown.Error())
-	case errors.Is(err, state.ErrMutationFenced):
-		return status.Error(codes.FailedPrecondition, state.ErrMutationFenced.Error())
-	case errors.Is(err, state.ErrMutationBusy):
-		return status.Error(codes.ResourceExhausted, state.ErrMutationBusy.Error())
-	case errors.Is(err, state.ErrUnsupported):
-		return status.Error(codes.Unimplemented, state.ErrUnsupported.Error())
-	case errors.Is(err, state.ErrInvalid):
-		return status.Error(codes.InvalidArgument, state.ErrInvalid.Error())
-	case errors.Is(err, state.ErrBusy):
-		return status.Error(codes.ResourceExhausted, state.ErrBusy.Error())
-	case errors.Is(err, state.ErrTooLarge):
-		return status.Error(codes.ResourceExhausted, state.ErrTooLarge.Error())
+	case errors.Is(err, domain.ErrBalancerNotFound):
+		return status.Error(codes.NotFound, domain.ErrBalancerNotFound.Error())
+	case errors.Is(err, domain.ErrRuleExists):
+		return status.Error(codes.AlreadyExists, domain.ErrRuleExists.Error())
+	case errors.Is(err, domain.ErrNoRoute):
+		return status.Error(codes.NotFound, domain.ErrNoRoute.Error())
+	case errors.Is(err, domain.ErrMutationUnknown):
+		return status.Error(codes.Aborted, domain.ErrMutationUnknown.Error())
+	case errors.Is(err, domain.ErrMutationFenced):
+		return status.Error(codes.FailedPrecondition, domain.ErrMutationFenced.Error())
+	case errors.Is(err, domain.ErrMutationBusy):
+		return status.Error(codes.ResourceExhausted, domain.ErrMutationBusy.Error())
+	case errors.Is(err, domain.ErrUnsupported):
+		return status.Error(codes.Unimplemented, domain.ErrUnsupported.Error())
+	case errors.Is(err, domain.ErrInvalid):
+		return status.Error(codes.InvalidArgument, domain.ErrInvalid.Error())
+	case errors.Is(err, domain.ErrBusy):
+		return status.Error(codes.ResourceExhausted, domain.ErrBusy.Error())
+	case errors.Is(err, domain.ErrTooLarge):
+		return status.Error(codes.ResourceExhausted, domain.ErrTooLarge.Error())
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()
 	default:
-		return status.Error(codes.Unavailable, state.ErrUnavailable.Error())
+		return status.Error(codes.Unavailable, domain.ErrUnavailable.Error())
 	}
 }

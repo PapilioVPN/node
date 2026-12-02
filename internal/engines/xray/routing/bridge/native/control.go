@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -23,7 +23,7 @@ var (
 	probeFields     = []string{"outbound"}
 )
 
-func (c *Client) TestRoute(ctx context.Context, id string, probe state.RouteProbe) (state.RouteSelection, error) {
+func (c *Client) TestRoute(ctx context.Context, id string, probe domain.RouteProbe) (domain.RouteSelection, error) {
 	var network int32
 	switch probe.Network {
 	case "tcp":
@@ -48,18 +48,18 @@ func (c *Client) TestRoute(ctx context.Context, id string, probe state.RouteProb
 	var result RouteContext
 	if err := c.invoke(ctx, id, testRouteMethod, &probeRequest.request, &result, probeOptions); err != nil {
 		if exactNativeError(err, "common: not enough information for making a decision") {
-			return state.RouteSelection{}, errors.Join(state.ErrNoRoute, err)
+			return domain.RouteSelection{}, errors.Join(domain.ErrNoRoute, err)
 		}
-		return state.RouteSelection{}, err
+		return domain.RouteSelection{}, err
 	}
-	return state.RouteSelection{OutboundTag: result.OutboundTag, OutboundGroupTags: result.OutboundGroupTags}, nil
+	return domain.RouteSelection{OutboundTag: result.OutboundTag, OutboundGroupTags: result.OutboundGroupTags}, nil
 }
 
 func (c *Client) OverrideBalancerTarget(ctx context.Context, id, tag, target string) error {
 	request := &OverrideBalancerTargetRequest{BalancerTag: tag, Target: target}
 	return c.mutate(ctx, id, overrideMethod, request, func(err error) error {
 		if exactNativeError(err, "app/router: cannot find tag") {
-			return state.ErrBalancerNotFound
+			return domain.ErrBalancerNotFound
 		}
 		return nil
 	})
@@ -76,7 +76,7 @@ func (c *Client) withMutation(ctx context.Context, id string, run func(*grpc.Cli
 		return err
 	}
 	if !c.mutation.TryLock() {
-		return state.ErrMutationBusy
+		return domain.ErrMutationBusy
 	}
 	defer c.mutation.Unlock()
 
@@ -85,7 +85,7 @@ func (c *Client) withMutation(ctx context.Context, id string, run func(*grpc.Cli
 		return err
 	}
 	if c.fenced == conn {
-		return state.ErrMutationFenced
+		return domain.ErrMutationFenced
 	}
 	c.fenced = nil
 	return run(conn)
@@ -99,7 +99,7 @@ func (c *Client) sendMutation(ctx context.Context, id string, conn *grpc.ClientC
 	if err != nil {
 		if exactNativeError(err, "app/router/command: unsupported router implementation") ||
 			exactNativeError(err, "common: not enough information for making a decision") {
-			return errors.Join(state.ErrUnsupported, err)
+			return errors.Join(domain.ErrUnsupported, err)
 		}
 		if rejected != nil {
 			if cause := rejected(err); cause != nil {
@@ -107,11 +107,11 @@ func (c *Client) sendMutation(ctx context.Context, id string, conn *grpc.ClientC
 			}
 		}
 		c.fenced = conn
-		return errors.Join(state.ErrMutationUnknown, err)
+		return errors.Join(domain.ErrMutationUnknown, err)
 	}
 	current, err := c.instances.NativeConnection(id)
 	if err != nil || current != conn {
-		return errors.Join(state.ErrMutationUnknown, err)
+		return errors.Join(domain.ErrMutationUnknown, err)
 	}
 	return nil
 }

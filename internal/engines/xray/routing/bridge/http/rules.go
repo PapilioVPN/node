@@ -7,14 +7,14 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 )
 
 const maxReusableRulesBuffer = 64 << 10
 
 var rulesBuffers = sync.Pool{New: func() any { return new([]byte) }}
 
-func writeRules(w io.Writer, rules []state.Rule) {
+func writeRules(w io.Writer, rules []domain.Rule) {
 	buffer := rulesBuffers.Get().(*[]byte)
 	body := appendRules((*buffer)[:0], rules)
 	_, _ = w.Write(body)
@@ -26,7 +26,7 @@ func writeRules(w io.Writer, rules []state.Rule) {
 	rulesBuffers.Put(buffer)
 }
 
-func appendRules(body []byte, rules []state.Rule) []byte {
+func appendRules(body []byte, rules []domain.Rule) []byte {
 	const (
 		start       = `{"rules":[`
 		ruleTag     = `{"rule_tag":`

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	routercmd "github.com/xtls/xray-core/app/router/command"
 	"github.com/xtls/xray-core/common/serial"
 	"github.com/xtls/xray-core/infra/conf"
@@ -31,16 +31,16 @@ func (c *Client) AddRoutingRule(ctx context.Context, id string, source []byte, a
 			return err
 		}
 		if current != conn {
-			return state.ErrUnavailable
+			return domain.ErrUnavailable
 		}
 		return c.sendMutation(ctx, id, conn, addRuleMethod, request, func(err error) error {
 			switch {
 			case ruleTag != "" && exactNativeError(err, "app/router: duplicate ruleTag "+ruleTag):
-				return state.ErrRuleExists
+				return domain.ErrRuleExists
 			case balancingTag != "" && exactNativeError(err, "app/router: balancer "+balancingTag+" not found"):
-				return state.ErrBalancerNotFound
+				return domain.ErrBalancerNotFound
 			case exactNativeError(err, "app/router: this rule has no effective fields"):
-				return state.ErrInvalid
+				return domain.ErrInvalid
 			}
 			return nil
 		})
@@ -55,27 +55,27 @@ func compileRule(source []byte, appendRule bool) (*routercmd.AddRuleRequest, str
 	config := &conf.RouterConfig{RuleList: []json.RawMessage{source}}
 	routing, err := config.Build()
 	if err != nil {
-		return nil, "", "", errors.Join(state.ErrInvalid, err)
+		return nil, "", "", errors.Join(domain.ErrInvalid, err)
 	}
 	rule := routing.GetRule()[0]
-	if len(rule.GetRuleTag()) > state.MaxTagBytes {
-		return nil, "", "", state.ErrInvalid
+	if len(rule.GetRuleTag()) > domain.MaxTagBytes {
+		return nil, "", "", domain.ErrInvalid
 	}
 	for _, expression := range rule.GetAttributes() {
 		// Xray uses regexp.MustCompile for attributes when installing the rule.
 		if _, err := regexp.Compile(expression); err != nil {
-			return nil, "", "", errors.Join(state.ErrInvalid, err)
+			return nil, "", "", errors.Join(domain.ErrInvalid, err)
 		}
 	}
 	if !appendRule && rule.GetBalancingTag() != "" {
-		return nil, "", "", fmt.Errorf("%w: replace clears the balancer selected by this rule", state.ErrInvalid)
+		return nil, "", "", fmt.Errorf("%w: replace clears the balancer selected by this rule", domain.ErrInvalid)
 	}
 	payload, err := proto.Marshal(routing)
 	if err != nil {
-		return nil, "", "", errors.Join(state.ErrInvalid, err)
+		return nil, "", "", errors.Join(domain.ErrInvalid, err)
 	}
 	if len(payload) > 1<<20 {
-		return nil, "", "", state.ErrTooLarge
+		return nil, "", "", domain.ErrTooLarge
 	}
 	request := &routercmd.AddRuleRequest{
 		Config: &serial.TypedMessage{

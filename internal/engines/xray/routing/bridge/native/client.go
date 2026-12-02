@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/engines/xray/routing/state"
+	"github.com/PapilioVPN/node/internal/engines/xray/routing/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -36,31 +36,31 @@ type Client struct {
 
 func New(instances instances) *Client { return &Client{instances: instances} }
 
-func (client *Client) ListRoutingRules(ctx context.Context, id string) ([]state.Rule, error) {
+func (client *Client) ListRoutingRules(ctx context.Context, id string) ([]domain.Rule, error) {
 	var response ListRuleResponse
 	if err := client.invoke(ctx, id, listMethod, &emptypb.Empty{}, &response, listOptions); err != nil {
 		return nil, err
 	}
-	rules := make([]state.Rule, len(response.Rules))
+	rules := make([]domain.Rule, len(response.Rules))
 	for i, rule := range response.Rules {
-		rules[i] = state.Rule{RuleTag: rule.GetRuleTag(), OutboundTag: rule.GetOutboundTag()}
+		rules[i] = domain.Rule{RuleTag: rule.GetRuleTag(), OutboundTag: rule.GetOutboundTag()}
 	}
 	return rules, nil
 }
 
-func (client *Client) GetBalancerInfo(ctx context.Context, id, tag string) (state.BalancerInfo, error) {
+func (client *Client) GetBalancerInfo(ctx context.Context, id, tag string) (domain.BalancerInfo, error) {
 	var response GetBalancerInfoResponse
 	if err := client.invoke(ctx, id, balancerMethod, &GetBalancerInfoRequest{Tag: tag}, &response, balancerOptions); err != nil {
 		nativeStatus, ok := status.FromError(err)
 		// The pinned router exposes a missing tag as an untyped gRPC error.
 		// Recognize that exact error at this boundary only.
 		if ok && nativeStatus.Code() == codes.Unknown && nativeStatus.Message() == "app/router: cannot find tag" {
-			return state.BalancerInfo{}, errors.Join(state.ErrBalancerNotFound, err)
+			return domain.BalancerInfo{}, errors.Join(domain.ErrBalancerNotFound, err)
 		}
-		return state.BalancerInfo{}, err
+		return domain.BalancerInfo{}, err
 	}
 	balancer := response.GetBalancer()
-	var info state.BalancerInfo
+	var info domain.BalancerInfo
 	if override := balancer.GetOverride(); override != nil {
 		info.OverrideTarget = &override.Target
 	}
@@ -93,10 +93,10 @@ func (client *Client) invoke(ctx context.Context, id, method string, request, re
 		return errors.Join(stateErr, err)
 	}
 	if current != conn {
-		return errors.Join(state.ErrUnavailable, err)
+		return errors.Join(domain.ErrUnavailable, err)
 	}
 	if status.Code(err) == codes.ResourceExhausted {
-		return errors.Join(state.ErrTooLarge, err)
+		return errors.Join(domain.ErrTooLarge, err)
 	}
 	return err
 }

@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.2
-// source: internal/engines/xray/routing/native/routing.proto
+// source: internal/engines/xray/routing/bridge/native/routing.proto
 
 package native
 
@@ -33,7 +33,7 @@ type ListRuleResponse struct {
 
 func (x *ListRuleResponse) Reset() {
 	*x = ListRuleResponse{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[0]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +45,7 @@ func (x *ListRuleResponse) String() string {
 func (*ListRuleResponse) ProtoMessage() {}
 
 func (x *ListRuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[0]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +58,7 @@ func (x *ListRuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRuleResponse.ProtoReflect.Descriptor instead.
 func (*ListRuleResponse) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{0}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ListRuleResponse) GetRules() []*ListRuleItem {
@@ -78,7 +78,7 @@ type ListRuleItem struct {
 
 func (x *ListRuleItem) Reset() {
 	*x = ListRuleItem{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[1]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -90,7 +90,7 @@ func (x *ListRuleItem) String() string {
 func (*ListRuleItem) ProtoMessage() {}
 
 func (x *ListRuleItem) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[1]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -103,7 +103,7 @@ func (x *ListRuleItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRuleItem.ProtoReflect.Descriptor instead.
 func (*ListRuleItem) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{1}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ListRuleItem) GetOutboundTag() string {
@@ -129,7 +129,7 @@ type GetBalancerInfoRequest struct {
 
 func (x *GetBalancerInfoRequest) Reset() {
 	*x = GetBalancerInfoRequest{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[2]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -141,7 +141,7 @@ func (x *GetBalancerInfoRequest) String() string {
 func (*GetBalancerInfoRequest) ProtoMessage() {}
 
 func (x *GetBalancerInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[2]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -154,7 +154,7 @@ func (x *GetBalancerInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBalancerInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetBalancerInfoRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{2}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetBalancerInfoRequest) GetTag() string {
@@ -173,7 +173,7 @@ type GetBalancerInfoResponse struct {
 
 func (x *GetBalancerInfoResponse) Reset() {
 	*x = GetBalancerInfoResponse{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[3]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -185,7 +185,7 @@ func (x *GetBalancerInfoResponse) String() string {
 func (*GetBalancerInfoResponse) ProtoMessage() {}
 
 func (x *GetBalancerInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[3]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -198,7 +198,7 @@ func (x *GetBalancerInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBalancerInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetBalancerInfoResponse) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{3}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetBalancerInfoResponse) GetBalancer() *Balancer {
@@ -218,7 +218,7 @@ type Balancer struct {
 
 func (x *Balancer) Reset() {
 	*x = Balancer{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[4]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -230,7 +230,7 @@ func (x *Balancer) String() string {
 func (*Balancer) ProtoMessage() {}
 
 func (x *Balancer) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[4]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -243,7 +243,7 @@ func (x *Balancer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Balancer.ProtoReflect.Descriptor instead.
 func (*Balancer) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{4}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Balancer) GetOverride() *Override {
@@ -269,7 +269,7 @@ type Override struct {
 
 func (x *Override) Reset() {
 	*x = Override{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[5]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -281,7 +281,7 @@ func (x *Override) String() string {
 func (*Override) ProtoMessage() {}
 
 func (x *Override) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[5]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -294,7 +294,7 @@ func (x *Override) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Override.ProtoReflect.Descriptor instead.
 func (*Override) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{5}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Override) GetTarget() string {
@@ -313,7 +313,7 @@ type Targets struct {
 
 func (x *Targets) Reset() {
 	*x = Targets{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[6]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -325,7 +325,7 @@ func (x *Targets) String() string {
 func (*Targets) ProtoMessage() {}
 
 func (x *Targets) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[6]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -338,7 +338,7 @@ func (x *Targets) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Targets.ProtoReflect.Descriptor instead.
 func (*Targets) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{6}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Targets) GetTags() []string {
@@ -367,7 +367,7 @@ type RouteContext struct {
 
 func (x *RouteContext) Reset() {
 	*x = RouteContext{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[7]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -379,7 +379,7 @@ func (x *RouteContext) String() string {
 func (*RouteContext) ProtoMessage() {}
 
 func (x *RouteContext) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[7]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -392,7 +392,7 @@ func (x *RouteContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteContext.ProtoReflect.Descriptor instead.
 func (*RouteContext) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{7}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RouteContext) GetInboundTag() string {
@@ -475,7 +475,7 @@ type TestRouteRequest struct {
 
 func (x *TestRouteRequest) Reset() {
 	*x = TestRouteRequest{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[8]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +487,7 @@ func (x *TestRouteRequest) String() string {
 func (*TestRouteRequest) ProtoMessage() {}
 
 func (x *TestRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[8]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +500,7 @@ func (x *TestRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestRouteRequest.ProtoReflect.Descriptor instead.
 func (*TestRouteRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{8}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *TestRouteRequest) GetRoutingContext() *RouteContext {
@@ -527,7 +527,7 @@ type OverrideBalancerTargetRequest struct {
 
 func (x *OverrideBalancerTargetRequest) Reset() {
 	*x = OverrideBalancerTargetRequest{}
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[9]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -539,7 +539,7 @@ func (x *OverrideBalancerTargetRequest) String() string {
 func (*OverrideBalancerTargetRequest) ProtoMessage() {}
 
 func (x *OverrideBalancerTargetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_engines_xray_routing_native_routing_proto_msgTypes[9]
+	mi := &file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -552,7 +552,7 @@ func (x *OverrideBalancerTargetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverrideBalancerTargetRequest.ProtoReflect.Descriptor instead.
 func (*OverrideBalancerTargetRequest) Descriptor() ([]byte, []int) {
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP(), []int{9}
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *OverrideBalancerTargetRequest) GetBalancerTag() string {
@@ -569,11 +569,11 @@ func (x *OverrideBalancerTargetRequest) GetTarget() string {
 	return ""
 }
 
-var File_internal_engines_xray_routing_native_routing_proto protoreflect.FileDescriptor
+var File_internal_engines_xray_routing_bridge_native_routing_proto protoreflect.FileDescriptor
 
-const file_internal_engines_xray_routing_native_routing_proto_rawDesc = "" +
+const file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc = "" +
 	"\n" +
-	"2internal/engines/xray/routing/native/routing.proto\x12\x16papiliovpn.xray.native\"N\n" +
+	"9internal/engines/xray/routing/bridge/native/routing.proto\x12\x16papiliovpn.xray.native\"N\n" +
 	"\x10ListRuleResponse\x12:\n" +
 	"\x05rules\x18\x01 \x03(\v2$.papiliovpn.xray.native.ListRuleItemR\x05rules\"L\n" +
 	"\fListRuleItem\x12!\n" +
@@ -615,22 +615,22 @@ const file_internal_engines_xray_routing_native_routing_proto_rawDesc = "" +
 	"\x0ffield_selectors\x18\x02 \x03(\tR\x0efieldSelectors\"Z\n" +
 	"\x1dOverrideBalancerTargetRequest\x12!\n" +
 	"\fbalancer_tag\x18\x01 \x01(\tR\vbalancerTag\x12\x16\n" +
-	"\x06target\x18\x02 \x01(\tR\x06targetBAZ?github.com/PapilioVPN/node/internal/engines/xray/routing/nativeb\x06proto3"
+	"\x06target\x18\x02 \x01(\tR\x06targetBHZFgithub.com/PapilioVPN/node/internal/engines/xray/routing/bridge/nativeb\x06proto3"
 
 var (
-	file_internal_engines_xray_routing_native_routing_proto_rawDescOnce sync.Once
-	file_internal_engines_xray_routing_native_routing_proto_rawDescData []byte
+	file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescOnce sync.Once
+	file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescData []byte
 )
 
-func file_internal_engines_xray_routing_native_routing_proto_rawDescGZIP() []byte {
-	file_internal_engines_xray_routing_native_routing_proto_rawDescOnce.Do(func() {
-		file_internal_engines_xray_routing_native_routing_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_internal_engines_xray_routing_native_routing_proto_rawDesc), len(file_internal_engines_xray_routing_native_routing_proto_rawDesc)))
+func file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescGZIP() []byte {
+	file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescOnce.Do(func() {
+		file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc), len(file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc)))
 	})
-	return file_internal_engines_xray_routing_native_routing_proto_rawDescData
+	return file_internal_engines_xray_routing_bridge_native_routing_proto_rawDescData
 }
 
-var file_internal_engines_xray_routing_native_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
-var file_internal_engines_xray_routing_native_routing_proto_goTypes = []any{
+var file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_internal_engines_xray_routing_bridge_native_routing_proto_goTypes = []any{
 	(*ListRuleResponse)(nil),              // 0: papiliovpn.xray.native.ListRuleResponse
 	(*ListRuleItem)(nil),                  // 1: papiliovpn.xray.native.ListRuleItem
 	(*GetBalancerInfoRequest)(nil),        // 2: papiliovpn.xray.native.GetBalancerInfoRequest
@@ -643,7 +643,7 @@ var file_internal_engines_xray_routing_native_routing_proto_goTypes = []any{
 	(*OverrideBalancerTargetRequest)(nil), // 9: papiliovpn.xray.native.OverrideBalancerTargetRequest
 	nil,                                   // 10: papiliovpn.xray.native.RouteContext.AttributesEntry
 }
-var file_internal_engines_xray_routing_native_routing_proto_depIdxs = []int32{
+var file_internal_engines_xray_routing_bridge_native_routing_proto_depIdxs = []int32{
 	1,  // 0: papiliovpn.xray.native.ListRuleResponse.rules:type_name -> papiliovpn.xray.native.ListRuleItem
 	4,  // 1: papiliovpn.xray.native.GetBalancerInfoResponse.balancer:type_name -> papiliovpn.xray.native.Balancer
 	5,  // 2: papiliovpn.xray.native.Balancer.override:type_name -> papiliovpn.xray.native.Override
@@ -657,26 +657,26 @@ var file_internal_engines_xray_routing_native_routing_proto_depIdxs = []int32{
 	0,  // [0:6] is the sub-list for field type_name
 }
 
-func init() { file_internal_engines_xray_routing_native_routing_proto_init() }
-func file_internal_engines_xray_routing_native_routing_proto_init() {
-	if File_internal_engines_xray_routing_native_routing_proto != nil {
+func init() { file_internal_engines_xray_routing_bridge_native_routing_proto_init() }
+func file_internal_engines_xray_routing_bridge_native_routing_proto_init() {
+	if File_internal_engines_xray_routing_bridge_native_routing_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_engines_xray_routing_native_routing_proto_rawDesc), len(file_internal_engines_xray_routing_native_routing_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc), len(file_internal_engines_xray_routing_bridge_native_routing_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_internal_engines_xray_routing_native_routing_proto_goTypes,
-		DependencyIndexes: file_internal_engines_xray_routing_native_routing_proto_depIdxs,
-		MessageInfos:      file_internal_engines_xray_routing_native_routing_proto_msgTypes,
+		GoTypes:           file_internal_engines_xray_routing_bridge_native_routing_proto_goTypes,
+		DependencyIndexes: file_internal_engines_xray_routing_bridge_native_routing_proto_depIdxs,
+		MessageInfos:      file_internal_engines_xray_routing_bridge_native_routing_proto_msgTypes,
 	}.Build()
-	File_internal_engines_xray_routing_native_routing_proto = out.File
-	file_internal_engines_xray_routing_native_routing_proto_goTypes = nil
-	file_internal_engines_xray_routing_native_routing_proto_depIdxs = nil
+	File_internal_engines_xray_routing_bridge_native_routing_proto = out.File
+	file_internal_engines_xray_routing_bridge_native_routing_proto_goTypes = nil
+	file_internal_engines_xray_routing_bridge_native_routing_proto_depIdxs = nil
 }
