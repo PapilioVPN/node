@@ -13,8 +13,8 @@ import (
 	"github.com/PapilioVPN/node/internal/engines/wireguard"
 	"github.com/PapilioVPN/node/internal/engines/xray"
 	"github.com/PapilioVPN/node/internal/host"
+	"github.com/PapilioVPN/node/internal/management/bridge"
 	"github.com/PapilioVPN/node/internal/settings"
-	"github.com/PapilioVPN/node/internal/shared/infra"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
 )
@@ -24,7 +24,7 @@ const lifecycleTimeout = 5 * time.Second
 func Run(ctx context.Context, config settings.Config, logger *slog.Logger) error {
 	app := fx.New(
 		fx.Supply(config.Management, config.Host, config.Xray, config.WireGuard, config.OpenVPN, hysteriaSettings(config.Hysteria), logger),
-		fx.Provide(loadTLS, newReadiness, newManagementActivity, newHTTPRouter, newHTTPServer, newGRPCServer),
+		fx.Provide(bridge.LoadTLS, bridge.NewReadiness, bridge.NewRequestTracker, bridge.NewHTTPRouter, bridge.NewHTTPServer, newGRPCServer),
 		host.Module,
 		xray.Module,
 		wireguard.Module,
@@ -60,12 +60,4 @@ func hysteriaSettings(config settings.Hysteria) hysteria.Config {
 		instances[i] = hysteria.InstanceConfig(instance)
 	}
 	return hysteria.Config{Instances: instances}
-}
-
-func newManagementActivity(config settings.Management) *infra.LastSeen {
-	if !config.RenewLeaseOnAuthRequest || config.TLS.CertFile == "" ||
-		(config.APIKey == "" && config.TLS.ClientCAFile == "") {
-		return nil
-	}
-	return infra.NewLastSeen()
 }

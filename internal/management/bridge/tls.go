@@ -1,4 +1,4 @@
-package bootstrap
+package bridge
 
 import (
 	"crypto/tls"
@@ -10,7 +10,7 @@ import (
 	"github.com/PapilioVPN/node/internal/settings"
 )
 
-func loadTLS(config settings.Management) (*tls.Config, error) {
+func LoadTLS(config settings.Management) (*tls.Config, error) {
 	files := config.TLS
 	if files.CertFile == "" {
 		return nil, nil

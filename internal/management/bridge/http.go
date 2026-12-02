@@ -1,4 +1,4 @@
-package bootstrap
+package bridge
 
 import (
 	"crypto/tls"
@@ -8,13 +8,13 @@ import (
 
 	bridgehttp "github.com/PapilioVPN/go-bridge/api/http/server"
 	"github.com/PapilioVPN/node/internal/settings"
-	"github.com/PapilioVPN/node/internal/shared/infra"
+	"github.com/PapilioVPN/node/internal/shared/utils"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-func newHTTPRouter(config settings.Management, readiness *health.Server, activity *infra.LastSeen) *chi.Mux {
+func NewHTTPRouter(config settings.Management, readiness *health.Server, activity *utils.LastSeen) *chi.Mux {
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return bridgehttp.RequireAPIKey(config.APIKey, next)
@@ -39,7 +39,7 @@ func newHTTPRouter(config settings.Management, readiness *health.Server, activit
 	return router
 }
 
-func newHTTPServer(config settings.Management, tlsConfig *tls.Config, router *chi.Mux) *http.Server {
+func NewHTTPServer(config settings.Management, tlsConfig *tls.Config, router *chi.Mux) *http.Server {
 	return &http.Server{
 		Addr:              config.HTTPAddress,
 		Handler:           router,

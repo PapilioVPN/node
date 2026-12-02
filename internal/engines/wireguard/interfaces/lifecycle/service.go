@@ -12,7 +12,7 @@ import (
 
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/peers"
 	"github.com/PapilioVPN/node/internal/engines/wireguard/interfaces/status"
-	"github.com/PapilioVPN/node/internal/shared/infra"
+	"github.com/PapilioVPN/node/internal/shared/utils"
 	"github.com/google/uuid"
 )
 
@@ -71,12 +71,12 @@ type Service struct {
 	applied             atomic.Pointer[Checkpoint]
 	lease               *managementLease
 	leaseInterval       time.Duration
-	activity            *infra.LastSeen
+	activity            *utils.LastSeen
 	closing             bool
 	defaultPeerKey      [32]byte
 }
 
-func (service *Service) WithManagementActivity(activity *infra.LastSeen) *Service {
+func (service *Service) WithManagementActivity(activity *utils.LastSeen) *Service {
 	service.activity = activity
 	return service
 }

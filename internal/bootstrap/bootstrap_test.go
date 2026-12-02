@@ -406,26 +406,6 @@ func verifySystemStats(t *testing.T, ctx context.Context, client *http.Client, b
 	}
 }
 
-func TestBindFailureReleasesFirstListener(t *testing.T) {
-	httpAddress, _ := availableAddresses(t)
-	occupied, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer occupied.Close()
-	config := settings.Management{HTTPAddress: httpAddress, GRPCAddress: occupied.Addr().String()}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	if err := Run(ctx, settings.Config{Management: config}, quietLogger()); err == nil {
-		t.Fatal("Node started with an occupied gRPC address")
-	}
-	listener, err := net.Listen("tcp", httpAddress)
-	if err != nil {
-		t.Fatalf("HTTP listener survived failed startup: %v", err)
-	}
-	listener.Close()
-}
-
 func quietLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }

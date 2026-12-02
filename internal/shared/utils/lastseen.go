@@ -1,5 +1,5 @@
-// Package infra contains shared technical components.
-package infra
+// Package utils contains reusable helpers without external I/O.
+package utils
 
 import (
 	"sync/atomic"
