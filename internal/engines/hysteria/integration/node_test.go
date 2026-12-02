@@ -1,11 +1,14 @@
-package bootstrap
+package integration
 
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -14,31 +17,30 @@ import (
 	"time"
 
 	bridgerpc "github.com/PapilioVPN/go-bridge/api/grpc/client"
+	"github.com/PapilioVPN/node/internal/bootstrap"
 	instancesv1 "github.com/PapilioVPN/node/internal/engines/hysteria/instances/bridge/grpc/proto/v1"
 	logsv1 "github.com/PapilioVPN/node/internal/engines/hysteria/logs/bridge/grpc/proto/v1"
 	"github.com/PapilioVPN/node/internal/settings"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/status"
+	grpcstatus "google.golang.org/grpc/status"
 )
 
-const hysteriaInstance = "/v1/hysteria/instances/edge"
-
 func TestHysteriaDisabledInNode(t *testing.T) {
-	httpAddr, grpcAddr := availableAddresses(t)
+	httpAddr, grpcAddr := tcpAddress(t), tcpAddress(t)
 	stopNode := runHysteriaNode(t, settings.Config{Management: settings.Management{HTTPAddress: httpAddr, GRPCAddress: grpcAddr}})
 	t.Cleanup(func() { stopNode() })
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
-	checkHTTP(t, ctx, http.DefaultClient, "http://"+httpAddr+hysteriaInstance, "", http.StatusNotFound)
+	checkNodeHTTP(t, ctx, http.DefaultClient, "http://"+httpAddr+instance, "", http.StatusNotFound)
 	conn, err := bridgerpc.NewClient(bridgerpc.Config{Target: grpcAddr}, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
 	_, err = instancesv1.NewHysteriaInstancesServiceClient(conn).GetStatus(ctx, &instancesv1.HysteriaInstanceRequest{Id: "edge"})
-	if status.Code(err) != codes.Unimplemented {
+	if grpcstatus.Code(err) != codes.Unimplemented {
 		t.Fatalf("disabled Hysteria RPC returned %v", err)
 	}
 }
@@ -53,17 +55,19 @@ func TestHysteriaNodeDrainsLogsAndStopsNativeServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	httpAddr, grpcAddr := availableAddresses(t)
-	statsAddr, _ := availableAddresses(t)
-	udp, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	httpAddr, grpcAddr := tcpAddress(t), tcpAddress(t)
+	statsAddr, udpAddr := tcpAddress(t), udpAddress(t)
+	certFile, keyFile := certificate(t, dir)
+	pem, err := os.ReadFile(certFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	udpAddr := udp.LocalAddr().String()
-	udp.Close()
-	files, tls := testTLS(t, false)
-	const apiKey = "test-node-api-key"
-	source := fmt.Sprintf("listen: %q\ntls: {cert: %q, key: %q}\nauth: {type: password, password: fixture-client}\ntrafficStats: {listen: %q, secret: fixture-stats}\n", udpAddr, files.CertFile, files.KeyFile, statsAddr)
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(pem) {
+		t.Fatal("fixture certificate was not accepted")
+	}
+	clientTLS := &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+	source := fmt.Sprintf("listen: %q\ntls: {cert: %q, key: %q}\nauth: {type: password, password: fixture-client}\ntrafficStats: {listen: %q, secret: fixture-stats}\n", udpAddr, certFile, keyFile, statsAddr)
 	if err := os.WriteFile(filepath.Join(dir, "server.yml"), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +80,7 @@ func TestHysteriaNodeDrainsLogsAndStopsNativeServer(t *testing.T) {
 hysteria:
   instances:
     - {id: edge, executable: %q, config_file: server.yml, runtime_directory: .}
-`, httpAddr, grpcAddr, files.CertFile, files.KeyFile, apiKey, binary)
+`, httpAddr, grpcAddr, certFile, keyFile, apiKey, binary)
 	if err := os.WriteFile(settingsPath, []byte(contents), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -88,12 +92,12 @@ hysteria:
 	defer stopNode()
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
-	client := &http.Client{Transport: &http.Transport{TLSClientConfig: tls}}
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: clientTLS}}
 	defer client.CloseIdleConnections()
-	base := "https://" + httpAddr + hysteriaInstance
-	checkHTTP(t, ctx, client, base, "", http.StatusUnauthorized)
-	checkHTTP(t, ctx, client, base, apiKey, http.StatusOK)
-	conn, err := bridgerpc.NewClient(bridgerpc.Config{Target: grpcAddr, TLS: tls, APIKey: apiKey})
+	base := "https://" + httpAddr + instance
+	checkNodeHTTP(t, ctx, client, base, "", http.StatusUnauthorized)
+	checkNodeHTTP(t, ctx, client, base, apiKey, http.StatusOK)
+	conn, err := bridgerpc.NewClient(bridgerpc.Config{Target: grpcAddr, TLS: clientTLS, APIKey: apiKey})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +159,7 @@ func runHysteriaNode(t *testing.T, config settings.Config) func() {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- Run(ctx, config, quietLogger()) }()
+	go func() { done <- bootstrap.Run(ctx, config, slog.New(slog.NewTextHandler(io.Discard, nil))) }()
 	return func() {
 		if ctx.Err() != nil {
 			return
@@ -168,6 +172,32 @@ func runHysteriaNode(t *testing.T, config settings.Config) func() {
 			}
 		case <-time.After(6 * time.Second):
 			t.Error("Node did not drain listeners and stop the engine")
+		}
+	}
+}
+
+func checkNodeHTTP(t *testing.T, ctx context.Context, client *http.Client, url, key string, want int) {
+	t.Helper()
+	for {
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if key != "" {
+			request.Header.Set("X-API-Key", key)
+		}
+		response, err := client.Do(request)
+		if err == nil {
+			response.Body.Close()
+			if response.StatusCode != want {
+				t.Fatalf("HTTP status = %d, want %d", response.StatusCode, want)
+			}
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(err)
+		case <-time.After(10 * time.Millisecond):
 		}
 	}
 }

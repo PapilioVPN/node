@@ -173,7 +173,7 @@ export NODE_TEST_HYSTERIA=/absolute/path/to/verified/hysteria-linux-amd64
 unshare -Urn bash -ec '
   ip link set lo up
   go test -race ./internal/engines/hysteria/... -count=3
-  go test -race ./internal/bootstrap ./internal/settings -run Hysteria -count=3
+  go test -race ./internal/settings -run Hysteria -count=3
   go test ./internal/engines/hysteria/integration -run "^$" \
     -bench "^(BenchmarkLifecycle|BenchmarkTrafficAPI)$" -benchmem -benchtime=200ms -count=3
 '
