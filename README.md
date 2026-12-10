@@ -18,7 +18,7 @@
 
 ## Status
 
-Preparation for 3.0.0-alpha.0. This revision has no runnable service, management API, or installer. See the [previous implementation](https://github.com/PapilioVPN/node/tree/73a6593a28b25b38f52b4c2a4c55d8c105ea5fd8).
+Node 3.0.0-alpha.1 begins with an offline installer for a supplied Xray Node and Xray pair. It does not run a management service yet.
 
 <a name="capabilities"></a>
 
@@ -26,7 +26,7 @@ Preparation for 3.0.0-alpha.0. This revision has no runnable service, management
 
 | Owner | Verified operations |
 | --- | --- |
-| Main Node | None in this revision. |
+| Main Node | Install a local Xray Node and Xray pair after SHA-256 verification. See [installation](docs/install-xray.md). |
 
 ## License
 

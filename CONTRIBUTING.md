@@ -15,6 +15,7 @@ isolated fixture. Keep private configuration, credentials and runtime data out
 of contributions. For performance claims, include reproducible workloads and
 raw results for equivalent behavior.
 
-This revision does not contain a runnable main Node. Update the English,
-Persian, Russian and Simplified Chinese capability tables together when adding
-a verified public operation.
+Check from the repository root with `GOWORK=off go test -race ./...`,
+`GOWORK=off go vet ./...`, and `GOWORK=off go build ./...`. See the
+[installer contract](docs/install-xray.md) for the supported behavior. Update
+the four README capability tables together when adding a public operation.

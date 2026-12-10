@@ -18,7 +18,7 @@
 
 ## 状态
 
-正在准备 3.0.0-alpha.0。此版本库修订不包含可运行的服务、管理 API 或安装程序。请参阅[此前的实现](https://github.com/PapilioVPN/node/tree/73a6593a28b25b38f52b4c2a4c55d8c105ea5fd8)。
+Node 3.0.0-alpha.1 支持离线安装提供的 Xray Node 和 Xray 二进制文件。此版本尚不提供管理服务。
 
 <a name="capabilities"></a>
 
@@ -26,7 +26,7 @@
 
 | 组件 | 已验证的操作 |
 | --- | --- |
-| 主节点 | 此修订尚无可用操作。 |
+| 主节点 | 验证 SHA-256 后安装本地 Xray Node 和 Xray 二进制文件。参阅[安装说明](docs/install-xray.md)。 |
 
 ## 许可证
 
