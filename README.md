@@ -7,7 +7,7 @@
 
 <h1 align="center">PapilioVPN Node</h1>
 
-<p align="center" lang="en">Linux Node for observing an existing Xray process over HTTP and gRPC.</p>
+<p align="center" lang="en">The main host and installation node for PapilioVPN.</p>
 
 <p align="center">
   <strong lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</strong> ·
@@ -16,60 +16,17 @@
   <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
 </p>
 
-<p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#capabilities">Capabilities</a> ·
-  <a href="#management">Management APIs</a> ·
-  <a href="#benchmarks">Benchmarks</a> ·
-  <a href="#development">Development</a>
-</p>
+## Status
 
-<p align="center">
-  <a href="https://xtls.github.io/en/"><img src="assets/engines/xray.png" height="34" alt="Xray"></a>
-  &nbsp;&nbsp;
-  <a href="https://www.wireguard.com/"><img src="assets/engines/wireguard.svg" width="128" alt="WireGuard"></a>
-  &nbsp;&nbsp;
-  <a href="https://openvpn.net/community-docs/openvpn-project/"><img src="assets/engines/openvpn.png" height="34" alt="OpenVPN"></a>
-  &nbsp;&nbsp;
-  <a href="https://hysteria.network/"><img src="assets/engines/hysteria.svg" height="34" alt="Hysteria 2"></a>
-</p>
-
-## Quick start
-
-This branch is the `2.0.0-alpha.3` rebuild. It does not include an installer or engine lifecycle management. For the previous installable release, use [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1).
-
-```bash
-go build -o node ./cmd/node
-./node --version
-./node check-config --config config.yml
-./node serve --config config.yml
-```
+Preparation for 3.0.0-alpha.0. This revision has no runnable service, management API, or installer. See the [previous implementation](https://github.com/PapilioVPN/node/tree/73a6593a28b25b38f52b4c2a4c55d8c105ea5fd8).
 
 <a name="capabilities"></a>
-<a name="current-capabilities"></a>
 
 ## Capabilities
 
 | Owner | Verified operations |
 | --- | --- |
-| **Host** | CPU, RAM and network counters with engine uptime via `GetSystemStats`. |
-| **Xray** | Runtime and traffic statistics for an existing Xray process via `GetBackendStats` and `GetStats`. |
-
-<a name="management"></a>
-
-[HTTP and gRPC setup and operations](docs/host.md)
-
-<a name="benchmarks"></a>
-
-## Benchmarks
-
-The [v1.7.1 benchmark archive](https://github.com/PapilioVPN/node/tree/v1.7.1/benchmarks) describes the previous release, not this rebuild.
-
-<a name="development"></a>
-
-## Development
-
-Run `go test -race ./...` and `go vet ./...`. See the [contribution guide](CONTRIBUTING.md).
+| Main Node | None in this revision. |
 
 ## License
 

@@ -7,7 +7,7 @@
 
 <h1 align="center">PapilioVPN Node</h1>
 
-<p align="center" lang="ru">Наблюдение за работающим Xray на Linux через HTTP и gRPC.</p>
+<p align="center" lang="ru">Основной узел PapilioVPN для управления хостом и установки компонентов.</p>
 
 <p align="center">
   <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
@@ -16,62 +16,17 @@
   <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
 </p>
 
-<p align="center">
-  <a href="#quick-start">Быстрый старт</a> ·
-  <a href="#capabilities">Возможности</a> ·
-  <a href="#management">API управления</a> ·
-  <a href="#benchmarks">Бенчмарки</a> ·
-  <a href="#development">Разработка</a>
-</p>
+## Состояние
 
-<p align="center">
-  <a href="https://xtls.github.io/en/"><img src="assets/engines/xray.png" height="34" alt="Xray"></a>
-  &nbsp;&nbsp;
-  <a href="https://www.wireguard.com/"><img src="assets/engines/wireguard.svg" width="128" alt="WireGuard"></a>
-  &nbsp;&nbsp;
-  <a href="https://openvpn.net/community-docs/openvpn-project/"><img src="assets/engines/openvpn.png" height="34" alt="OpenVPN"></a>
-  &nbsp;&nbsp;
-  <a href="https://hysteria.network/"><img src="assets/engines/hysteria.svg" height="34" alt="Hysteria 2"></a>
-</p>
-
-<a name="quick-start"></a>
-
-## Быстрый старт
-
-Эта ветка содержит переработанную версию `2.0.0-alpha.3` без установщика и управления жизненным циклом движков. Предыдущий установочный выпуск доступен в [v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1).
-
-```bash
-go build -o node ./cmd/node
-./node --version
-./node check-config --config config.yml
-./node serve --config config.yml
-```
+Подготовка к 3.0.0-alpha.0. В этой ревизии нет исполняемой службы, API управления или установщика. См. [предыдущую реализацию](https://github.com/PapilioVPN/node/tree/73a6593a28b25b38f52b4c2a4c55d8c105ea5fd8).
 
 <a name="capabilities"></a>
-<a name="current-capabilities"></a>
 
 ## Возможности
 
-| Область | Проверенные операции |
+| Компонент | Проверенные операции |
 | --- | --- |
-| **Хост** | CPU, память и сетевые счётчики вместе со временем работы движка через `GetSystemStats`. |
-| **Xray** | Метрики процесса и счётчики трафика работающего Xray через `GetBackendStats` и `GetStats`. |
-
-<a name="management"></a>
-
-[Настройка и операции HTTP и gRPC](docs/host.md)
-
-<a name="benchmarks"></a>
-
-## Бенчмарки
-
-[Архив тестов v1.7.1](https://github.com/PapilioVPN/node/tree/v1.7.1/benchmarks) относится к предыдущему выпуску, а не к этой ветке.
-
-<a name="development"></a>
-
-## Разработка
-
-Запустите `go test -race ./...` и `go vet ./...`. См. [руководство для участников](CONTRIBUTING.md).
+| Основной узел | В этой ревизии операций нет. |
 
 ## Лицензия
 
