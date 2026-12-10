@@ -1,35 +1,17 @@
-<p align="center">
+<div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner.png">
-    <img alt="PapilioVPN Node" src="assets/banner-light.png" width="100%">
+    <img src="assets/banner-light.png" width="100%" alt="PapilioVPN Node">
   </picture>
-</p>
+  <h1>PapilioVPN Node</h1>
+  <p lang="ru">Основной узел PapilioVPN для управления хостом и установки выбранных компонентов ядра.</p>
+  <p><a href="CONTRIBUTING.md">Участие в проекте</a> · <a href="README.md" lang="en">English</a> · <a href="README.fa.md" lang="fa">فارسی</a> · <strong lang="ru">Русский</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
+</div>
 
-<h1 align="center">PapilioVPN Node</h1>
+## Состояние проекта
 
-<p align="center" lang="ru">Основной узел PapilioVPN для управления хостом и установки компонентов.</p>
-
-<p align="center">
-  <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
-  <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
-  <strong lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</strong> ·
-  <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
-</p>
-
-## Состояние
-
-Node 3.0.0-alpha.1 устанавливает предоставленные локальные бинарные файлы Xray Node и Xray. Службы управления пока нет.
-
-<a name="capabilities"></a>
-
-## Возможности
-
-| Компонент | Проверенные операции |
-| --- | --- |
-| Основной узел | Установка локальных Xray Node и Xray после проверки SHA-256. См. [инструкцию](docs/install-xray.md). |
+Проект начинается заново. В этой версии пока нет кода, команды установки или интерфейса управления.
 
 ## Лицензия
 
-PapilioVPN Node распространяется по [GNU General Public License версии 3](LICENSE).
-
-<sub>“WireGuard” and the “WireGuard” logo are registered trademarks of Jason A. Donenfeld. OpenVPN® is a registered trademark of OpenVPN Inc. <a href="assets/engines/README.md">Источники логотипов</a></sub>
+[GNU General Public License version 3](LICENSE)

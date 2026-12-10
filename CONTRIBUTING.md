@@ -1,21 +1,10 @@
 # Contributing to PapilioVPN Node
 
-This repository is for the main Linux host and installation node. Engine
-management belongs in the individual engine node projects.
+Own host-level operations and installation of selected engine packages. Engine-specific lifecycle and native statistics belong to independent engine nodes.
 
-Search the [issues](https://github.com/PapilioVPN/node/issues) and
-[pull requests](https://github.com/PapilioVPN/node/pulls) before opening a change.
-For a new operation, describe the caller, the operation's owner, the inputs
-and outcomes, the native facilities and the observable checks. Keep changes
-small and use clear English for code and commit messages.
+Before proposing an operation, show the caller, one owner, the inputs and
+observable result, and the native operation it uses. Keep Go code in small
+ordinary packages and keep tests beside the code they verify. A completed
+change should explain how to reproduce its behavior.
 
-Use straightforward Go packages with tests beside their owners. Use native
-APIs where they match the operation and verify claimed OS behavior with an
-isolated fixture. Keep private configuration, credentials and runtime data out
-of contributions. For performance claims, include reproducible workloads and
-raw results for equivalent behavior.
-
-Check from the repository root with `GOWORK=off go test -race ./...`,
-`GOWORK=off go vet ./...`, and `GOWORK=off go build ./...`. See the
-[installer contract](docs/install-xray.md) for the supported behavior. Update
-the four README capability tables together when adding a public operation.
+The new baseline has no build or installation command yet.
