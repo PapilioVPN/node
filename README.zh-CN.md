@@ -8,9 +8,24 @@
   <p><a href="CONTRIBUTING.md">贡献指南</a> · <a href="README.md" lang="en">English</a> · <a href="README.fa.md" lang="fa">فارسی</a> · <a href="README.ru.md" lang="ru">Русский</a> · <strong lang="zh-CN">简体中文</strong></p>
 </div>
 
-## 项目状态
+## 快速开始
 
-项目正在重新开始。此版本尚无可执行代码、安装命令或管理接口。
+在 Linux 上使用 Go 1.27.3 或更新版本构建，并将节点套接字放在私有目录中。
+
+```sh
+go build -o bin/node ./cmd/node
+runtime_dir="$(mktemp -d)"
+printf '%s\n' "$runtime_dir"
+bin/node -socket "$runtime_dir/host.sock"
+```
+
+在另一个终端中，将 `runtime_dir` 设为打印的路径并读取主机统计。
+
+```sh
+curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
+```
+
+首次采样完成后，响应中的 `sample_available` 为 `true`。字段和单位见[主机统计](docs/host-stats.md)。当前版本尚不支持安装核心。
 
 ## 许可证
 

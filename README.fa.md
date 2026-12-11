@@ -10,9 +10,24 @@
 
 <div dir="rtl" lang="fa">
 
-## وضعیت پروژه
+## شروع سریع
 
-پروژه از نو شروع شده است. این نسخه هنوز کد اجرایی، دستور نصب یا رابط مدیریتی ندارد.
+روی لینوکس با Go 1.27.3 یا جدیدتر بسازید و سوکت Node را در یک دایرکتوری خصوصی قرار دهید.
+
+```sh
+go build -o bin/node ./cmd/node
+runtime_dir="$(mktemp -d)"
+printf '%s\n' "$runtime_dir"
+bin/node -socket "$runtime_dir/host.sock"
+```
+
+در ترمینال دوم، `runtime_dir` را روی مسیر چاپ‌شده بگذارید و آمار میزبان را بخوانید.
+
+```sh
+curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
+```
+
+بعد از نخستین نمونه، مقدار `sample_available` در پاسخ `true` است. تعریف فیلدها در [مستند آمار میزبان](docs/host-stats.md) آمده است. نصب هسته در این نسخه هنوز در دسترس نیست.
 
 ## مجوز
 
