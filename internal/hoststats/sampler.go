@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/PapilioVPN/node/internal/host"
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/mem"
 	"github.com/shirou/gopsutil/v4/net"
@@ -17,28 +18,25 @@ const (
 	sampleWindow = time.Second
 )
 
-type Reading struct {
-	Ready                  bool      `json:"sample_available"`
-	SampledAt              time.Time `json:"sampled_at,omitzero"`
-	MemTotal               uint64    `json:"mem_total,string"`
-	MemUsed                uint64    `json:"mem_used,string"`
-	CPUCores               uint64    `json:"cpu_cores"`
-	CPUUsage               float64   `json:"cpu_usage"`
-	IncomingBandwidthSpeed uint64    `json:"incoming_bandwidth_speed,string"`
-	OutgoingBandwidthSpeed uint64    `json:"outgoing_bandwidth_speed,string"`
-}
-
 type Sampler struct {
-	last atomic.Pointer[Reading]
+	last atomic.Pointer[host.Stats]
 }
 
 // Latest is a memory-only read. An empty reading means the sampler has not
 // yet completed a window rather than a measured zero.
-func (s *Sampler) Latest() Reading {
+func (s *Sampler) Latest() host.Stats {
 	if p := s.last.Load(); p != nil {
 		return *p
 	}
-	return Reading{}
+	return host.Stats{}
+}
+
+func (s *Sampler) Health(version string) host.Health {
+	sample := s.Latest()
+	return host.Health{
+		Version: version, SampledAt: sample.SampledAt,
+		Ready: sample.Ready && time.Since(sample.SampledAt) <= 5*time.Second,
+	}
 }
 
 // Run owns all host I/O until ctx ends. Start one Run per sampler.
@@ -66,39 +64,39 @@ func (s *Sampler) Run(ctx context.Context) {
 	}
 }
 
-func sample(ctx context.Context, cores uint64) (Reading, error) {
+func sample(ctx context.Context, cores uint64) (host.Stats, error) {
 	memory, err := mem.VirtualMemoryWithContext(ctx)
 	if err != nil {
-		return Reading{}, err
+		return host.Stats{}, err
 	}
 	beforeCPU, err := cpu.TimesWithContext(ctx, false)
 	if err != nil {
-		return Reading{}, err
+		return host.Stats{}, err
 	}
 	beforeNet, err := net.IOCountersWithContext(ctx, true)
 	if err != nil {
-		return Reading{}, err
+		return host.Stats{}, err
 	}
 	timer := time.NewTimer(sampleWindow)
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return Reading{}, ctx.Err()
+		return host.Stats{}, ctx.Err()
 	case <-timer.C:
 	}
 	afterCPU, err := cpu.TimesWithContext(ctx, false)
 	if err != nil {
-		return Reading{}, err
+		return host.Stats{}, err
 	}
 	afterNet, err := net.IOCountersWithContext(ctx, true)
 	if err != nil {
-		return Reading{}, err
+		return host.Stats{}, err
 	}
 	if len(beforeCPU) == 0 || len(afterCPU) == 0 {
-		return Reading{}, fmt.Errorf("host CPU counter unavailable")
+		return host.Stats{}, fmt.Errorf("host CPU counter unavailable")
 	}
 	rx, tx := networkDelta(beforeNet, afterNet)
-	return Reading{
+	return host.Stats{
 		Ready: true, SampledAt: time.Now().UTC(), MemTotal: memory.Total, MemUsed: memory.Used,
 		CPUCores: cores, CPUUsage: cpuUsage(beforeCPU[0], afterCPU[0]),
 		IncomingBandwidthSpeed: rx, OutgoingBandwidthSpeed: tx,

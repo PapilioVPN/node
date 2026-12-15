@@ -14,19 +14,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
-)
 
-type Status struct {
-	Name             string `json:"name"`
-	SupportedVersion string `json:"supported_version"`
-	InstalledVersion string `json:"installed_version,omitempty"`
-	NodeVersion      string `json:"node_version,omitempty"`
-	Reachable        bool   `json:"reachable"`
-	Started          *bool  `json:"started,omitempty"`
-	CoreVersion      string `json:"core_version,omitempty"`
-	ExecutionID      string `json:"execution_id,omitempty"`
-	Issue            string `json:"issue,omitempty"`
-}
+	"github.com/PapilioVPN/node/internal/host"
+)
 
 type target struct {
 	release
@@ -66,8 +56,8 @@ func (m *Manager) Close() {
 	}
 }
 
-func (m *Manager) Status(ctx context.Context) []Status {
-	statuses := make([]Status, 0, len(m.targets))
+func (m *Manager) Status(ctx context.Context) []host.Engine {
+	statuses := make([]host.Engine, 0, len(m.targets))
 	for _, t := range m.targets {
 		statuses = append(statuses, t.status(ctx))
 	}
@@ -76,8 +66,8 @@ func (m *Manager) Status(ctx context.Context) []Status {
 
 var releaseMarker = regexp.MustCompile(`^v([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)\.[0-9A-Za-z]+$`)
 
-func (t target) status(ctx context.Context) Status {
-	status := Status{Name: t.name, SupportedVersion: version}
+func (t target) status(ctx context.Context) host.Engine {
+	status := host.Engine{Name: t.name, SupportedVersion: version}
 	if marker, err := os.Open(filepath.Join(t.dir, "current")); err == nil {
 		data, err := io.ReadAll(io.LimitReader(marker, 128))
 		_ = marker.Close()

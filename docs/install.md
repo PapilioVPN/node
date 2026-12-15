@@ -16,8 +16,9 @@ The packaged installer starts `papiliovpn-node.service` on a systemd host
 with `curl` and `flock`, then waits for a ready host sample. Run the new
 package's installer with `--upgrade` to replace Main Node. A failed
 activation restores the previous service files and running state. The
-management socket is `/run/papiliovpn-node/host.sock`. The service listens
-on a Unix socket in a directory restricted to its owner.
+service uses `/run/papiliovpn-node/host.sock` for HTTP and
+`/run/papiliovpn-node/host-grpc.sock` for gRPC. Both sockets are in a
+directory restricted to its owner. See the [Bridge guide](bridge.md).
 
 ## Engine installation
 

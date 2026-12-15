@@ -8,13 +8,15 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
+	"github.com/PapilioVPN/node/bridge"
 	"github.com/PapilioVPN/node/internal/engines"
-	"github.com/PapilioVPN/node/internal/hostinfo"
-	"github.com/PapilioVPN/node/internal/hoststats"
-	"github.com/PapilioVPN/node/internal/httpapi"
+	"github.com/PapilioVPN/node/internal/host"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
@@ -26,13 +28,14 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	socket := filepath.Join(work, "host.sock")
+	grpcSocket := filepath.Join(work, "host-grpc.sock")
 	done := make(chan error, 1)
 	manager, err := engines.New(work)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer manager.Close()
-	go func() { done <- serve(ctx, socket, manager) }()
+	go func() { done <- serve(ctx, socket, grpcSocket, manager) }()
 	joined := false
 	defer func() {
 		cancel()
@@ -50,7 +53,7 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 	defer client.CloseIdleConnections()
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
-	var sample hoststats.Reading
+	var sample host.Stats
 	warmup := false
 	for !sample.Ready {
 		resp, err := client.Get("http://node/v1/host/stats")
@@ -72,18 +75,18 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 		sample.CPUUsage < 0 || sample.CPUUsage > 100 || sample.SampledAt.IsZero() {
 		t.Fatalf("system sample: %+v, warmup %v", sample, warmup)
 	}
-	var health httpapi.Health
+	var health host.Health
 	getJSON(t, client, "http://node/v1/host/health", &health)
 	if !health.Ready || health.Version != version || health.SampledAt.IsZero() {
 		t.Fatalf("host readiness: %+v", health)
 	}
-	var info hostinfo.Info
+	var info host.Info
 	getJSON(t, client, "http://node/v1/host/info", &info)
 	if info.NodeVersion != version || info.OS != "linux" || info.Architecture == "" ||
 		info.Hostname == "" || info.Memory == nil || info.Memory.Total == 0 || info.RootDisk == nil {
 		t.Fatalf("host inventory: %+v", info)
 	}
-	var statuses []engines.Status
+	var statuses []host.Engine
 	getJSON(t, client, "http://node/v1/host/engines", &statuses)
 	if len(statuses) != 3 || statuses[0].Name != "xray" || statuses[1].Name != "wireguard" || statuses[2].Name != "openvpn" {
 		t.Fatalf("engine inventory: %+v", statuses)
@@ -93,14 +96,49 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 			t.Fatalf("uninstalled engine: %+v", status)
 		}
 	}
+	httpBridge, err := bridge.New(socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer httpBridge.CloseIdleConnections()
+	conn, err := grpc.NewClient("unix://"+grpcSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	grpcBridge, err := bridge.NewGRPC(conn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, reader := range []*bridge.Client{httpBridge, grpcBridge} {
+		h, err := reader.Health(ctx)
+		if err != nil || !h.Ready || h.Version != version {
+			t.Fatalf("bridge health: %+v, %v", h, err)
+		}
+		stats, err := reader.Stats(ctx)
+		if err != nil || !stats.Ready || stats.SampledAt.IsZero() || stats.MemTotal == 0 {
+			t.Fatalf("bridge stats: %+v, %v", stats, err)
+		}
+		gotInfo, err := reader.Info(ctx)
+		if err != nil || gotInfo.NodeVersion != version || gotInfo.Hostname != info.Hostname || gotInfo.Memory == nil ||
+			gotInfo.Memory.Total != info.Memory.Total || !reflect.DeepEqual(gotInfo.Interfaces, info.Interfaces) {
+			t.Fatalf("bridge info: %+v, %v", gotInfo, err)
+		}
+		gotEngines, err := reader.Engines(ctx)
+		if err != nil || !reflect.DeepEqual(gotEngines, statuses) {
+			t.Fatalf("bridge engines: %+v, %v", gotEngines, err)
+		}
+	}
 	cancel()
 	err = <-done
 	joined = true
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(socket); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("daemon socket survived shutdown: %v", err)
+	for _, path := range []string{socket, grpcSocket} {
+		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("daemon socket %s survived shutdown: %v", path, err)
+		}
 	}
 }
 

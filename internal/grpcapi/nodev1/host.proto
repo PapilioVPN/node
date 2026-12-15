@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package papiliovpn.host.v1;
+option go_package = "github.com/PapilioVPN/node/internal/grpcapi/nodev1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service Host {
+  rpc Health(google.protobuf.Empty) returns (HealthResponse);
+  rpc Stats(google.protobuf.Empty) returns (StatsResponse);
+  rpc Info(google.protobuf.Empty) returns (InfoResponse);
+  rpc Engines(google.protobuf.Empty) returns (EnginesResponse);
+}
+
+message HealthResponse {
+  string node_version = 1;
+  bool ready = 2;
+  google.protobuf.Timestamp sampled_at = 3;
+}
+
+message StatsResponse {
+  bool sample_available = 1;
+  google.protobuf.Timestamp sampled_at = 2;
+  uint64 mem_total = 3;
+  uint64 mem_used = 4;
+  uint64 cpu_cores = 5;
+  double cpu_usage = 6;
+  uint64 incoming_bandwidth_speed = 7;
+  uint64 outgoing_bandwidth_speed = 8;
+}
+
+message InfoResponse {
+  string node_version = 1;
+  string os = 2;
+  string architecture = 3;
+  string hostname = 4;
+  string platform = 5;
+  string platform_version = 6;
+  string kernel_version = 7;
+  string kernel_architecture = 8;
+  string virtualization_system = 9;
+  string virtualization_role = 10;
+  google.protobuf.Timestamp boot_time = 11;
+  uint64 uptime_seconds = 12;
+  string cpu_model = 13;
+  uint64 logical_cpus = 14;
+  Load load = 15;
+  Capacity memory = 16;
+  Capacity swap = 17;
+  Capacity root_disk = 18;
+  repeated Filesystem filesystems = 19;
+  repeated Interface interfaces = 20;
+  bool docker_cli_available = 21;
+  bool tun_device_present = 22;
+  repeated string unavailable = 23;
+}
+
+message Load {
+  double one = 1;
+  double five = 2;
+  double fifteen = 3;
+}
+
+message Capacity {
+  uint64 total_bytes = 1;
+  uint64 used_bytes = 2;
+  uint64 available_bytes = 3;
+}
+
+message Filesystem {
+  string device = 1;
+  string path = 2;
+  string type = 3;
+  bool read_only = 4;
+}
+
+message Interface {
+  string name = 1;
+  string mac = 2;
+  int32 mtu = 3;
+  bool up = 4;
+  bool loopback = 5;
+  repeated string addresses = 6;
+}
+
+message EnginesResponse {
+  repeated Engine engines = 1;
+}
+
+message Engine {
+  string name = 1;
+  string supported_version = 2;
+  string installed_version = 3;
+  string node_version = 4;
+  bool reachable = 5;
+  optional bool started = 6;
+  string core_version = 7;
+  string execution_id = 8;
+  string issue = 9;
+}

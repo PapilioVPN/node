@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"syscall"
 	"time"
+
+	"github.com/PapilioVPN/node/internal/host"
 )
 
 type Selection struct {
@@ -23,10 +25,10 @@ type Selection struct {
 }
 
 type Result struct {
-	Status  Status `json:"engine"`
-	Outcome string `json:"outcome"`
-	Error   string `json:"error,omitempty"`
-	LogPath string `json:"log_path,omitempty"`
+	Status  host.Engine `json:"engine"`
+	Outcome string      `json:"outcome"`
+	Error   string      `json:"error,omitempty"`
+	LogPath string      `json:"log_path,omitempty"`
 }
 
 // Install applies each explicitly selected engine independently in input order.
@@ -59,7 +61,7 @@ func (m *Manager) Install(ctx context.Context, selection Selection, progress io.
 	for _, t := range selected {
 		if ctx.Err() != nil {
 			results = append(results, Result{
-				Status: Status{Name: t.name, SupportedVersion: version}, Outcome: "cancelled", Error: ctx.Err().Error(),
+				Status: host.Engine{Name: t.name, SupportedVersion: version}, Outcome: "cancelled", Error: ctx.Err().Error(),
 			})
 			continue
 		}

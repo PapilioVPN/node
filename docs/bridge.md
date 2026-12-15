@@ -1,0 +1,51 @@
+# Main Node Bridge
+
+Main Node serves the same host observations over private HTTP and gRPC Unix
+sockets. When starting manually, pass `-socket /absolute/private/host.sock`
+for HTTP and optionally `-grpc-socket /absolute/private/host-grpc.sock`.
+Each socket parent must belong to the daemon user and have mode 0700.
+
+Go clients use `github.com/PapilioVPN/node/bridge`. Both constructors return
+the same client with `Health`, `Stats`, `Info` and `Engines`. Calls take a
+context. A health reply can report a sampler warming up or a stale sample.
+An unknown engine runtime leaves `Started` absent.
+
+```go
+httpClient, err := bridge.New("/run/papiliovpn-node/host.sock")
+if err != nil {
+	return err
+}
+defer httpClient.CloseIdleConnections()
+
+stats, err := httpClient.Stats(ctx)
+if err != nil {
+	return err
+}
+fmt.Println(stats.SampledAt, stats.MemTotal)
+```
+
+For gRPC, the application owns the connection and closes it when finished.
+
+```go
+conn, err := grpc.NewClient("unix:///run/papiliovpn-node/host-grpc.sock",
+	grpc.WithTransportCredentials(insecure.NewCredentials()))
+if err != nil {
+	return err
+}
+defer conn.Close()
+
+client, err := bridge.NewGRPC(conn)
+if err != nil {
+	return err
+}
+info, err := client.Info(ctx)
+```
+
+The example credentials apply to a local socket protected by its directory.
+Use the caller's authenticated transport when dialing through a remote
+connector. Host installation and maintenance run through the local CLI;
+the management listeners serve observations.
+
+The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto).
+Regenerate with protoc 32.1, protoc-gen-go 1.36.12 and
+protoc-gen-go-grpc 1.6.1 using `./scripts/gen-grpc.sh`.
