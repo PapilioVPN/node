@@ -1,0 +1,60 @@
+# Install Main Node
+
+Build the Linux amd64 package from the repository root with the Go toolchain
+declared in `go.mod`.
+
+```sh
+./scripts/package.sh
+cd bin
+sha256sum -c papiliovpn-node-linux-amd64.tar.gz.sha256
+install_dir="$(mktemp -d)"
+tar -xzf papiliovpn-node-linux-amd64.tar.gz -C "$install_dir"
+sudo bash "$install_dir/install.sh"
+```
+
+The packaged installer starts `papiliovpn-node.service` on a systemd host
+with `curl` and `flock`, then waits for a ready host sample. Run the new
+package's installer with `--upgrade` to replace Main Node. A failed
+activation restores the previous service files and running state. The
+management socket is `/run/papiliovpn-node/host.sock`. The service listens
+on a Unix socket in a directory restricted to its owner.
+
+## Engine installation
+
+Run the binary with the engines you want on this host. Select one or more
+of `xray`, `wireguard` and `openvpn`.
+
+```sh
+sudo papiliovpn-node install xray wireguard
+```
+
+You can also pass the same engine names to the packaged host installer. The
+binary uses the published Linux amd64 v1.0.0 installers and their matching
+archives. It verifies the pinned SHA-256 digests before delegating the
+Docker and Compose setup to each engine's installer. A supported release
+that already answers on its local socket is reused. Pass `--replace` to
+explicitly apply the pinned version over a different managed release.
+The engine installer handles the switch and its native rollback.
+
+For offline installation, put the `*-install.sh` and `*.tar.gz` assets for
+the selected engines in one directory and pass `--bundle-dir` before the
+engine names. Each installer receives a local archive with the correct
+checksum file. Docker and Compose must already be available for a fully
+offline installation.
+
+```sh
+sudo papiliovpn-node install --bundle-dir /srv/papilio-bundles xray openvpn
+```
+
+The command writes a JSON array with one result per selected engine to
+stdout. Progress and diagnostics go to stderr. Outcomes are `installed`,
+`already_current`, `repaired`, `replaced`, `failed` and `cancelled`. A successful install is verified
+against the release marker and the engine's management response. An
+installation can leave the actual tunnel core stopped until its own
+configuration is supplied. Independent engines retain their own results
+if another engine fails. The command exits nonzero on any failed or
+cancelled item.
+
+The default parent directory is `/opt`. Use `--engine-dir` on both the
+installer command and the daemon if you use a different absolute parent.
+Engine installers use separate child directories and keep their own logs.

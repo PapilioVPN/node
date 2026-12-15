@@ -1,0 +1,17 @@
+[Unit]
+Description=PapilioVPN Main Node
+After=local-fs.target
+
+[Service]
+Type=simple
+RuntimeDirectory=papiliovpn-node
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/bin/papiliovpn-node -socket /run/papiliovpn-node/host.sock
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

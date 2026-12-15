@@ -26,8 +26,9 @@ curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
 ```
 
 After the first sample, the response contains `"sample_available": true`. See
-[host statistics](docs/host-stats.md) for field definitions and units. Engine
-installation is not available in this checkout.
+[host statistics and inventory](docs/host-stats.md) for field definitions
+and units. Use [the install guide](docs/install.md) to build the service
+package and install the Xray, WireGuard or OpenVPN components you select.
 
 ## License
 
