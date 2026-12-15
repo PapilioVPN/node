@@ -79,3 +79,8 @@ the selected geodata entries through the released Xray Bridge and Xray Node's na
 activation or validation fails, Main Node reapplies and verifies the
 previous file selection. The `install` workflow reapplies that selection
 when repairing or replacing the managed Xray package.
+
+## Apply a tunnel GeoIP policy
+
+Use the [GeoIP policy commands](geoip.md) to block a destination IP group
+on selected WireGuard and OpenVPN tunnels.
