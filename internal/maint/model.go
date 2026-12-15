@@ -33,6 +33,7 @@ var (
 	ErrConflict = errors.New("maintenance ID already has a different request")
 	ErrBusy     = errors.New("a maintenance operation is already active")
 	ErrMissing  = errors.New("maintenance operation not found")
+	ErrRollback = errors.New("maintenance rollback could not be verified")
 )
 
 var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)

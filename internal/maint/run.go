@@ -24,6 +24,9 @@ func (s *Store) Run(ctx context.Context, engineDir string, log io.Writer) error 
 		result, err := xraymaint.Update(ctx, filepath.Join(engineDir, "papiliovpn-xray-node"), xraymaint.UpdateRequest{
 			GeoIP: s.file(request.GeoIP), GeoSite: s.file(request.GeoSite), Core: s.file(request.Binary),
 		}, log)
+		if errors.Is(err, xraymaint.ErrRollback) {
+			err = errors.Join(ErrRollback, err)
+		}
 		return Result{NodeVersion: result.NodeVersion, CoreVersion: result.CoreVersion, SHA256: result.SHA256}, err
 	})
 }
@@ -78,7 +81,9 @@ func (s *Store) run(ctx context.Context, log io.Writer, apply func(context.Conte
 		} else {
 			fmt.Fprintln(log, applyErr)
 			op.State, op.Error = Failed, "apply_failed"
-			if ctx.Err() != nil {
+			if errors.Is(applyErr, ErrRollback) {
+				op.State, op.Error = Interrupted, "rollback_failed"
+			} else if ctx.Err() != nil {
 				op.State, op.Error = Interrupted, "outcome_unknown"
 			}
 		}

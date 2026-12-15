@@ -92,9 +92,13 @@ fi
 active=false
 enabled=false
 connector_active=false
+previous_version=''
 if systemctl is-active --quiet "$service"; then active=true; fi
 if systemctl is-enabled --quiet "$service"; then enabled=true; fi
 if systemctl is-active --quiet "$connector_unit"; then connector_active=true; fi
+if [[ $active == true && -x "$binary" ]]; then
+  previous_version=$("$binary" -version)
+fi
 backup=$(mktemp -d)
 pending=''
 changed=false
@@ -110,6 +114,20 @@ restore_file() {
   else
     rm -f -- "$destination"
   fi
+}
+
+wait_ready() {
+  local expected_version=$1 sample attempt
+  for (( attempt=0; attempt<12; ++attempt )); do
+    if sample=$(curl --disable --fail --silent --noproxy '*' --max-time 1 --unix-socket "$socket" \
+        http://localhost/v1/host/health) &&
+        [[ -z "$expected_version" || $sample == *"\"node_version\":\"$expected_version\""* ]] &&
+        { [[ $connector_active == false ]] || systemctl is-active --quiet "$connector_unit"; }; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  return 1
 }
 
 finish() {
@@ -130,6 +148,10 @@ finish() {
     if [[ $connector_active == true ]]; then
       systemctl reset-failed "$connector_unit" >&2
       systemctl start "$connector_unit" >&2
+    fi
+    if [[ $active == true ]] && ! wait_ready "$previous_version"; then
+      echo 'The restored Main Node did not return a ready host sample.' >&2
+      status=70
     fi
   fi
   rm -rf -- "$backup"
@@ -174,18 +196,7 @@ else
   systemctl start "$service" >&2
 fi
 
-ready=false
-for (( attempt=0; attempt<12; ++attempt )); do
-  if sample=$(curl --disable --fail --silent --noproxy '*' --max-time 1 --unix-socket "$socket" \
-      http://localhost/v1/host/health) &&
-      [[ -z "$expected" || $sample == *"\"node_version\":\"$expected\""* ]] &&
-      { [[ $connector_active == false ]] || systemctl is-active --quiet "$connector_unit"; }; then
-    ready=true
-    break
-  fi
-  sleep 0.5
-done
-if [[ $ready == false ]]; then
+if ! wait_ready "$expected"; then
   echo 'Main Node did not return a ready host sample.' >&2
   exit 1
 fi

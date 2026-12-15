@@ -34,6 +34,8 @@ type Result struct {
 	SHA256      map[string]string `json:"sha256"`
 }
 
+var ErrRollback = errors.New("Xray rollback could not be verified")
+
 const (
 	xrayBinary = "/bin/xray"
 	xrayAssets = "/usr/local/share/xray"
@@ -119,10 +121,10 @@ func Update(ctx context.Context, dir string, update UpdateRequest, progress io.W
 		recoverCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 		defer stop()
 		if restoreErr := deployment.write(previous); restoreErr != nil {
-			return Result{}, errors.Join(err, fmt.Errorf("restore previous file selection: %w", restoreErr))
+			return Result{}, errors.Join(err, ErrRollback, fmt.Errorf("restore previous file selection: %w", restoreErr))
 		}
 		if _, restoreErr := deployment.apply(recoverCtx, client, previous, progress); restoreErr != nil {
-			return Result{}, errors.Join(err, fmt.Errorf("restore previous deployment: %w", restoreErr))
+			return Result{}, errors.Join(err, ErrRollback, fmt.Errorf("restore previous deployment: %w", restoreErr))
 		}
 		return Result{}, fmt.Errorf("previous Xray deployment restored: %w", err)
 	}

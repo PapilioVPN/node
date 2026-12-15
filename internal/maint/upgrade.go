@@ -51,6 +51,10 @@ func (s *Store) upgrade(ctx context.Context, request Request, log io.Writer) (st
 	command.Cancel = func() error { return command.Process.Signal(syscall.SIGTERM) }
 	command.WaitDelay = 20 * time.Second
 	if err := command.Run(); err != nil {
+		var activation *exec.ExitError
+		if errors.As(err, &activation) && activation.ExitCode() == 70 {
+			return "", errors.Join(ErrRollback, err)
+		}
 		return "", fmt.Errorf("activate Node bundle: %w", err)
 	}
 	return request.Version, nil
