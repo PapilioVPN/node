@@ -41,6 +41,12 @@ func (s hostRelay) Info(ctx context.Context, req *emptypb.Empty) (*nodev1.InfoRe
 	return s.upstream.Info(ctx, req)
 }
 
+func (s hostRelay) Stats(ctx context.Context, req *emptypb.Empty) (*nodev1.StatsResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, relayTimeout)
+	defer cancel()
+	return s.upstream.Stats(ctx, req)
+}
+
 func connector(ctx context.Context, args []string, progress io.Writer) error {
 	flags := flag.NewFlagSet("node connector", flag.ContinueOnError)
 	flags.SetOutput(progress)

@@ -44,6 +44,10 @@ func (relayFixture) Info(context.Context, *emptypb.Empty) (*nodev1.InfoResponse,
 	}, nil
 }
 
+func (relayFixture) Stats(context.Context, *emptypb.Empty) (*nodev1.StatsResponse, error) {
+	return &nodev1.StatsResponse{SampleAvailable: true, IncomingBandwidthSpeed: 1234}, nil
+}
+
 func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -117,8 +121,9 @@ func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 			client := nodev1.NewHostClient(conn)
 			got, err := client.Health(ctx, &emptypb.Empty{})
 			info, infoErr := client.Info(ctx, &emptypb.Empty{})
+			stats, statsErr := client.Stats(ctx, &emptypb.Empty{})
 			if tt.name != "accepted" {
-				if err == nil || infoErr == nil {
+				if err == nil || infoErr == nil || statsErr == nil {
 					t.Fatal("invalid TLS identity received a host observation")
 				}
 				return
@@ -132,8 +137,8 @@ func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 				info.GetInterfaces()[0].GetAddresses()[0] != "127.0.0.1/8" {
 				t.Fatalf("relayed info = %v, %v", info, infoErr)
 			}
-			if _, err := client.Stats(ctx, &emptypb.Empty{}); status.Code(err) != codes.Unimplemented {
-				t.Fatalf("Stats on the connector: %v", err)
+			if statsErr != nil || !stats.GetSampleAvailable() || stats.GetIncomingBandwidthSpeed() != 1234 {
+				t.Fatalf("relayed stats = %v, %v", stats, statsErr)
 			}
 			if _, err := nodev1.NewGeoIPClient(conn).Clear(ctx, &nodev1.GeoIPInterfaces{}); status.Code(err) != codes.Unimplemented {
 				t.Fatalf("GeoIP Clear on the connector: %v", err)
