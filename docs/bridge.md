@@ -51,8 +51,9 @@ component maintenance run through the local CLI.
 
 For a remote Worker, use the [health connector](install.md#install-the-health-connector).
 Pass a gRPC connection configured with the connector CA and Worker client
-certificate into `bridge.NewGRPC`. The connector exposes `Health` over mTLS
-and forwards the request to the private gRPC socket.
+certificate into `bridge.NewGRPC`. The connector exposes `Health` and `Info`
+over mTLS and forwards both requests to the private gRPC socket. `Info`
+includes host capacities, interfaces with addresses, and mounted filesystems.
 
 The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto)
 and ships in the Linux package as `host.proto`.

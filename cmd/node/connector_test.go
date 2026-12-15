@@ -36,7 +36,15 @@ func (relayFixture) Health(context.Context, *emptypb.Empty) (*nodev1.HealthRespo
 	return &nodev1.HealthResponse{NodeVersion: "fixture", Ready: true}, nil
 }
 
-func TestConnectorAuthenticatesAndRelaysOnlyHealth(t *testing.T) {
+func (relayFixture) Info(context.Context, *emptypb.Empty) (*nodev1.InfoResponse, error) {
+	return &nodev1.InfoResponse{
+		Hostname:    "fixture",
+		Filesystems: []*nodev1.Filesystem{{Path: "/"}},
+		Interfaces:  []*nodev1.Interface{{Name: "lo", Addresses: []string{"127.0.0.1/8"}}},
+	}, nil
+}
+
+func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	dir, err := os.MkdirTemp("", "node-relay-")
@@ -106,15 +114,26 @@ func TestConnectorAuthenticatesAndRelaysOnlyHealth(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer conn.Close()
-			got, err := nodev1.NewHostClient(conn).Health(ctx, &emptypb.Empty{})
+			client := nodev1.NewHostClient(conn)
+			got, err := client.Health(ctx, &emptypb.Empty{})
+			info, infoErr := client.Info(ctx, &emptypb.Empty{})
 			if tt.name != "accepted" {
-				if err == nil {
-					t.Fatal("invalid TLS identity received a health reply")
+				if err == nil || infoErr == nil {
+					t.Fatal("invalid TLS identity received a host observation")
 				}
 				return
 			}
 			if err != nil || !got.GetReady() || got.GetNodeVersion() != "fixture" {
 				t.Fatalf("relayed health = %v, %v", got, err)
+			}
+			if infoErr != nil || info.GetHostname() != "fixture" ||
+				len(info.GetFilesystems()) != 1 || info.GetFilesystems()[0].GetPath() != "/" ||
+				len(info.GetInterfaces()) != 1 || len(info.GetInterfaces()[0].GetAddresses()) != 1 ||
+				info.GetInterfaces()[0].GetAddresses()[0] != "127.0.0.1/8" {
+				t.Fatalf("relayed info = %v, %v", info, infoErr)
+			}
+			if _, err := client.Stats(ctx, &emptypb.Empty{}); status.Code(err) != codes.Unimplemented {
+				t.Fatalf("Stats on the connector: %v", err)
 			}
 			if _, err := nodev1.NewGeoIPClient(conn).Clear(ctx, &nodev1.GeoIPInterfaces{}); status.Code(err) != codes.Unimplemented {
 				t.Fatalf("GeoIP Clear on the connector: %v", err)

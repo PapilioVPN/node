@@ -22,15 +22,23 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-type healthRelay struct {
+type hostRelay struct {
 	nodev1.UnimplementedHostServer
 	upstream nodev1.HostClient
 }
 
-func (s healthRelay) Health(ctx context.Context, req *emptypb.Empty) (*nodev1.HealthResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+const relayTimeout = 4 * time.Second
+
+func (s hostRelay) Health(ctx context.Context, req *emptypb.Empty) (*nodev1.HealthResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, relayTimeout)
 	defer cancel()
 	return s.upstream.Health(ctx, req)
+}
+
+func (s hostRelay) Info(ctx context.Context, req *emptypb.Empty) (*nodev1.InfoResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, relayTimeout)
+	defer cancel()
+	return s.upstream.Info(ctx, req)
 }
 
 func connector(ctx context.Context, args []string, progress io.Writer) error {
@@ -81,7 +89,7 @@ func connector(ctx context.Context, args []string, progress io.Writer) error {
 		})),
 		grpc.MaxRecvMsgSize(4<<10), grpc.ConnectionTimeout(5*time.Second),
 	)
-	nodev1.RegisterHostServer(server, healthRelay{upstream: nodev1.NewHostClient(upstream)})
+	nodev1.RegisterHostServer(server, hostRelay{upstream: nodev1.NewHostClient(upstream)})
 	stop := context.AfterFunc(ctx, server.Stop)
 	defer stop()
 	fmt.Fprintf(progress, "Main Node health connector listening on %s\n", listener.Addr())

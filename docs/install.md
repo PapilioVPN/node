@@ -28,7 +28,7 @@ directory restricted to its owner. See the [Bridge guide](bridge.md).
 
 The optional connector is part of the Main Node binary built from this
 source. It accepts a Worker certificate issued by the configured client CA
-and relays the `Health` RPC to Main Node's private gRPC socket.
+and relays the `Health` and `Info` RPCs to Main Node's private gRPC socket.
 
 Put the connector certificate chain, private key and Worker CA bundle
 in `/etc/papiliovpn-node/connector/` as `server.pem`, `server.key` and
