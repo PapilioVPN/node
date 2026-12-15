@@ -8,15 +8,19 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"reflect"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/PapilioVPN/node/bridge"
-	"github.com/PapilioVPN/node/internal/engines"
-	"github.com/PapilioVPN/node/internal/host"
+	"github.com/PapilioVPN/node/v2/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1"
+	"github.com/PapilioVPN/node/v2/internal/host"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
@@ -35,7 +39,7 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer manager.Close()
-	go func() { done <- serve(ctx, socket, grpcSocket, manager) }()
+	go func() { done <- serve(ctx, socket, grpcSocket, manager, work) }()
 	joined := false
 	defer func() {
 		cancel()
@@ -96,37 +100,54 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 			t.Fatalf("uninstalled engine: %+v", status)
 		}
 	}
-	httpBridge, err := bridge.New(socket)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer httpBridge.CloseIdleConnections()
 	conn, err := grpc.NewClient("unix://"+grpcSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	grpcBridge, err := bridge.NewGRPC(conn)
-	if err != nil {
-		t.Fatal(err)
+	rpc := nodev1.NewHostClient(conn)
+	h, err := rpc.Health(ctx, &emptypb.Empty{})
+	if err != nil || !h.GetReady() || h.GetNodeVersion() != version {
+		t.Fatalf("gRPC health: %v, %v", h, err)
 	}
-	for _, reader := range []*bridge.Client{httpBridge, grpcBridge} {
-		h, err := reader.Health(ctx)
-		if err != nil || !h.Ready || h.Version != version {
-			t.Fatalf("bridge health: %+v, %v", h, err)
+	stats, err := rpc.Stats(ctx, &emptypb.Empty{})
+	if err != nil || !stats.GetSampleAvailable() || stats.GetSampledAt() == nil || stats.GetMemTotal() == 0 {
+		t.Fatalf("gRPC stats: %v, %v", stats, err)
+	}
+	gotInfo, err := rpc.Info(ctx, &emptypb.Empty{})
+	if err != nil || gotInfo.GetNodeVersion() != version || gotInfo.GetHostname() != info.Hostname ||
+		gotInfo.GetMemory().GetTotalBytes() != info.Memory.Total {
+		t.Fatalf("gRPC info: %v, %v", gotInfo, err)
+	}
+	gotEngines, err := rpc.Engines(ctx, &emptypb.Empty{})
+	if err != nil || !proto.Equal(gotEngines, nodev1.EncodeEngines(statuses)) {
+		t.Fatalf("gRPC engines: %v, %v", gotEngines, err)
+	}
+	digest := strings.Repeat("0", 64)
+	_, err = nodev1.NewGeoIPClient(conn).Block(ctx, &nodev1.GeoIPBlockRequest{
+		Interfaces: []string{"wg0"}, Sha256: digest, Group: "ir",
+	})
+	if status.Code(err) != codes.NotFound {
+		t.Fatalf("gRPC missing GeoIP artifact: %v", err)
+	}
+	for _, tt := range []struct {
+		body string
+		want int
+	}{
+		{`{"interfaces":["wg0"],"group":"ir","sha256":"` + digest + `"}`, http.StatusNotFound},
+		{`{"interfaces":["wg0"],"group":"ir","file":"/etc/passwd"}`, http.StatusBadRequest},
+	} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPut, "http://node/v1/host/geoip", strings.NewReader(tt.body))
+		if err != nil {
+			t.Fatal(err)
 		}
-		stats, err := reader.Stats(ctx)
-		if err != nil || !stats.Ready || stats.SampledAt.IsZero() || stats.MemTotal == 0 {
-			t.Fatalf("bridge stats: %+v, %v", stats, err)
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
 		}
-		gotInfo, err := reader.Info(ctx)
-		if err != nil || gotInfo.NodeVersion != version || gotInfo.Hostname != info.Hostname || gotInfo.Memory == nil ||
-			gotInfo.Memory.Total != info.Memory.Total || !reflect.DeepEqual(gotInfo.Interfaces, info.Interfaces) {
-			t.Fatalf("bridge info: %+v, %v", gotInfo, err)
-		}
-		gotEngines, err := reader.Engines(ctx)
-		if err != nil || !reflect.DeepEqual(gotEngines, statuses) {
-			t.Fatalf("bridge engines: %+v, %v", gotEngines, err)
+		_ = resp.Body.Close()
+		if resp.StatusCode != tt.want {
+			t.Fatalf("HTTP GeoIP status = %d, want %d", resp.StatusCode, tt.want)
 		}
 	}
 	cancel()

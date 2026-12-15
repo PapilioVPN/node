@@ -14,10 +14,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/PapilioVPN/node/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/geopolicy"
 )
 
-const version = "0.1.0-alpha.1"
+const version = "2.0.0"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -43,6 +44,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	path := flags.String("socket", "", "absolute HTTP Unix socket in a private directory")
 	grpcPath := flags.String("grpc-socket", "", "optional absolute gRPC Unix socket in a private directory")
 	dir := flags.String("engine-dir", engines.DefaultDir, "parent directory for managed engine installations")
+	geoIPDir := flags.String("geoip-dir", geopolicy.DefaultDir, "absolute directory for SHA-256-named GeoIP files")
 	showVersion := flags.Bool("version", false, "print Node version")
 	flags.Usage = func() {
 		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE...")
@@ -63,7 +65,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 		return err
 	}
 	defer manager.Close()
-	return serve(ctx, *path, *grpcPath, manager)
+	return serve(ctx, *path, *grpcPath, manager, *geoIPDir)
 }
 
 func install(ctx context.Context, args []string, out, progress io.Writer) error {

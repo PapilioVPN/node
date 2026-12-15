@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 package papiliovpn.host.v1;
-option go_package = "github.com/PapilioVPN/node/internal/grpcapi/nodev1";
+option go_package = "github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1";
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
@@ -11,6 +11,35 @@ service Host {
   rpc Stats(google.protobuf.Empty) returns (StatsResponse);
   rpc Info(google.protobuf.Empty) returns (InfoResponse);
   rpc Engines(google.protobuf.Empty) returns (EnginesResponse);
+}
+
+service GeoIP {
+  rpc Block(GeoIPBlockRequest) returns (GeoIPResponse);
+  rpc Status(GeoIPInterfaces) returns (GeoIPResponse);
+  rpc Clear(GeoIPInterfaces) returns (GeoIPResponse);
+}
+
+message GeoIPBlockRequest {
+  repeated string interfaces = 1;
+  string sha256 = 2;
+  string group = 3;
+}
+
+message GeoIPInterfaces {
+  repeated string interfaces = 1;
+}
+
+message GeoIPResponse {
+  repeated GeoIPPolicy policies = 1;
+}
+
+message GeoIPPolicy {
+  string interface = 1;
+  bool active = 2;
+  string group = 3;
+  string sha256 = 4;
+  uint32 ipv4_prefixes = 5;
+  uint32 ipv6_prefixes = 6;
 }
 
 message HealthResponse {

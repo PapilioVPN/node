@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/host"
-	"github.com/PapilioVPN/node/internal/xraymaint"
+	"github.com/PapilioVPN/node/v2/internal/host"
+	"github.com/PapilioVPN/node/v2/internal/xraymaint"
 )
 
 type Selection struct {

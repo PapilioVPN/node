@@ -10,8 +10,8 @@ import (
 	"io"
 	"path/filepath"
 
-	"github.com/PapilioVPN/node/internal/engines"
-	"github.com/PapilioVPN/node/internal/xraymaint"
+	"github.com/PapilioVPN/node/v2/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/xraymaint"
 )
 
 func updateXray(ctx context.Context, args []string, out, progress io.Writer) error {

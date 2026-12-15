@@ -23,6 +23,238 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GeoIPBlockRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Interfaces    []string               `protobuf:"bytes,1,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	Sha256        string                 `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Group         string                 `protobuf:"bytes,3,opt,name=group,proto3" json:"group,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoIPBlockRequest) Reset() {
+	*x = GeoIPBlockRequest{}
+	mi := &file_host_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoIPBlockRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoIPBlockRequest) ProtoMessage() {}
+
+func (x *GeoIPBlockRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoIPBlockRequest.ProtoReflect.Descriptor instead.
+func (*GeoIPBlockRequest) Descriptor() ([]byte, []int) {
+	return file_host_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GeoIPBlockRequest) GetInterfaces() []string {
+	if x != nil {
+		return x.Interfaces
+	}
+	return nil
+}
+
+func (x *GeoIPBlockRequest) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *GeoIPBlockRequest) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+type GeoIPInterfaces struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Interfaces    []string               `protobuf:"bytes,1,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoIPInterfaces) Reset() {
+	*x = GeoIPInterfaces{}
+	mi := &file_host_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoIPInterfaces) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoIPInterfaces) ProtoMessage() {}
+
+func (x *GeoIPInterfaces) ProtoReflect() protoreflect.Message {
+	mi := &file_host_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoIPInterfaces.ProtoReflect.Descriptor instead.
+func (*GeoIPInterfaces) Descriptor() ([]byte, []int) {
+	return file_host_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GeoIPInterfaces) GetInterfaces() []string {
+	if x != nil {
+		return x.Interfaces
+	}
+	return nil
+}
+
+type GeoIPResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Policies      []*GeoIPPolicy         `protobuf:"bytes,1,rep,name=policies,proto3" json:"policies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoIPResponse) Reset() {
+	*x = GeoIPResponse{}
+	mi := &file_host_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoIPResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoIPResponse) ProtoMessage() {}
+
+func (x *GeoIPResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoIPResponse.ProtoReflect.Descriptor instead.
+func (*GeoIPResponse) Descriptor() ([]byte, []int) {
+	return file_host_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GeoIPResponse) GetPolicies() []*GeoIPPolicy {
+	if x != nil {
+		return x.Policies
+	}
+	return nil
+}
+
+type GeoIPPolicy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Interface     string                 `protobuf:"bytes,1,opt,name=interface,proto3" json:"interface,omitempty"`
+	Active        bool                   `protobuf:"varint,2,opt,name=active,proto3" json:"active,omitempty"`
+	Group         string                 `protobuf:"bytes,3,opt,name=group,proto3" json:"group,omitempty"`
+	Sha256        string                 `protobuf:"bytes,4,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Ipv4Prefixes  uint32                 `protobuf:"varint,5,opt,name=ipv4_prefixes,json=ipv4Prefixes,proto3" json:"ipv4_prefixes,omitempty"`
+	Ipv6Prefixes  uint32                 `protobuf:"varint,6,opt,name=ipv6_prefixes,json=ipv6Prefixes,proto3" json:"ipv6_prefixes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoIPPolicy) Reset() {
+	*x = GeoIPPolicy{}
+	mi := &file_host_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoIPPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoIPPolicy) ProtoMessage() {}
+
+func (x *GeoIPPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_host_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoIPPolicy.ProtoReflect.Descriptor instead.
+func (*GeoIPPolicy) Descriptor() ([]byte, []int) {
+	return file_host_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GeoIPPolicy) GetInterface() string {
+	if x != nil {
+		return x.Interface
+	}
+	return ""
+}
+
+func (x *GeoIPPolicy) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *GeoIPPolicy) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *GeoIPPolicy) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *GeoIPPolicy) GetIpv4Prefixes() uint32 {
+	if x != nil {
+		return x.Ipv4Prefixes
+	}
+	return 0
+}
+
+func (x *GeoIPPolicy) GetIpv6Prefixes() uint32 {
+	if x != nil {
+		return x.Ipv6Prefixes
+	}
+	return 0
+}
+
 type HealthResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeVersion   string                 `protobuf:"bytes,1,opt,name=node_version,json=nodeVersion,proto3" json:"node_version,omitempty"`
@@ -34,7 +266,7 @@ type HealthResponse struct {
 
 func (x *HealthResponse) Reset() {
 	*x = HealthResponse{}
-	mi := &file_host_proto_msgTypes[0]
+	mi := &file_host_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -46,7 +278,7 @@ func (x *HealthResponse) String() string {
 func (*HealthResponse) ProtoMessage() {}
 
 func (x *HealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[0]
+	mi := &file_host_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -59,7 +291,7 @@ func (x *HealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
 func (*HealthResponse) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{0}
+	return file_host_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HealthResponse) GetNodeVersion() string {
@@ -99,7 +331,7 @@ type StatsResponse struct {
 
 func (x *StatsResponse) Reset() {
 	*x = StatsResponse{}
-	mi := &file_host_proto_msgTypes[1]
+	mi := &file_host_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -111,7 +343,7 @@ func (x *StatsResponse) String() string {
 func (*StatsResponse) ProtoMessage() {}
 
 func (x *StatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[1]
+	mi := &file_host_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -124,7 +356,7 @@ func (x *StatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatsResponse.ProtoReflect.Descriptor instead.
 func (*StatsResponse) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{1}
+	return file_host_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *StatsResponse) GetSampleAvailable() bool {
@@ -214,7 +446,7 @@ type InfoResponse struct {
 
 func (x *InfoResponse) Reset() {
 	*x = InfoResponse{}
-	mi := &file_host_proto_msgTypes[2]
+	mi := &file_host_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -226,7 +458,7 @@ func (x *InfoResponse) String() string {
 func (*InfoResponse) ProtoMessage() {}
 
 func (x *InfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[2]
+	mi := &file_host_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -239,7 +471,7 @@ func (x *InfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InfoResponse.ProtoReflect.Descriptor instead.
 func (*InfoResponse) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{2}
+	return file_host_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InfoResponse) GetNodeVersion() string {
@@ -414,7 +646,7 @@ type Load struct {
 
 func (x *Load) Reset() {
 	*x = Load{}
-	mi := &file_host_proto_msgTypes[3]
+	mi := &file_host_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +658,7 @@ func (x *Load) String() string {
 func (*Load) ProtoMessage() {}
 
 func (x *Load) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[3]
+	mi := &file_host_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +671,7 @@ func (x *Load) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Load.ProtoReflect.Descriptor instead.
 func (*Load) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{3}
+	return file_host_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Load) GetOne() float64 {
@@ -474,7 +706,7 @@ type Capacity struct {
 
 func (x *Capacity) Reset() {
 	*x = Capacity{}
-	mi := &file_host_proto_msgTypes[4]
+	mi := &file_host_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -486,7 +718,7 @@ func (x *Capacity) String() string {
 func (*Capacity) ProtoMessage() {}
 
 func (x *Capacity) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[4]
+	mi := &file_host_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -499,7 +731,7 @@ func (x *Capacity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Capacity.ProtoReflect.Descriptor instead.
 func (*Capacity) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{4}
+	return file_host_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Capacity) GetTotalBytes() uint64 {
@@ -535,7 +767,7 @@ type Filesystem struct {
 
 func (x *Filesystem) Reset() {
 	*x = Filesystem{}
-	mi := &file_host_proto_msgTypes[5]
+	mi := &file_host_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +779,7 @@ func (x *Filesystem) String() string {
 func (*Filesystem) ProtoMessage() {}
 
 func (x *Filesystem) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[5]
+	mi := &file_host_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +792,7 @@ func (x *Filesystem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Filesystem.ProtoReflect.Descriptor instead.
 func (*Filesystem) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{5}
+	return file_host_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Filesystem) GetDevice() string {
@@ -605,7 +837,7 @@ type Interface struct {
 
 func (x *Interface) Reset() {
 	*x = Interface{}
-	mi := &file_host_proto_msgTypes[6]
+	mi := &file_host_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -617,7 +849,7 @@ func (x *Interface) String() string {
 func (*Interface) ProtoMessage() {}
 
 func (x *Interface) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[6]
+	mi := &file_host_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -630,7 +862,7 @@ func (x *Interface) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Interface.ProtoReflect.Descriptor instead.
 func (*Interface) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{6}
+	return file_host_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Interface) GetName() string {
@@ -684,7 +916,7 @@ type EnginesResponse struct {
 
 func (x *EnginesResponse) Reset() {
 	*x = EnginesResponse{}
-	mi := &file_host_proto_msgTypes[7]
+	mi := &file_host_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -696,7 +928,7 @@ func (x *EnginesResponse) String() string {
 func (*EnginesResponse) ProtoMessage() {}
 
 func (x *EnginesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[7]
+	mi := &file_host_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +941,7 @@ func (x *EnginesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnginesResponse.ProtoReflect.Descriptor instead.
 func (*EnginesResponse) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{7}
+	return file_host_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EnginesResponse) GetEngines() []*Engine {
@@ -736,7 +968,7 @@ type Engine struct {
 
 func (x *Engine) Reset() {
 	*x = Engine{}
-	mi := &file_host_proto_msgTypes[8]
+	mi := &file_host_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +980,7 @@ func (x *Engine) String() string {
 func (*Engine) ProtoMessage() {}
 
 func (x *Engine) ProtoReflect() protoreflect.Message {
-	mi := &file_host_proto_msgTypes[8]
+	mi := &file_host_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +993,7 @@ func (x *Engine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Engine.ProtoReflect.Descriptor instead.
 func (*Engine) Descriptor() ([]byte, []int) {
-	return file_host_proto_rawDescGZIP(), []int{8}
+	return file_host_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Engine) GetName() string {
@@ -832,7 +1064,26 @@ var File_host_proto protoreflect.FileDescriptor
 const file_host_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"host.proto\x12\x12papiliovpn.host.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x84\x01\n" +
+	"host.proto\x12\x12papiliovpn.host.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"a\n" +
+	"\x11GeoIPBlockRequest\x12\x1e\n" +
+	"\n" +
+	"interfaces\x18\x01 \x03(\tR\n" +
+	"interfaces\x12\x16\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x12\x14\n" +
+	"\x05group\x18\x03 \x01(\tR\x05group\"1\n" +
+	"\x0fGeoIPInterfaces\x12\x1e\n" +
+	"\n" +
+	"interfaces\x18\x01 \x03(\tR\n" +
+	"interfaces\"L\n" +
+	"\rGeoIPResponse\x12;\n" +
+	"\bpolicies\x18\x01 \x03(\v2\x1f.papiliovpn.host.v1.GeoIPPolicyR\bpolicies\"\xbb\x01\n" +
+	"\vGeoIPPolicy\x12\x1c\n" +
+	"\tinterface\x18\x01 \x01(\tR\tinterface\x12\x16\n" +
+	"\x06active\x18\x02 \x01(\bR\x06active\x12\x14\n" +
+	"\x05group\x18\x03 \x01(\tR\x05group\x12\x16\n" +
+	"\x06sha256\x18\x04 \x01(\tR\x06sha256\x12#\n" +
+	"\ripv4_prefixes\x18\x05 \x01(\rR\fipv4Prefixes\x12#\n" +
+	"\ripv6_prefixes\x18\x06 \x01(\rR\fipv6Prefixes\"\x84\x01\n" +
 	"\x0eHealthResponse\x12!\n" +
 	"\fnode_version\x18\x01 \x01(\tR\vnodeVersion\x12\x14\n" +
 	"\x05ready\x18\x02 \x01(\bR\x05ready\x129\n" +
@@ -916,7 +1167,11 @@ const file_host_proto_rawDesc = "" +
 	"\x06Health\x12\x16.google.protobuf.Empty\x1a\".papiliovpn.host.v1.HealthResponse\x12B\n" +
 	"\x05Stats\x12\x16.google.protobuf.Empty\x1a!.papiliovpn.host.v1.StatsResponse\x12@\n" +
 	"\x04Info\x12\x16.google.protobuf.Empty\x1a .papiliovpn.host.v1.InfoResponse\x12F\n" +
-	"\aEngines\x12\x16.google.protobuf.Empty\x1a#.papiliovpn.host.v1.EnginesResponseB4Z2github.com/PapilioVPN/node/internal/grpcapi/nodev1b\x06proto3"
+	"\aEngines\x12\x16.google.protobuf.Empty\x1a#.papiliovpn.host.v1.EnginesResponse2\xfd\x01\n" +
+	"\x05GeoIP\x12Q\n" +
+	"\x05Block\x12%.papiliovpn.host.v1.GeoIPBlockRequest\x1a!.papiliovpn.host.v1.GeoIPResponse\x12P\n" +
+	"\x06Status\x12#.papiliovpn.host.v1.GeoIPInterfaces\x1a!.papiliovpn.host.v1.GeoIPResponse\x12O\n" +
+	"\x05Clear\x12#.papiliovpn.host.v1.GeoIPInterfaces\x1a!.papiliovpn.host.v1.GeoIPResponseB7Z5github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1b\x06proto3"
 
 var (
 	file_host_proto_rawDescOnce sync.Once
@@ -930,44 +1185,55 @@ func file_host_proto_rawDescGZIP() []byte {
 	return file_host_proto_rawDescData
 }
 
-var file_host_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_host_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_host_proto_goTypes = []any{
-	(*HealthResponse)(nil),        // 0: papiliovpn.host.v1.HealthResponse
-	(*StatsResponse)(nil),         // 1: papiliovpn.host.v1.StatsResponse
-	(*InfoResponse)(nil),          // 2: papiliovpn.host.v1.InfoResponse
-	(*Load)(nil),                  // 3: papiliovpn.host.v1.Load
-	(*Capacity)(nil),              // 4: papiliovpn.host.v1.Capacity
-	(*Filesystem)(nil),            // 5: papiliovpn.host.v1.Filesystem
-	(*Interface)(nil),             // 6: papiliovpn.host.v1.Interface
-	(*EnginesResponse)(nil),       // 7: papiliovpn.host.v1.EnginesResponse
-	(*Engine)(nil),                // 8: papiliovpn.host.v1.Engine
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 10: google.protobuf.Empty
+	(*GeoIPBlockRequest)(nil),     // 0: papiliovpn.host.v1.GeoIPBlockRequest
+	(*GeoIPInterfaces)(nil),       // 1: papiliovpn.host.v1.GeoIPInterfaces
+	(*GeoIPResponse)(nil),         // 2: papiliovpn.host.v1.GeoIPResponse
+	(*GeoIPPolicy)(nil),           // 3: papiliovpn.host.v1.GeoIPPolicy
+	(*HealthResponse)(nil),        // 4: papiliovpn.host.v1.HealthResponse
+	(*StatsResponse)(nil),         // 5: papiliovpn.host.v1.StatsResponse
+	(*InfoResponse)(nil),          // 6: papiliovpn.host.v1.InfoResponse
+	(*Load)(nil),                  // 7: papiliovpn.host.v1.Load
+	(*Capacity)(nil),              // 8: papiliovpn.host.v1.Capacity
+	(*Filesystem)(nil),            // 9: papiliovpn.host.v1.Filesystem
+	(*Interface)(nil),             // 10: papiliovpn.host.v1.Interface
+	(*EnginesResponse)(nil),       // 11: papiliovpn.host.v1.EnginesResponse
+	(*Engine)(nil),                // 12: papiliovpn.host.v1.Engine
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),         // 14: google.protobuf.Empty
 }
 var file_host_proto_depIdxs = []int32{
-	9,  // 0: papiliovpn.host.v1.HealthResponse.sampled_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: papiliovpn.host.v1.StatsResponse.sampled_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: papiliovpn.host.v1.InfoResponse.boot_time:type_name -> google.protobuf.Timestamp
-	3,  // 3: papiliovpn.host.v1.InfoResponse.load:type_name -> papiliovpn.host.v1.Load
-	4,  // 4: papiliovpn.host.v1.InfoResponse.memory:type_name -> papiliovpn.host.v1.Capacity
-	4,  // 5: papiliovpn.host.v1.InfoResponse.swap:type_name -> papiliovpn.host.v1.Capacity
-	4,  // 6: papiliovpn.host.v1.InfoResponse.root_disk:type_name -> papiliovpn.host.v1.Capacity
-	5,  // 7: papiliovpn.host.v1.InfoResponse.filesystems:type_name -> papiliovpn.host.v1.Filesystem
-	6,  // 8: papiliovpn.host.v1.InfoResponse.interfaces:type_name -> papiliovpn.host.v1.Interface
-	8,  // 9: papiliovpn.host.v1.EnginesResponse.engines:type_name -> papiliovpn.host.v1.Engine
-	10, // 10: papiliovpn.host.v1.Host.Health:input_type -> google.protobuf.Empty
-	10, // 11: papiliovpn.host.v1.Host.Stats:input_type -> google.protobuf.Empty
-	10, // 12: papiliovpn.host.v1.Host.Info:input_type -> google.protobuf.Empty
-	10, // 13: papiliovpn.host.v1.Host.Engines:input_type -> google.protobuf.Empty
-	0,  // 14: papiliovpn.host.v1.Host.Health:output_type -> papiliovpn.host.v1.HealthResponse
-	1,  // 15: papiliovpn.host.v1.Host.Stats:output_type -> papiliovpn.host.v1.StatsResponse
-	2,  // 16: papiliovpn.host.v1.Host.Info:output_type -> papiliovpn.host.v1.InfoResponse
-	7,  // 17: papiliovpn.host.v1.Host.Engines:output_type -> papiliovpn.host.v1.EnginesResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	3,  // 0: papiliovpn.host.v1.GeoIPResponse.policies:type_name -> papiliovpn.host.v1.GeoIPPolicy
+	13, // 1: papiliovpn.host.v1.HealthResponse.sampled_at:type_name -> google.protobuf.Timestamp
+	13, // 2: papiliovpn.host.v1.StatsResponse.sampled_at:type_name -> google.protobuf.Timestamp
+	13, // 3: papiliovpn.host.v1.InfoResponse.boot_time:type_name -> google.protobuf.Timestamp
+	7,  // 4: papiliovpn.host.v1.InfoResponse.load:type_name -> papiliovpn.host.v1.Load
+	8,  // 5: papiliovpn.host.v1.InfoResponse.memory:type_name -> papiliovpn.host.v1.Capacity
+	8,  // 6: papiliovpn.host.v1.InfoResponse.swap:type_name -> papiliovpn.host.v1.Capacity
+	8,  // 7: papiliovpn.host.v1.InfoResponse.root_disk:type_name -> papiliovpn.host.v1.Capacity
+	9,  // 8: papiliovpn.host.v1.InfoResponse.filesystems:type_name -> papiliovpn.host.v1.Filesystem
+	10, // 9: papiliovpn.host.v1.InfoResponse.interfaces:type_name -> papiliovpn.host.v1.Interface
+	12, // 10: papiliovpn.host.v1.EnginesResponse.engines:type_name -> papiliovpn.host.v1.Engine
+	14, // 11: papiliovpn.host.v1.Host.Health:input_type -> google.protobuf.Empty
+	14, // 12: papiliovpn.host.v1.Host.Stats:input_type -> google.protobuf.Empty
+	14, // 13: papiliovpn.host.v1.Host.Info:input_type -> google.protobuf.Empty
+	14, // 14: papiliovpn.host.v1.Host.Engines:input_type -> google.protobuf.Empty
+	0,  // 15: papiliovpn.host.v1.GeoIP.Block:input_type -> papiliovpn.host.v1.GeoIPBlockRequest
+	1,  // 16: papiliovpn.host.v1.GeoIP.Status:input_type -> papiliovpn.host.v1.GeoIPInterfaces
+	1,  // 17: papiliovpn.host.v1.GeoIP.Clear:input_type -> papiliovpn.host.v1.GeoIPInterfaces
+	4,  // 18: papiliovpn.host.v1.Host.Health:output_type -> papiliovpn.host.v1.HealthResponse
+	5,  // 19: papiliovpn.host.v1.Host.Stats:output_type -> papiliovpn.host.v1.StatsResponse
+	6,  // 20: papiliovpn.host.v1.Host.Info:output_type -> papiliovpn.host.v1.InfoResponse
+	11, // 21: papiliovpn.host.v1.Host.Engines:output_type -> papiliovpn.host.v1.EnginesResponse
+	2,  // 22: papiliovpn.host.v1.GeoIP.Block:output_type -> papiliovpn.host.v1.GeoIPResponse
+	2,  // 23: papiliovpn.host.v1.GeoIP.Status:output_type -> papiliovpn.host.v1.GeoIPResponse
+	2,  // 24: papiliovpn.host.v1.GeoIP.Clear:output_type -> papiliovpn.host.v1.GeoIPResponse
+	18, // [18:25] is the sub-list for method output_type
+	11, // [11:18] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_host_proto_init() }
@@ -975,16 +1241,16 @@ func file_host_proto_init() {
 	if File_host_proto != nil {
 		return
 	}
-	file_host_proto_msgTypes[8].OneofWrappers = []any{}
+	file_host_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_proto_rawDesc), len(file_host_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_host_proto_goTypes,
 		DependencyIndexes: file_host_proto_depIdxs,

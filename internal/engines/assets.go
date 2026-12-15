@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/artifact"
+	"github.com/PapilioVPN/node/v2/internal/artifact"
 )
 
 func (r release) fetch(ctx context.Context, client *http.Client, dir, bundles string) (string, string, error) {

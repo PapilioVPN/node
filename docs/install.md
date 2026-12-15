@@ -1,5 +1,9 @@
 # Install Main Node
 
+Download the Linux amd64 archive and checksum from a
+[Main Node release](https://github.com/PapilioVPN/node/releases), or build
+them from source.
+
 Build the Linux amd64 package from the repository root with the Go toolchain
 declared in `go.mod`.
 

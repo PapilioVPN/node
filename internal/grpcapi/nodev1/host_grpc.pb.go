@@ -234,3 +234,181 @@ var Host_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "host.proto",
 }
+
+const (
+	GeoIP_Block_FullMethodName  = "/papiliovpn.host.v1.GeoIP/Block"
+	GeoIP_Status_FullMethodName = "/papiliovpn.host.v1.GeoIP/Status"
+	GeoIP_Clear_FullMethodName  = "/papiliovpn.host.v1.GeoIP/Clear"
+)
+
+// GeoIPClient is the client API for GeoIP service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type GeoIPClient interface {
+	Block(ctx context.Context, in *GeoIPBlockRequest, opts ...grpc.CallOption) (*GeoIPResponse, error)
+	Status(ctx context.Context, in *GeoIPInterfaces, opts ...grpc.CallOption) (*GeoIPResponse, error)
+	Clear(ctx context.Context, in *GeoIPInterfaces, opts ...grpc.CallOption) (*GeoIPResponse, error)
+}
+
+type geoIPClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewGeoIPClient(cc grpc.ClientConnInterface) GeoIPClient {
+	return &geoIPClient{cc}
+}
+
+func (c *geoIPClient) Block(ctx context.Context, in *GeoIPBlockRequest, opts ...grpc.CallOption) (*GeoIPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GeoIPResponse)
+	err := c.cc.Invoke(ctx, GeoIP_Block_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *geoIPClient) Status(ctx context.Context, in *GeoIPInterfaces, opts ...grpc.CallOption) (*GeoIPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GeoIPResponse)
+	err := c.cc.Invoke(ctx, GeoIP_Status_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *geoIPClient) Clear(ctx context.Context, in *GeoIPInterfaces, opts ...grpc.CallOption) (*GeoIPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GeoIPResponse)
+	err := c.cc.Invoke(ctx, GeoIP_Clear_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GeoIPServer is the server API for GeoIP service.
+// All implementations must embed UnimplementedGeoIPServer
+// for forward compatibility.
+type GeoIPServer interface {
+	Block(context.Context, *GeoIPBlockRequest) (*GeoIPResponse, error)
+	Status(context.Context, *GeoIPInterfaces) (*GeoIPResponse, error)
+	Clear(context.Context, *GeoIPInterfaces) (*GeoIPResponse, error)
+	mustEmbedUnimplementedGeoIPServer()
+}
+
+// UnimplementedGeoIPServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedGeoIPServer struct{}
+
+func (UnimplementedGeoIPServer) Block(context.Context, *GeoIPBlockRequest) (*GeoIPResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Block not implemented")
+}
+func (UnimplementedGeoIPServer) Status(context.Context, *GeoIPInterfaces) (*GeoIPResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
+}
+func (UnimplementedGeoIPServer) Clear(context.Context, *GeoIPInterfaces) (*GeoIPResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Clear not implemented")
+}
+func (UnimplementedGeoIPServer) mustEmbedUnimplementedGeoIPServer() {}
+func (UnimplementedGeoIPServer) testEmbeddedByValue()               {}
+
+// UnsafeGeoIPServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to GeoIPServer will
+// result in compilation errors.
+type UnsafeGeoIPServer interface {
+	mustEmbedUnimplementedGeoIPServer()
+}
+
+func RegisterGeoIPServer(s grpc.ServiceRegistrar, srv GeoIPServer) {
+	// If the following call panics, it indicates UnimplementedGeoIPServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&GeoIP_ServiceDesc, srv)
+}
+
+func _GeoIP_Block_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GeoIPBlockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GeoIPServer).Block(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GeoIP_Block_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GeoIPServer).Block(ctx, req.(*GeoIPBlockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GeoIP_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GeoIPInterfaces)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GeoIPServer).Status(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GeoIP_Status_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GeoIPServer).Status(ctx, req.(*GeoIPInterfaces))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GeoIP_Clear_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GeoIPInterfaces)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GeoIPServer).Clear(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GeoIP_Clear_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GeoIPServer).Clear(ctx, req.(*GeoIPInterfaces))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// GeoIP_ServiceDesc is the grpc.ServiceDesc for GeoIP service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var GeoIP_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "papiliovpn.host.v1.GeoIP",
+	HandlerType: (*GeoIPServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Block",
+			Handler:    _GeoIP_Block_Handler,
+		},
+		{
+			MethodName: "Status",
+			Handler:    _GeoIP_Status_Handler,
+		},
+		{
+			MethodName: "Clear",
+			Handler:    _GeoIP_Clear_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "host.proto",
+}

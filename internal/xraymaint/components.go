@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/artifact"
+	"github.com/PapilioVPN/node/v2/internal/artifact"
 	xray "github.com/PapilioVPN/xray-node-bridge/bridge"
 )
 

@@ -1,4 +1,4 @@
-module github.com/PapilioVPN/node
+module github.com/PapilioVPN/node/v2
 
 go 1.27.3
 

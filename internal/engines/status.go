@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PapilioVPN/node/internal/host"
+	"github.com/PapilioVPN/node/v2/internal/host"
 )
 
 type target struct {

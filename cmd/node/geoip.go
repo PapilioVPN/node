@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/PapilioVPN/node/internal/geopolicy"
+	"github.com/PapilioVPN/node/v2/internal/geopolicy"
 )
 
 func geoIP(ctx context.Context, args []string, out, progress io.Writer) error {

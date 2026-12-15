@@ -1,12 +1,14 @@
 # Main Node Bridge
 
-Main Node serves the same host observations over private HTTP and gRPC Unix
+Main Node serves the same operations over private HTTP and gRPC Unix
 sockets. When starting manually, pass `-socket /absolute/private/host.sock`
 for HTTP and optionally `-grpc-socket /absolute/private/host-grpc.sock`.
 Each socket parent must belong to the daemon user and have mode 0700.
 
-Go clients use `github.com/PapilioVPN/node/bridge`. Both constructors return
-the same client with `Health`, `Stats`, `Info` and `Engines`. Calls take a
+Go clients install the independently versioned
+[`github.com/PapilioVPN/node-bridge/bridge`](https://github.com/PapilioVPN/node-bridge).
+Both constructors return the same client with `Health`, `Stats`, `Info`,
+`Engines`, `GeoIPBlock`, `GeoIPStatus` and `GeoIPClear`. Calls take a
 context. A health reply can report a sampler warming up or a stale sample.
 An unknown engine runtime leaves `Started` absent.
 
@@ -43,8 +45,9 @@ info, err := client.Info(ctx)
 
 The example credentials apply to a local socket protected by its directory.
 Use the caller's authenticated transport when dialing through a remote
-connector. Host installation and maintenance run through the local CLI;
-the management listeners serve observations.
+connector. The management listeners also apply and clear
+[tunnel GeoIP policies](geoip.md#bridge). Host installation and Xray
+component maintenance run through the local CLI.
 
 The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto)
 and ships in the Linux package as `host.proto`.

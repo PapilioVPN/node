@@ -3,10 +3,10 @@ package grpcapi
 import (
 	"context"
 
-	"github.com/PapilioVPN/node/internal/engines"
-	"github.com/PapilioVPN/node/internal/grpcapi/nodev1"
-	"github.com/PapilioVPN/node/internal/hostinfo"
-	"github.com/PapilioVPN/node/internal/hoststats"
+	"github.com/PapilioVPN/node/v2/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1"
+	"github.com/PapilioVPN/node/v2/internal/hostinfo"
+	"github.com/PapilioVPN/node/v2/internal/hoststats"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/emptypb"
 )

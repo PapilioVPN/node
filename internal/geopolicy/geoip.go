@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/PapilioVPN/node/internal/artifact"
+	"github.com/PapilioVPN/node/v2/internal/artifact"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 

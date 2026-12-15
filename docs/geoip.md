@@ -30,6 +30,33 @@ Active entries report the group, file digest and number of unique source
 prefixes in each address family. Status is read from the live ruleset.
 Reapply the policy after reboot or a firewall ruleset reset.
 
+## Bridge
+
+The Main Node Bridge has the same block, status and clear operations on
+the private HTTP and gRPC sockets. Place each approved `geoip.dat` on Main
+Node first, with its lowercase SHA-256 digest as the filename.
+
+```sh
+sudo install -d -m 0700 /var/lib/papiliovpn-node /var/lib/papiliovpn-node/geoip
+sudo install -m 0600 /srv/geoip.dat "/var/lib/papiliovpn-node/geoip/$geoip_sha.dat"
+```
+
+Set `-geoip-dir` to an absolute directory to override the default. The
+Bridge sends the digest, group and ordered interfaces. Main Node verifies
+the file against the digest before applying the policy.
+
+```go
+policies, err := client.GeoIPBlock(ctx, bridge.GeoIPRequest{
+    Interfaces: []string{"wg0", "tun0"},
+    Group:      "ir",
+    SHA256:     digest,
+})
+```
+
+Use `GeoIPStatus(ctx, "wg0", "tun0")` to observe the applied digest. Run
+`GeoIPClear` with the same interface arguments to remove the policies.
+After a connection failure, check the live policy before retrying an update.
+
 See the [installation guide](install.md#update-xray-components) for native
 Xray GeoIP and GeoSite updates. The tunnel firewall uses IP prefixes from the
 [GeoIP format](https://github.com/v2fly/v2ray-core/blob/master/app/router/routercommon/common.proto)

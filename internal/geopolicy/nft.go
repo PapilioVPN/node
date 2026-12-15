@@ -60,7 +60,7 @@ func Block(ctx context.Context, request Request) ([]Status, error) {
 	}
 	group := strings.ToLower(strings.TrimSpace(request.Group))
 	if !groupPattern.MatchString(group) {
-		return nil, errors.New("provide a GeoIP group name")
+		return nil, fmt.Errorf("%w: provide a GeoIP group name", ErrInvalidRequest)
 	}
 	prefixes, err := readGroup(ctx, request.File, request.SHA256, group)
 	if err != nil {
@@ -144,12 +144,12 @@ func Clear(ctx context.Context, interfaces []string) ([]Status, error) {
 
 func validInterfaces(interfaces []string) error {
 	if len(interfaces) == 0 {
-		return errors.New("select at least one tunnel interface")
+		return fmt.Errorf("%w: select at least one tunnel interface", ErrInvalidRequest)
 	}
 	seen := make(map[string]bool, len(interfaces))
 	for _, name := range interfaces {
 		if !ifacePattern.MatchString(name) || seen[name] {
-			return fmt.Errorf("invalid or duplicate tunnel interface %q", name)
+			return fmt.Errorf("%w: invalid or duplicate tunnel interface %q", ErrInvalidRequest, name)
 		}
 		seen[name] = true
 	}
