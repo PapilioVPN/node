@@ -7,9 +7,26 @@ service=papiliovpn-node.service
 unit=/etc/systemd/system/$service
 socket=/run/papiliovpn-node/host.sock
 upgrade=false
+enrollment=()
 if [[ ${1:-} == --upgrade ]]; then
   upgrade=true
   shift
+fi
+if [[ ${1:-} == --enroll ]]; then
+  if (( $# < 3 )); then
+    echo 'Use --enroll HTTPS_API_URL TOKEN_FILE before the engine names.' >&2
+    exit 1
+  fi
+  enrollment=(--api "$2" --token-file "$3")
+  shift 3
+  if [[ ${1:-} == --api-ca ]]; then
+    if (( $# < 2 )); then
+      echo 'Use --api-ca CA_FILE for a private Core API HTTPS CA.' >&2
+      exit 1
+    fi
+    enrollment+=(--api-ca "$2")
+    shift 2
+  fi
 fi
 
 if (( EUID != 0 )); then
@@ -22,6 +39,11 @@ if [[ $(uname -s)/$(uname -m) != Linux/x86_64 || ! -d /run/systemd/system ]]; th
 fi
 if [[ ! -f "$src/papiliovpn-node" || ! -f "$src/$service" ]]; then
   echo 'Extract the Main Node package before running the installer.' >&2
+  exit 1
+fi
+connector_unit=papiliovpn-node-connector.service
+if (( ${#enrollment[@]} > 0 )) && [[ ! -f "$src/$connector_unit" ]]; then
+  echo 'The Main Node package is missing the connector unit.' >&2
   exit 1
 fi
 if ! command -v curl >/dev/null || ! command -v flock >/dev/null; then
@@ -133,6 +155,12 @@ fi
 trap - EXIT INT TERM
 rm -rf -- "$backup"
 exec 9>&-
+if (( ${#enrollment[@]} > 0 )); then
+  "$binary" enroll "${enrollment[@]}"
+  install -m 0644 "$src/$connector_unit" "/etc/systemd/system/$connector_unit"
+  systemctl daemon-reload >&2
+  systemctl enable --now "$connector_unit" >&2
+fi
 if (( $# > 0 )); then
   exec "$binary" install "$@"
 fi

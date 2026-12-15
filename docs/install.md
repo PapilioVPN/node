@@ -26,9 +26,25 @@ directory restricted to its owner. See the [Bridge guide](bridge.md).
 
 ## Install the health connector
 
+For Core API enrollment, put the one-time token in a private file and pass
+it to the packaged installer. This installs Main Node, provisions the
+connector's credentials and enables the connector unit before installing
+the selected engines.
+
+```sh
+sudo bash "$install_dir/install.sh" --enroll https://panel.example.net /run/node-enrollment.token xray wireguard
+```
+
+Use `--api-ca CA_FILE` after the token file if the Core API HTTPS listener
+uses a private CA. The host generates its private key locally. Enrollment
+creates `/etc/papiliovpn-node/connector/` and sets the registered port on the
+connector listener. Protect the token file and remove it after activation.
+Use `papiliovpn-node enroll --help` to provision credentials in a fresh
+directory for manual service setup or planned certificate replacement.
+
 The optional connector is part of the Main Node binary built from this
 source. It accepts a Worker certificate issued by the configured client CA
-and relays the `Health` and `Info` RPCs to Main Node's private gRPC socket.
+and relays the `Health`, `Info` and `Stats` RPCs to Main Node's private gRPC socket.
 
 Put the connector certificate chain, private key and Worker CA bundle
 in `/etc/papiliovpn-node/connector/` as `server.pem`, `server.key` and

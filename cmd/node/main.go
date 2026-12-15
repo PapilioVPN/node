@@ -15,6 +15,7 @@ import (
 	"syscall"
 
 	"github.com/PapilioVPN/node/v2/internal/engines"
+	"github.com/PapilioVPN/node/v2/internal/enroll"
 	"github.com/PapilioVPN/node/v2/internal/geopolicy"
 )
 
@@ -39,6 +40,8 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 			return geoIP(ctx, args[1:], out, progress)
 		case "connector":
 			return connector(ctx, args[1:], progress)
+		case "enroll":
+			return enrollNode(ctx, args[1:], progress)
 		}
 	}
 	flags := flag.NewFlagSet("node", flag.ContinueOnError)
@@ -49,7 +52,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	geoIPDir := flags.String("geoip-dir", geopolicy.DefaultDir, "absolute directory for SHA-256-named GeoIP files")
 	showVersion := flags.Bool("version", false, "print Node version")
 	flags.Usage = func() {
-		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE... or node connector [flags]")
+		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE... or node connector [flags] or node enroll [flags]")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -68,6 +71,23 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	}
 	defer manager.Close()
 	return serve(ctx, *path, *grpcPath, manager, *geoIPDir)
+}
+
+func enrollNode(ctx context.Context, args []string, progress io.Writer) error {
+	flags := flag.NewFlagSet("node enroll", flag.ContinueOnError)
+	flags.SetOutput(progress)
+	var settings enroll.Settings
+	flags.StringVar(&settings.URL, "api", "", "Core API HTTPS base URL")
+	flags.StringVar(&settings.TokenFile, "token-file", "", "path to a private file containing the one-time token")
+	flags.StringVar(&settings.APICA, "api-ca", "", "optional PEM CA bundle for Core API HTTPS")
+	flags.StringVar(&settings.Destination, "connector-dir", "/etc/papiliovpn-node/connector", "new connector credentials directory")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("node enroll requires flags")
+	}
+	return enroll.Run(ctx, settings)
 }
 
 func install(ctx context.Context, args []string, out, progress io.Writer) error {
