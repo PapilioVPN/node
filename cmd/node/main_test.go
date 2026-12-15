@@ -150,6 +150,11 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 			t.Fatalf("HTTP GeoIP status = %d, want %d", resp.StatusCode, tt.want)
 		}
 	}
+	idle, err := (&net.Dialer{}).DialContext(ctx, "unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer idle.Close()
 	cancel()
 	err = <-done
 	joined = true

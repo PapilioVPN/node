@@ -73,7 +73,7 @@ func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager,
 		sampler.Run(ctx)
 	}()
 	server := &http.Server{
-		Handler: httpapi.Handler(&sampler, manager, version, geoIPDir), ReadHeaderTimeout: 3 * time.Second,
+		Handler: httpapi.Handler(&sampler, manager, version, geoIPDir), ReadTimeout: 2 * time.Second,
 		WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
@@ -98,7 +98,7 @@ func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager,
 	}
 	if err := server.Shutdown(drain); err != nil {
 		_ = server.Close()
-		serveErr = errors.Join(serveErr, err)
+		serveErr = errors.Join(serveErr, fmt.Errorf("drain HTTP listener: %w", err))
 	}
 	if grpcStopped != nil {
 		select {
