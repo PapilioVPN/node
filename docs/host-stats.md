@@ -17,3 +17,25 @@ retained sample is.
 Memory and network byte values are decimal strings, so JSON consumers can
 preserve their full integer range. Engine uptime is an engine measurement
 and is not part of this response.
+
+## Host inventory
+
+`GET /v1/host/info` reads the Node version, hostname, distribution, kernel,
+architecture, boot time and uptime, CPU model and logical count, load, memory,
+swap, root filesystem capacity, mounted filesystems and network interfaces. Capacity values are decimal
+strings in bytes. An omitted section or an entry in `unavailable` identifies
+a source that could not be read. Docker CLI and TUN device fields report
+whether those prerequisites are present on the host.
+
+`GET /v1/host/engines` records the installed release marker and probes the
+management socket for each supported engine. `reachable` describes the
+management process. `started` describes the tunnel runtime and is omitted
+when the runtime could not be observed. When the runtime reports its version
+or execution ID, the endpoint includes those values.
+
+`GET /v1/host/health` reads sampler readiness without performing host I/O.
+It returns 200 with a sample no more than five seconds old and 503 during
+warm-up or when the last sample becomes stale.
+
+See [PasarGuard coverage](pasarguard.md) for the separation between
+host measurements and engine observations.

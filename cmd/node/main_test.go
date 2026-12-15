@@ -11,7 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PapilioVPN/node/internal/engines"
+	"github.com/PapilioVPN/node/internal/hostinfo"
 	"github.com/PapilioVPN/node/internal/hoststats"
+	"github.com/PapilioVPN/node/internal/httpapi"
 )
 
 func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
@@ -24,7 +27,12 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 	defer cancel()
 	socket := filepath.Join(work, "host.sock")
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, socket) }()
+	manager, err := engines.New(work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+	go func() { done <- serve(ctx, socket, manager) }()
 	joined := false
 	defer func() {
 		cancel()
@@ -64,6 +72,27 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 		sample.CPUUsage < 0 || sample.CPUUsage > 100 || sample.SampledAt.IsZero() {
 		t.Fatalf("system sample: %+v, warmup %v", sample, warmup)
 	}
+	var health httpapi.Health
+	getJSON(t, client, "http://node/v1/host/health", &health)
+	if !health.Ready || health.Version != version || health.SampledAt.IsZero() {
+		t.Fatalf("host readiness: %+v", health)
+	}
+	var info hostinfo.Info
+	getJSON(t, client, "http://node/v1/host/info", &info)
+	if info.NodeVersion != version || info.OS != "linux" || info.Architecture == "" ||
+		info.Hostname == "" || info.Memory == nil || info.Memory.Total == 0 || info.RootDisk == nil {
+		t.Fatalf("host inventory: %+v", info)
+	}
+	var statuses []engines.Status
+	getJSON(t, client, "http://node/v1/host/engines", &statuses)
+	if len(statuses) != 3 || statuses[0].Name != "xray" || statuses[1].Name != "wireguard" || statuses[2].Name != "openvpn" {
+		t.Fatalf("engine inventory: %+v", statuses)
+	}
+	for _, status := range statuses {
+		if status.Reachable || status.Started != nil || status.InstalledVersion != "" {
+			t.Fatalf("uninstalled engine: %+v", status)
+		}
+	}
 	cancel()
 	err = <-done
 	joined = true
@@ -72,5 +101,20 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 	}
 	if _, err := os.Lstat(socket); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("daemon socket survived shutdown: %v", err)
+	}
+}
+
+func getJSON(t *testing.T, client *http.Client, url string, dest any) {
+	t.Helper()
+	response, err := client.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("%s: status %d", url, response.StatusCode)
+	}
+	if err := json.NewDecoder(response.Body).Decode(dest); err != nil {
+		t.Fatal(err)
 	}
 }
