@@ -1,0 +1,49 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: 'off'
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        with:
+          go-version-file: go.mod
+      - name: Check Go code
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+          go mod tidy -diff
+          go vet -mod=readonly ./...
+          go test -mod=readonly -race -count=1 ./...
+      - name: Build and verify the Linux package
+        run: |
+          archive=$(bash scripts/package.sh)
+          bash scripts/check-package.sh "$archive"
+      - name: Install the package on the systemd runner
+        run: |
+          work=$(mktemp -d)
+          tar -xzf bin/papiliovpn-node-linux-amd64.tar.gz -C "$work"
+          sudo bash "$work/install.sh"
+          sudo systemctl is-active --quiet papiliovpn-node.service
+          test "$(papiliovpn-node -version)" = "$("$work/papiliovpn-node" -version)"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: papiliovpn-node-linux-amd64
+          path: |
+            bin/papiliovpn-node-linux-amd64.tar.gz
+            bin/papiliovpn-node-linux-amd64.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0

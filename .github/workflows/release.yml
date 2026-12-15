@@ -1,0 +1,79 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag matching the executable version
+        required: true
+        type: string
+      check_run_id:
+        description: Successful Checks run ID for the current main commit
+        required: true
+        type: string
+      notes:
+        description: Release notes in Markdown
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: main-node-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish the checked Linux package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          CHECK_RUN_ID: ${{ inputs.check_run_id }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          set -u
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+          [[ "$CHECK_RUN_ID" =~ ^[0-9]+$ ]]
+          test -n "$RELEASE_NOTES"
+
+          run="repos/$GH_REPO/actions/runs/$CHECK_RUN_ID"
+          evidence=$(gh api "$run" --jq '[.path, .head_branch, .head_sha, .head_repository.full_name, .event, .status, .conclusion] | join(" ")')
+          test "$evidence" = ".github/workflows/check.yml main $GITHUB_SHA $GH_REPO push completed success"
+
+          name=papiliovpn-node-linux-amd64
+          archive="$name.tar.gz"
+          metadata=$(gh api "$run/artifacts")
+          artifact=$(jq -er --arg name "$name" '.artifacts[] | select(.name == $name and .expired == false) | .id' <<< "$metadata")
+          digest=$(jq -er --arg name "$name" '.artifacts[] | select(.name == $name and .expired == false) | .digest' <<< "$metadata")
+          [[ "$artifact" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          cd "$(mktemp -d)"
+          gh api "repos/$GH_REPO/actions/artifacts/$artifact/zip" > artifact.zip
+          printf '%s  artifact.zip\n' "${digest#sha256:}" | sha256sum --strict -c
+          unzip -q artifact.zip "$archive" "$archive.sha256"
+          sha256sum --strict -c "$archive.sha256"
+          tar -xzf "$archive" papiliovpn-node
+          test "$(./papiliovpn-node -version)" = "${TAG#v}"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" |
+            jq -r --arg ref "refs/tags/$TAG" '.[] | select(.ref == $ref) | .object.sha')
+          if [[ -z "$existing" ]]; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          else
+            test "$existing" = "$GITHUB_SHA"
+          fi
+          printf '%s\n' "$RELEASE_NOTES" > release.md
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "$archive" "$archive.sha256" --verify-tag \
+            --title "PapilioVPN Main Node $TAG" --notes-file release.md "${flags[@]}"
