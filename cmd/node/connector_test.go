@@ -48,7 +48,7 @@ func (relayFixture) Stats(context.Context, *emptypb.Empty) (*nodev1.StatsRespons
 	return &nodev1.StatsResponse{SampleAvailable: true, IncomingBandwidthSpeed: 1234}, nil
 }
 
-func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
+func TestConnector(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	dir, err := os.MkdirTemp("", "node-relay-")
@@ -101,15 +101,17 @@ func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tt := range []struct {
+	tests := []struct {
 		name       string
 		identity   string
 		clientCert []tls.Certificate
+		ok         bool
 	}{
-		{name: "accepted", clientCert: []tls.Certificate{cert}},
+		{name: "accepted", clientCert: []tls.Certificate{cert}, ok: true},
 		{name: "missing client certificate"},
 		{name: "wrong server identity", identity: "other.example", clientCert: []tls.Certificate{cert}},
-	} {
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{
 				RootCAs: roots, Certificates: tt.clientCert, ServerName: tt.identity, MinVersion: tls.VersionTLS12,
@@ -122,7 +124,7 @@ func TestConnectorAuthenticatesAndRelaysHostObservations(t *testing.T) {
 			got, err := client.Health(ctx, &emptypb.Empty{})
 			info, infoErr := client.Info(ctx, &emptypb.Empty{})
 			stats, statsErr := client.Stats(ctx, &emptypb.Empty{})
-			if tt.name != "accepted" {
+			if !tt.ok {
 				if err == nil || infoErr == nil || statsErr == nil {
 					t.Fatal("invalid TLS identity received a host observation")
 				}
