@@ -24,6 +24,35 @@ service uses `/run/papiliovpn-node/host.sock` for HTTP and
 `/run/papiliovpn-node/host-grpc.sock` for gRPC. Both sockets are in a
 directory restricted to its owner. See the [Bridge guide](bridge.md).
 
+## Install the health connector
+
+The optional connector is part of the Main Node binary built from this
+source. It accepts a Worker certificate issued by the configured client CA
+and relays the `Health` RPC to Main Node's private gRPC socket.
+
+Put the connector certificate chain, private key and Worker CA bundle
+in `/etc/papiliovpn-node/connector/` as `server.pem`, `server.key` and
+`worker-ca.pem`. Make the files readable by the service owner and restrict
+the private key to that owner. The server certificate must identify the
+DNS name or IP address Core API records for the connector.
+
+The packaged connector unit defaults to `127.0.0.1:9443`. Set
+`PAPILIOVPN_CONNECTOR_LISTEN` in `/etc/papiliovpn-node/connector.env` to
+the desired management address and port. Install and start the unit from
+the extracted package.
+
+```sh
+sudo install -m 0644 "$install_dir/papiliovpn-node-connector.service" /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now papiliovpn-node-connector.service
+```
+
+For a manual deployment, run `papiliovpn-node connector --help` for the
+certificate and socket flags. Run it as the owner of the private Node
+socket. The unit for the default systemd installation uses the same UID
+as Main Node with its Linux capabilities removed.
+Restart the connector after replacing its certificate files.
+
 ## Engine installation
 
 Run the binary with the engines you want on this host. Select one or more

@@ -49,6 +49,11 @@ connector. The management listeners also apply and clear
 [tunnel GeoIP policies](geoip.md#bridge). Host installation and Xray
 component maintenance run through the local CLI.
 
+For a remote Worker, use the [health connector](install.md#install-the-health-connector).
+Pass a gRPC connection configured with the connector CA and Worker client
+certificate into `bridge.NewGRPC`. The connector exposes `Health` over mTLS
+and forwards the request to the private gRPC socket.
+
 The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto)
 and ships in the Linux package as `host.proto`.
 Regenerate with protoc 32.1, protoc-gen-go 1.36.12 and

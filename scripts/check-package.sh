@@ -18,6 +18,7 @@ trap cleanup EXIT
 
 tar -xzf "$archive" -C "$work"
 test -s "$work/host.proto"
+test -s "$work/papiliovpn-node-connector.service"
 bash -n "$work/install.sh"
 version=$("$work/papiliovpn-node" -version)
 test -n "$version"

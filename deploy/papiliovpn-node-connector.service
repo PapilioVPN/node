@@ -1,0 +1,23 @@
+[Unit]
+Description=PapilioVPN Main Node Health Connector
+Wants=network-online.target
+Requires=papiliovpn-node.service
+PartOf=papiliovpn-node.service
+After=network-online.target papiliovpn-node.service
+
+[Service]
+Type=simple
+Environment=PAPILIOVPN_CONNECTOR_LISTEN=127.0.0.1:9443
+EnvironmentFile=-/etc/papiliovpn-node/connector.env
+ExecStart=/usr/local/bin/papiliovpn-node connector -listen ${PAPILIOVPN_CONNECTOR_LISTEN} -tls-cert /etc/papiliovpn-node/connector/server.pem -tls-key /etc/papiliovpn-node/connector/server.key -client-ca /etc/papiliovpn-node/connector/worker-ca.pem
+Restart=on-failure
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

@@ -37,6 +37,8 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 			return updateXray(ctx, args[1:], out, progress)
 		case "geoip":
 			return geoIP(ctx, args[1:], out, progress)
+		case "connector":
+			return connector(ctx, args[1:], progress)
 		}
 	}
 	flags := flag.NewFlagSet("node", flag.ContinueOnError)
@@ -47,7 +49,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	geoIPDir := flags.String("geoip-dir", geopolicy.DefaultDir, "absolute directory for SHA-256-named GeoIP files")
 	showVersion := flags.Bool("version", false, "print Node version")
 	flags.Usage = func() {
-		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE...")
+		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE... or node connector [flags]")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

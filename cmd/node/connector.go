@@ -1,0 +1,93 @@
+//go:build linux
+
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/types/known/emptypb"
+)
+
+type healthRelay struct {
+	nodev1.UnimplementedHostServer
+	upstream nodev1.HostClient
+}
+
+func (s healthRelay) Health(ctx context.Context, req *emptypb.Empty) (*nodev1.HealthResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	return s.upstream.Health(ctx, req)
+}
+
+func connector(ctx context.Context, args []string, progress io.Writer) error {
+	flags := flag.NewFlagSet("node connector", flag.ContinueOnError)
+	flags.SetOutput(progress)
+	addr := flags.String("listen", "127.0.0.1:9443", "TCP address for the management listener")
+	socket := flags.String("grpc-socket", "/run/papiliovpn-node/host-grpc.sock", "absolute path to the private Main Node gRPC socket")
+	certPath := flags.String("tls-cert", "", "PEM server certificate chain")
+	keyPath := flags.String("tls-key", "", "PEM server private key")
+	caPath := flags.String("client-ca", "", "PEM CA bundle for Worker client certificates")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 0 || !filepath.IsAbs(*socket) {
+		return errors.New("connector requires flags and an absolute Unix socket path")
+	}
+	if *certPath == "" || *keyPath == "" || *caPath == "" {
+		return errors.New("connector requires tls-cert, tls-key and client-ca")
+	}
+	cert, err := tls.LoadX509KeyPair(*certPath, *keyPath)
+	if err != nil {
+		return fmt.Errorf("load connector certificate: %w", err)
+	}
+	ca, err := os.ReadFile(*caPath)
+	if err != nil {
+		return fmt.Errorf("read Worker CA bundle: %w", err)
+	}
+	clients := x509.NewCertPool()
+	if !clients.AppendCertsFromPEM(ca) {
+		return errors.New("Worker CA bundle contains no certificates")
+	}
+
+	upstream, err := grpc.NewClient("unix://"+*socket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return err
+	}
+	defer upstream.Close()
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", *addr)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+
+	server := grpc.NewServer(
+		grpc.Creds(credentials.NewTLS(&tls.Config{
+			MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert},
+			ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: clients,
+		})),
+		grpc.MaxRecvMsgSize(4<<10), grpc.ConnectionTimeout(5*time.Second),
+	)
+	nodev1.RegisterHostServer(server, healthRelay{upstream: nodev1.NewHostClient(upstream)})
+	stop := context.AfterFunc(ctx, server.Stop)
+	defer stop()
+	fmt.Fprintf(progress, "Main Node health connector listening on %s\n", listener.Addr())
+	err = server.Serve(listener)
+	if errors.Is(err, grpc.ErrServerStopped) && ctx.Err() != nil {
+		return nil
+	}
+	return err
+}
