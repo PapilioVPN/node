@@ -2,8 +2,6 @@ package engines
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +9,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"syscall"
 	"time"
+
+	"github.com/PapilioVPN/node/internal/artifact"
 )
 
 func (r release) fetch(ctx context.Context, client *http.Client, dir, bundles string) (string, string, error) {
@@ -58,18 +57,13 @@ func (a asset) fetch(ctx context.Context, client *http.Client, dir, bundles, bas
 func (a asset) copy(ctx context.Context, client *http.Client, dir, bundles, base, name string) error {
 	var source io.ReadCloser
 	if bundles != "" {
-		file, err := os.OpenFile(filepath.Join(bundles, name), os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		file, size, err := artifact.Open(filepath.Join(bundles, name))
 		if err != nil {
 			return err
 		}
-		info, err := file.Stat()
-		if err != nil {
+		if size != a.size {
 			_ = file.Close()
-			return err
-		}
-		if !info.Mode().IsRegular() || info.Size() != a.size {
-			_ = file.Close()
-			return fmt.Errorf("bundle asset must be a regular file of %d bytes", a.size)
+			return fmt.Errorf("bundle asset must be %d bytes", a.size)
 		}
 		source = file
 	} else {
@@ -92,32 +86,5 @@ func (a asset) copy(ctx context.Context, client *http.Client, dir, bundles, base
 	}
 	defer source.Close()
 
-	path := filepath.Join(dir, name)
-	out, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if err != nil {
-		return err
-	}
-	verified := false
-	defer func() {
-		if !verified {
-			_ = os.Remove(path)
-		}
-	}()
-	sum := sha256.New()
-	n, copyErr := io.Copy(io.MultiWriter(out, sum), io.LimitReader(source, a.size+1))
-	closeErr := out.Close()
-	if copyErr != nil {
-		return copyErr
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	if n < a.size {
-		return io.ErrUnexpectedEOF
-	}
-	if n != a.size || hex.EncodeToString(sum.Sum(nil)) != a.sha256 {
-		return fmt.Errorf("asset does not match the pinned release")
-	}
-	verified = true
-	return ctx.Err()
+	return artifact.Copy(ctx, filepath.Join(dir, name), source, a.size, a.sha256)
 }

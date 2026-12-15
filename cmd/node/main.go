@@ -28,8 +28,13 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, out, progress io.Writer) error {
-	if len(args) > 0 && args[0] == "install" {
-		return install(ctx, args[1:], out, progress)
+	if len(args) > 0 {
+		switch args[0] {
+		case "install":
+			return install(ctx, args[1:], out, progress)
+		case "update-xray":
+			return updateXray(ctx, args[1:], out, progress)
+		}
 	}
 	flags := flag.NewFlagSet("node", flag.ContinueOnError)
 	flags.SetOutput(progress)
@@ -38,7 +43,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	dir := flags.String("engine-dir", engines.DefaultDir, "parent directory for managed engine installations")
 	showVersion := flags.Bool("version", false, "print Node version")
 	flags.Usage = func() {
-		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE...")
+		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags]")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

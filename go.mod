@@ -3,6 +3,7 @@ module github.com/PapilioVPN/node
 go 1.27.3
 
 require (
+	github.com/PapilioVPN/xray-node-bridge v1.0.0
 	github.com/shirou/gopsutil/v4 v4.26.10
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12

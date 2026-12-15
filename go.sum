@@ -1,3 +1,5 @@
+github.com/PapilioVPN/xray-node-bridge v1.0.0 h1:gSdGBknmU2Oyug6I4ntBp+UVmXL4e4mT4eSYen9hB48=
+github.com/PapilioVPN/xray-node-bridge v1.0.0/go.mod h1:lR1RYX/Kj/nhktc/+SpFqvNiPzl+IGrBOKDiswIyTJI=
 github.com/ebitengine/purego v0.11.2 h1:WWiTx8rD8zYdOwSj8O/NiNbsOvSAgJMTlyV1XlbUSeU=
 github.com/ebitengine/purego v0.11.2/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/go-ole/go-ole v1.2.6 h1:/Fpf6oFPoeFik9ty7siob0G6Ke8QvQEuVcuChpwXzpY=

@@ -46,6 +46,7 @@ Use the caller's authenticated transport when dialing through a remote
 connector. Host installation and maintenance run through the local CLI;
 the management listeners serve observations.
 
-The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto).
+The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto)
+and ships in the Linux package as `host.proto`.
 Regenerate with protoc 32.1, protoc-gen-go 1.36.12 and
 protoc-gen-go-grpc 1.6.1 using `./scripts/gen-grpc.sh`.

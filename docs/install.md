@@ -59,3 +59,23 @@ cancelled item.
 The default parent directory is `/opt`. Use `--engine-dir` on both the
 installer command and the daemon if you use a different absolute parent.
 Engine installers use separate child directories and keep their own logs.
+
+## Update Xray components
+
+Use a managed Xray installation with its tunnel runtime stopped. Main Node
+verifies the supplied SHA-256 digests and applies read-only bind mounts to
+the existing Xray Node container. The engine Node version and image stay
+the same. An existing operator Compose override is applied alongside the
+managed component file.
+
+```sh
+sudo papiliovpn-node update-xray --core /srv/xray --core-sha256 "$xray_sha"
+sudo papiliovpn-node update-xray   --geoip /srv/geoip.dat --geoip-sha256 "$geoip_sha"   --geosite /srv/geosite.dat --geosite-sha256 "$geosite_sha"
+```
+
+The command returns the observed Xray and Node versions and the selected
+file digests. It verifies the container mounts and tests a config using
+the selected geodata entries through the released Xray Bridge and Xray Node's native validator. If
+activation or validation fails, Main Node reapplies and verifies the
+previous file selection. The `install` workflow reapplies that selection
+when repairing or replacing the managed Xray package.

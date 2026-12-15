@@ -22,9 +22,10 @@ The Panel reference also exposes maintenance outside the Node RPC service.
 Main Node installs a pinned engine package, repairs the same release and
 explicitly replaces an installed engine package through its upstream
 installer. The Main Node package has a separate service upgrade with a
-readiness check and restoration on failure. Independent engine-binary and geodata replacement need their
-own engine release contracts. Dashboard enrollment and fleet operations
-belong to Core API.
+readiness check and restoration on failure. The Xray binary and geodata
+can be updated independently through the Main Node CLI. It verifies the
+deployed mounts and validates through Xray Node before reporting success.
+Dashboard enrollment and fleet operations belong to Core API.
 
 [PasarGuard RPCs](https://github.com/PasarGuard/node/blob/739eab94a9343d9f0035baf7162796844109f4c4/common/service.proto)
 · [Host sampler](https://github.com/PasarGuard/node/blob/739eab94a9343d9f0035baf7162796844109f4c4/pkg/sysstats/sys.go)

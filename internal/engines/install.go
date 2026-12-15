@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/node/internal/host"
+	"github.com/PapilioVPN/node/internal/xraymaint"
 )
 
 type Selection struct {
@@ -46,14 +47,11 @@ func (m *Manager) Install(ctx context.Context, selection Selection, progress io.
 	if err := os.MkdirAll(m.dir, 0755); err != nil {
 		return nil, err
 	}
-	lock, err := os.Open(m.dir)
+	lock, err := lockDir(m.dir)
 	if err != nil {
 		return nil, err
 	}
 	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return nil, fmt.Errorf("lock engine directory: %w", err)
-	}
 
 	client := &http.Client{Timeout: 5 * time.Minute}
 	defer client.CloseIdleConnections()
@@ -68,6 +66,18 @@ func (m *Manager) Install(ctx context.Context, selection Selection, progress io.
 		results = append(results, t.install(ctx, client, selection, progress))
 	}
 	return results, nil
+}
+
+func lockDir(dir string) (*os.File, error) {
+	lock, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		_ = lock.Close()
+		return nil, fmt.Errorf("lock engine directory: %w", err)
+	}
+	return lock, nil
 }
 
 func (m *Manager) selectTargets(names []string) ([]target, error) {
@@ -101,6 +111,13 @@ func (t target) install(ctx context.Context, client *http.Client, selection Sele
 	result := Result{Status: state, Outcome: "failed"}
 	switch {
 	case state.Reachable && state.NodeVersion == version && state.InstalledVersion == version:
+		deadline, cancel := context.WithTimeout(ctx, time.Minute)
+		defer cancel()
+		if err := t.restoreXray(deadline, progress); err != nil {
+			result.Error = err.Error()
+			return result
+		}
+		result.Status = t.status(ctx)
 		result.Outcome = "already_current"
 		return result
 	case state.Reachable && state.NodeVersion != state.InstalledVersion:
@@ -113,6 +130,9 @@ func (t target) install(ctx context.Context, client *http.Client, selection Sele
 	deadline, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
 	err := t.runInstaller(deadline, client, selection.BundleDir, progress)
+	if err == nil {
+		err = t.restoreXray(deadline, progress)
+	}
 	result.Status = t.status(ctx)
 	logPath := filepath.Join(t.dir, "install.log")
 	if _, err := os.Stat(logPath); err == nil {
@@ -138,6 +158,13 @@ func (t target) install(ctx context.Context, client *http.Client, selection Sele
 		result.Outcome = "replaced"
 	}
 	return result
+}
+
+func (t target) restoreXray(ctx context.Context, progress io.Writer) error {
+	if t.name != "xray" {
+		return nil
+	}
+	return xraymaint.Restore(ctx, t.dir, progress)
 }
 
 func (t target) runInstaller(ctx context.Context, client *http.Client, bundles string, progress io.Writer) error {
