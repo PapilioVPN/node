@@ -13,6 +13,16 @@
   </p>
 </div>
 
+## 安装
+
+在使用 systemd 的 Linux amd64 上安装 Main Node。要同时安装核心，请在命令末尾添加核心名称。
+
+```sh
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v2.1.0/papiliovpn-node-linux-amd64-install.sh -o "$f" && sudo bash "$f")
+```
+
+注册、离线安装和维护请参阅[安装指南](docs/install.md)。
+
 ## 快速开始
 
 在 Linux 上使用 Go 1.27.3 或更新版本构建，并将节点套接字放在私有目录中。
@@ -30,7 +40,7 @@ bin/node -socket "$runtime_dir/host.sock"
 curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
 ```
 
-首次采样完成后，响应中的 `sample_available` 为 `true`。字段和单位见[主机统计](docs/host-stats.md)。当前版本尚不支持安装核心。
+首次采样完成后，响应中的 `sample_available` 为 `true`。字段和单位见[主机统计](docs/host-stats.md)。
 
 ## 许可证
 

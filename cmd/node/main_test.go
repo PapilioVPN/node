@@ -39,7 +39,7 @@ func TestHostDaemonSamplesAndRemovesItsSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer manager.Close()
-	go func() { done <- serve(ctx, socket, grpcSocket, manager, work) }()
+	go func() { done <- serve(ctx, socket, grpcSocket, manager, work, nil) }()
 	joined := false
 	defer func() {
 		cancel()

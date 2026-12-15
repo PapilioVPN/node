@@ -51,6 +51,7 @@ jobs:
 
           name=papiliovpn-node-linux-amd64
           archive="$name.tar.gz"
+          installer="$name-install.sh"
           metadata=$(gh api "$run/artifacts")
           artifact=$(jq -er --arg name "$name" '.artifacts[] | select(.name == $name and .expired == false) | .id' <<< "$metadata")
           digest=$(jq -er --arg name "$name" '.artifacts[] | select(.name == $name and .expired == false) | .digest' <<< "$metadata")
@@ -59,8 +60,9 @@ jobs:
           cd "$(mktemp -d)"
           gh api "repos/$GH_REPO/actions/artifacts/$artifact/zip" > artifact.zip
           printf '%s  artifact.zip\n' "${digest#sha256:}" | sha256sum --strict -c
-          unzip -q artifact.zip "$archive" "$archive.sha256"
+          unzip -q artifact.zip "$archive" "$archive.sha256" "$installer" "$installer.sha256"
           sha256sum --strict -c "$archive.sha256"
+          sha256sum --strict -c "$installer.sha256"
           tar -xzf "$archive" papiliovpn-node
           test "$(./papiliovpn-node -version)" = "${TAG#v}"
           test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
@@ -75,5 +77,5 @@ jobs:
           printf '%s\n' "$RELEASE_NOTES" > release.md
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "$archive" "$archive.sha256" --verify-tag \
+          gh release create "$TAG" "$archive" "$archive.sha256" "$installer" "$installer.sha256" --verify-tag \
             --title "PapilioVPN Main Node $TAG" --notes-file release.md "${flags[@]}"

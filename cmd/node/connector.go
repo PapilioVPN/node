@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -55,6 +56,7 @@ func connector(ctx context.Context, args []string, progress io.Writer) error {
 	certPath := flags.String("tls-cert", "", "PEM server certificate chain")
 	keyPath := flags.String("tls-key", "", "PEM server private key")
 	caPath := flags.String("client-ca", "", "PEM CA bundle for Worker client certificates")
+	maintPin := flags.String("maint-client-sha256", "", "optional SHA-256 fingerprint of the privileged Worker leaf certificate")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -63,6 +65,14 @@ func connector(ctx context.Context, args []string, progress io.Writer) error {
 	}
 	if *certPath == "" || *keyPath == "" || *caPath == "" {
 		return errors.New("connector requires tls-cert, tls-key and client-ca")
+	}
+	var pin []byte
+	if *maintPin != "" {
+		var err error
+		pin, err = hex.DecodeString(*maintPin)
+		if err != nil || len(pin) != 32 {
+			return errors.New("maintenance client fingerprint must be a SHA-256 digest")
+		}
 	}
 	cert, err := tls.LoadX509KeyPair(*certPath, *keyPath)
 	if err != nil {
@@ -96,6 +106,9 @@ func connector(ctx context.Context, args []string, progress io.Writer) error {
 		grpc.MaxRecvMsgSize(4<<10), grpc.ConnectionTimeout(5*time.Second),
 	)
 	nodev1.RegisterHostServer(server, hostRelay{upstream: nodev1.NewHostClient(upstream)})
+	if pin != nil {
+		nodev1.RegisterMaintenanceServer(server, maintRelay{upstream: nodev1.NewMaintenanceClient(upstream), pin: pin})
+	}
 	stop := context.AfterFunc(ctx, server.Stop)
 	defer stop()
 	fmt.Fprintf(progress, "Main Node health connector listening on %s\n", listener.Addr())

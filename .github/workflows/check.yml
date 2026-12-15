@@ -34,16 +34,22 @@ jobs:
           bash scripts/check-package.sh "$archive"
       - name: Install the package on the systemd runner
         run: |
-          work=$(mktemp -d)
-          tar -xzf bin/papiliovpn-node-linux-amd64.tar.gz -C "$work"
-          sudo bash "$work/install.sh"
+          sudo bash bin/papiliovpn-node-linux-amd64-install.sh --archive bin/papiliovpn-node-linux-amd64.tar.gz --maintenance
           sudo systemctl is-active --quiet papiliovpn-node.service
-          test "$(papiliovpn-node -version)" = "$("$work/papiliovpn-node" -version)"
+          sudo systemctl is-active --quiet papiliovpn-maint.path
+          bash scripts/check-maint.sh bin/papiliovpn-node-linux-amd64.tar.gz
+      - name: Verify the three engine installers and Xray maintenance
+        run: |
+          sudo modprobe wireguard
+          sudo modprobe tun
+          bash scripts/check-engines.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: papiliovpn-node-linux-amd64
           path: |
             bin/papiliovpn-node-linux-amd64.tar.gz
             bin/papiliovpn-node-linux-amd64.tar.gz.sha256
+            bin/papiliovpn-node-linux-amd64-install.sh
+            bin/papiliovpn-node-linux-amd64-install.sh.sha256
           if-no-files-found: error
           compression-level: 0

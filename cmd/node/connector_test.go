@@ -8,6 +8,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -22,7 +23,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PapilioVPN/node/v2/internal/grpcapi"
 	"github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1"
+	"github.com/PapilioVPN/node/v2/internal/maint"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -63,12 +66,31 @@ func TestConnector(t *testing.T) {
 	}
 	server := grpc.NewServer()
 	nodev1.RegisterHostServer(server, relayFixture{})
+	maintDir := filepath.Join(dir, "maint")
+	if err := maint.Prepare(maintDir); err != nil {
+		t.Fatal(err)
+	}
+	store, err := maint.Open(maintDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grpcapi.RegisterMaint(server, store)
 	go func() { _ = server.Serve(local) }()
 	defer server.Stop()
 
 	ca, key := connectorCertificate(t, dir, "ca", nil, nil, nil)
 	connectorCertificate(t, dir, "server", ca, key, []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth})
 	connectorCertificate(t, dir, "client", ca, key, []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth})
+	connectorCertificate(t, dir, "reader", ca, key, []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth})
+	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "client.pem"), filepath.Join(dir, "client.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, err := tls.LoadX509KeyPair(filepath.Join(dir, "reader.pem"), filepath.Join(dir, "reader.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := fmt.Sprintf("%x", sha256.Sum256(cert.Certificate[0]))
 	r, w := io.Pipe()
 	defer r.Close()
 	done := make(chan error, 1)
@@ -76,6 +98,7 @@ func TestConnector(t *testing.T) {
 		err := connector(ctx, []string{
 			"-listen", "127.0.0.1:0", "-grpc-socket", socket, "-tls-cert", filepath.Join(dir, "server.pem"),
 			"-tls-key", filepath.Join(dir, "server.key"), "-client-ca", filepath.Join(dir, "ca.pem"),
+			"-maint-client-sha256", pin,
 		}, w)
 		_ = w.CloseWithError(err)
 		done <- err
@@ -97,17 +120,15 @@ func TestConnector(t *testing.T) {
 
 	roots := x509.NewCertPool()
 	roots.AddCert(ca)
-	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "client.pem"), filepath.Join(dir, "client.key"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	tests := []struct {
 		name       string
 		identity   string
 		clientCert []tls.Certificate
 		ok         bool
+		canMaint   bool
 	}{
-		{name: "accepted", clientCert: []tls.Certificate{cert}, ok: true},
+		{name: "authorized maintenance client", clientCert: []tls.Certificate{cert}, ok: true, canMaint: true},
+		{name: "read-only client", clientCert: []tls.Certificate{reader}, ok: true},
 		{name: "missing client certificate"},
 		{name: "wrong server identity", identity: "other.example", clientCert: []tls.Certificate{cert}},
 	}
@@ -144,6 +165,16 @@ func TestConnector(t *testing.T) {
 			}
 			if _, err := nodev1.NewGeoIPClient(conn).Clear(ctx, &nodev1.GeoIPInterfaces{}); status.Code(err) != codes.Unimplemented {
 				t.Fatalf("GeoIP Clear on the connector: %v", err)
+			}
+			op, err := nodev1.NewMaintenanceClient(conn).Start(ctx, &nodev1.MaintRequest{
+				Id: strings.Repeat("a", 32), Kind: nodev1.MaintKind_MAINT_KIND_XRAY, Binary: strings.Repeat("b", 64),
+			})
+			if tt.canMaint {
+				if err != nil || op.GetState() != nodev1.MaintState_MAINT_STATE_QUEUED {
+					t.Fatalf("authorized maintenance: %v, %v", op, err)
+				}
+			} else if status.Code(err) != codes.PermissionDenied {
+				t.Fatalf("read-only client submitted maintenance: %v, %v", op, err)
 			}
 		})
 	}

@@ -13,6 +13,16 @@
   </p>
 </div>
 
+## Установка
+
+Установите Main Node на Linux amd64 с systemd. Чтобы установить ядра вместе с Main Node, добавьте их имена в конец команды.
+
+```sh
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v2.1.0/papiliovpn-node-linux-amd64-install.sh -o "$f" && sudo bash "$f")
+```
+
+Регистрация, автономная установка и обслуживание описаны в [руководстве](docs/install.md).
+
 ## Быстрый старт
 
 Соберите на Linux с Go 1.27.3 или новее. Запустите узел с сокетом в закрытом каталоге.
@@ -30,7 +40,7 @@ bin/node -socket "$runtime_dir/host.sock"
 curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
 ```
 
-После первого измерения поле `sample_available` принимает значение `true`. Поля и единицы описаны в [документации](docs/host-stats.md). Установка ядер пока недоступна.
+После первого измерения поле `sample_available` принимает значение `true`. Поля и единицы описаны в [документации](docs/host-stats.md).
 
 ## Лицензия
 

@@ -7,9 +7,10 @@ import (
 	"github.com/PapilioVPN/node/v2/internal/engines"
 	"github.com/PapilioVPN/node/v2/internal/hostinfo"
 	"github.com/PapilioVPN/node/v2/internal/hoststats"
+	"github.com/PapilioVPN/node/v2/internal/maint"
 )
 
-func Handler(s *hoststats.Sampler, manager *engines.Manager, version, geoIPDir string) http.Handler {
+func Handler(s *hoststats.Sampler, manager *engines.Manager, version, geoIPDir string, store *maint.Store) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/host/stats", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, s.Latest())
@@ -29,6 +30,7 @@ func Handler(s *hoststats.Sampler, manager *engines.Manager, version, geoIPDir s
 		writeJSON(w, http.StatusOK, manager.Status(r.Context()))
 	})
 	registerGeoIP(mux, geoIPDir)
+	registerMaint(mux, store)
 	return mux
 }
 

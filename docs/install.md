@@ -4,6 +4,18 @@ Download the Linux amd64 archive and checksum from a
 [Main Node release](https://github.com/PapilioVPN/node/releases), or build
 them from source.
 
+The standalone installer downloads and checks the archive for its release.
+Run it on a Linux amd64 host with systemd. To install Main Node and all
+three supported engine packages, pass their names to the installer:
+
+```sh
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v2.1.0/papiliovpn-node-linux-amd64-install.sh -o "$f" && sudo bash "$f" xray wireguard openvpn)
+```
+
+Pass `--upgrade` before the engine names to replace an installed Main Node.
+Pass `--archive PATH` to the standalone installer to use a local archive
+and its accompanying `.sha256` file.
+
 Build the Linux amd64 package from the repository root with the Go toolchain
 declared in `go.mod`.
 
@@ -68,6 +80,30 @@ certificate and socket flags. Run it as the owner of the private Node
 socket. The unit for the default systemd installation uses the same UID
 as Main Node with its Linux capabilities removed.
 Restart the connector after replacing its certificate files.
+
+## Enable remote maintenance
+
+Install or upgrade with `--maintenance` to enable `papiliovpn-maint.path`.
+The path unit starts a separate oneshot service when a request enters the
+queue. The service persists its result even when an upgrade restarts Main
+Node and the connector.
+
+Set `PAPILIOVPN_MAINT_CLIENT_SHA256` in
+`/etc/papiliovpn-node/connector.env` to the SHA-256 fingerprint of the
+Worker's leaf certificate in DER form. The certificate must also pass the
+connector's normal client CA check. Reload the connector after changing
+the pin.
+
+```sh
+openssl x509 -in worker.pem -outform DER | sha256sum
+```
+
+Stage approved files on the host as regular files named by their lowercase
+SHA-256 digests under `/var/lib/papiliovpn-node/maint/assets/`. The directory
+is private to its owner. The API accepts digests, and the executor verifies
+the bytes before applying them. For geodata, stage both files. For an Xray
+binary or Main Node archive, stage the single verified release artifact.
+The Main Node archive also requires the expected executable version.
 
 ## Engine installation
 

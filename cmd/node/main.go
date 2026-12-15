@@ -17,9 +17,10 @@ import (
 	"github.com/PapilioVPN/node/v2/internal/engines"
 	"github.com/PapilioVPN/node/v2/internal/enroll"
 	"github.com/PapilioVPN/node/v2/internal/geopolicy"
+	"github.com/PapilioVPN/node/v2/internal/maint"
 )
 
-const version = "2.0.0"
+var version = "2.1.0"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -42,6 +43,8 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 			return connector(ctx, args[1:], progress)
 		case "enroll":
 			return enrollNode(ctx, args[1:], progress)
+		case "maint":
+			return maintenance(ctx, args[1:], progress)
 		}
 	}
 	flags := flag.NewFlagSet("node", flag.ContinueOnError)
@@ -50,6 +53,7 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 	grpcPath := flags.String("grpc-socket", "", "optional absolute gRPC Unix socket in a private directory")
 	dir := flags.String("engine-dir", engines.DefaultDir, "parent directory for managed engine installations")
 	geoIPDir := flags.String("geoip-dir", geopolicy.DefaultDir, "absolute directory for SHA-256-named GeoIP files")
+	maintDir := flags.String("maint-dir", maint.Dir, "prepared maintenance directory (optional)")
 	showVersion := flags.Bool("version", false, "print Node version")
 	flags.Usage = func() {
 		fmt.Fprintln(progress, "Usage: node [flags] or node install [flags] ENGINE... or node update-xray [flags] or node geoip OPERATION [flags] INTERFACE... or node connector [flags] or node enroll [flags]")
@@ -70,7 +74,14 @@ func run(ctx context.Context, args []string, out, progress io.Writer) error {
 		return err
 	}
 	defer manager.Close()
-	return serve(ctx, *path, *grpcPath, manager, *geoIPDir)
+	var store *maint.Store
+	if *maintDir != "" {
+		store, err = maint.Open(*maintDir)
+		if err != nil && (!errors.Is(err, os.ErrNotExist) || *maintDir != maint.Dir) {
+			return err
+		}
+	}
+	return serve(ctx, *path, *grpcPath, manager, *geoIPDir, store)
 }
 
 func enrollNode(ctx context.Context, args []string, progress io.Writer) error {

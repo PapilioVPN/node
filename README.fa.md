@@ -15,6 +15,16 @@
 
 <div dir="rtl" lang="fa">
 
+## نصب
+
+Main Node را روی Linux amd64 با systemd نصب کنید. برای نصب هسته‌های دلخواه، نام آن‌ها را در انتهای دستور اضافه کنید.
+
+```sh
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v2.1.0/papiliovpn-node-linux-amd64-install.sh -o "$f" && sudo bash "$f")
+```
+
+برای ثبت نود، نصب آفلاین و نگهداری به [راهنمای نصب](docs/install.md) مراجعه کنید.
+
 ## شروع سریع
 
 روی لینوکس با Go 1.27.3 یا جدیدتر بسازید و سوکت Node را در یک دایرکتوری خصوصی قرار دهید.
@@ -32,7 +42,7 @@ bin/node -socket "$runtime_dir/host.sock"
 curl --unix-socket "$runtime_dir/host.sock" http://localhost/v1/host/stats
 ```
 
-بعد از نخستین نمونه، مقدار `sample_available` در پاسخ `true` است. تعریف فیلدها در [مستند آمار میزبان](docs/host-stats.md) آمده است. نصب هسته در این نسخه هنوز در دسترس نیست.
+بعد از نخستین نمونه، مقدار `sample_available` در پاسخ `true` است. تعریف فیلدها در [مستند آمار میزبان](docs/host-stats.md) آمده است.
 
 ## مجوز
 

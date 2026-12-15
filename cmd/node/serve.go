@@ -17,6 +17,7 @@ import (
 	"github.com/PapilioVPN/node/v2/internal/grpcapi"
 	"github.com/PapilioVPN/node/v2/internal/hoststats"
 	"github.com/PapilioVPN/node/v2/internal/httpapi"
+	"github.com/PapilioVPN/node/v2/internal/maint"
 	"google.golang.org/grpc"
 )
 
@@ -35,7 +36,7 @@ func listen(path string) (*net.UnixListener, error) {
 	return net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
 }
 
-func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager, geoIPDir string) error {
+func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager, geoIPDir string, store *maint.Store) error {
 	if !filepath.IsAbs(geoIPDir) {
 		return errors.New("GeoIP directory must be absolute")
 	}
@@ -61,6 +62,7 @@ func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager,
 		grpcServer = grpc.NewServer(grpc.MaxRecvMsgSize(4 << 10))
 		grpcapi.Register(grpcServer, &sampler, manager, version)
 		grpcapi.RegisterGeoIP(grpcServer, geoIPDir)
+		grpcapi.RegisterMaint(grpcServer, store)
 		go func() { done <- grpcServer.Serve(socket) }()
 		servers++
 	}
@@ -73,7 +75,7 @@ func serve(ctx context.Context, path, grpcPath string, manager *engines.Manager,
 		sampler.Run(ctx)
 	}()
 	server := &http.Server{
-		Handler: httpapi.Handler(&sampler, manager, version, geoIPDir), ReadTimeout: 2 * time.Second,
+		Handler: httpapi.Handler(&sampler, manager, version, geoIPDir, store), ReadTimeout: 2 * time.Second,
 		WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}

@@ -1,0 +1,9 @@
+[Unit]
+Description=PapilioVPN Node maintenance queue
+After=local-fs.target
+
+[Path]
+DirectoryNotEmpty=/var/lib/papiliovpn-node/maint/queue
+
+[Install]
+WantedBy=multi-user.target

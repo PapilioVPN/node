@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply a PapilioVPN Node maintenance operation
+After=local-fs.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/papiliovpn-node maint run
+TimeoutStartSec=4min

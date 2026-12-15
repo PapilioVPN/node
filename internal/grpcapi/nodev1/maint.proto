@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package papiliovpn.host.v1;
+option go_package = "github.com/PapilioVPN/node/v2/internal/grpcapi/nodev1";
+
+service Maintenance {
+  rpc Start(MaintRequest) returns (MaintOperation);
+  rpc Get(MaintID) returns (MaintOperation);
+}
+
+message MaintID {
+  string id = 1;
+}
+
+enum MaintKind {
+  MAINT_KIND_UNSPECIFIED = 0;
+  MAINT_KIND_GEODATA = 1;
+  MAINT_KIND_XRAY = 2;
+  MAINT_KIND_NODE = 3;
+}
+
+enum MaintState {
+  MAINT_STATE_UNSPECIFIED = 0;
+  MAINT_STATE_QUEUED = 1;
+  MAINT_STATE_RUNNING = 2;
+  MAINT_STATE_SUCCEEDED = 3;
+  MAINT_STATE_FAILED = 4;
+  MAINT_STATE_INTERRUPTED = 5;
+}
+
+message MaintRequest {
+  string id = 1;
+  MaintKind kind = 2;
+  string geoip = 3;
+  string geosite = 4;
+  string binary = 5;
+  string bundle = 6;
+  string version = 7;
+}
+
+message MaintResult {
+  string node_version = 1;
+  string core_version = 2;
+  map<string, string> sha256 = 3;
+}
+
+message MaintOperation {
+  MaintRequest request = 1;
+  MaintState state = 2;
+  MaintResult result = 3;
+  string error = 4;
+}

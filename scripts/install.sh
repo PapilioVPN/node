@@ -7,11 +7,20 @@ service=papiliovpn-node.service
 unit=/etc/systemd/system/$service
 socket=/run/papiliovpn-node/host.sock
 upgrade=false
+maintenance=false
+expected=''
 enrollment=()
-if [[ ${1:-} == --upgrade ]]; then
-  upgrade=true
-  shift
-fi
+while (( $# )); do
+  case "$1" in
+    --upgrade) upgrade=true; shift ;;
+    --maintenance) maintenance=true; shift ;;
+    --expect-version)
+      expected=${2:?expected Node version is required}
+      [[ $expected =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+      shift 2 ;;
+    *) break ;;
+  esac
+done
 if [[ ${1:-} == --enroll ]]; then
   if (( $# < 3 )); then
     echo 'Use --enroll HTTPS_API_URL TOKEN_FILE before the engine names.' >&2
@@ -42,6 +51,9 @@ if [[ ! -f "$src/papiliovpn-node" || ! -f "$src/$service" ]]; then
   exit 1
 fi
 connector_unit=papiliovpn-node-connector.service
+connector_path=/etc/systemd/system/$connector_unit
+maint_path=/etc/systemd/system/papiliovpn-maint.path
+maint_unit=/etc/systemd/system/papiliovpn-maint.service
 if (( ${#enrollment[@]} > 0 )) && [[ ! -f "$src/$connector_unit" ]]; then
   echo 'The Main Node package is missing the connector unit.' >&2
   exit 1
@@ -67,10 +79,22 @@ check_file() {
 
 check_file "$src/papiliovpn-node" "$binary"
 check_file "$src/$service" "$unit"
+destinations=("$binary" "$unit")
+if [[ -f "$connector_path" || ${#enrollment[@]} -gt 0 ]]; then
+  check_file "$src/$connector_unit" "$connector_path"
+  destinations+=("$connector_path")
+fi
+if [[ -f "$maint_path" || $maintenance == true ]]; then
+  check_file "$src/papiliovpn-maint.path" "$maint_path"
+  check_file "$src/papiliovpn-maint.service" "$maint_unit"
+  destinations+=("$maint_path" "$maint_unit")
+fi
 active=false
 enabled=false
+connector_active=false
 if systemctl is-active --quiet "$service"; then active=true; fi
 if systemctl is-enabled --quiet "$service"; then enabled=true; fi
+if systemctl is-active --quiet "$connector_unit"; then connector_active=true; fi
 backup=$(mktemp -d)
 pending=''
 changed=false
@@ -98,11 +122,15 @@ finish() {
     systemctl stop "$service" >&2
     if [[ $enabled == false ]]; then systemctl disable "$service" >&2; fi
     if [[ $changed == true ]]; then
-      restore_file "$binary"
-      restore_file "$unit"
+      for destination in "${destinations[@]}"; do restore_file "$destination"; done
     fi
     systemctl daemon-reload >&2
+    systemctl reset-failed "$service" >&2
     if [[ $active == true ]]; then systemctl start "$service" >&2; fi
+    if [[ $connector_active == true ]]; then
+      systemctl reset-failed "$connector_unit" >&2
+      systemctl start "$connector_unit" >&2
+    fi
   fi
   rm -rf -- "$backup"
   exit "$status"
@@ -122,13 +150,21 @@ save_and_install() {
   fi
 }
 
-for destination in "$binary" "$unit"; do
+for destination in "${destinations[@]}"; do
   if [[ -f "$destination" ]]; then
     cp -p -- "$destination" "$backup/${destination##*/}"
   fi
 done
-save_and_install "$src/papiliovpn-node" "$binary" 0755
-save_and_install "$src/$service" "$unit" 0644
+for destination in "${destinations[@]}"; do
+  mode=0644
+  if [[ $destination == "$binary" ]]; then mode=0755; fi
+  save_and_install "$src/${destination##*/}" "$destination" "$mode"
+done
+if [[ $maintenance == true ]]; then
+  "$binary" maint prepare
+  # Opening the maintenance queue is part of daemon startup.
+  changed=true
+fi
 systemctl daemon-reload >&2
 service_touched=true
 systemctl enable "$service" >&2
@@ -140,8 +176,10 @@ fi
 
 ready=false
 for (( attempt=0; attempt<12; ++attempt )); do
-  if curl --disable --fail --silent --noproxy '*' --max-time 1 --unix-socket "$socket" \
-      http://localhost/v1/host/health >/dev/null; then
+  if sample=$(curl --disable --fail --silent --noproxy '*' --max-time 1 --unix-socket "$socket" \
+      http://localhost/v1/host/health) &&
+      [[ -z "$expected" || $sample == *"\"node_version\":\"$expected\""* ]] &&
+      { [[ $connector_active == false ]] || systemctl is-active --quiet "$connector_unit"; }; then
     ready=true
     break
   fi
@@ -157,9 +195,10 @@ rm -rf -- "$backup"
 exec 9>&-
 if (( ${#enrollment[@]} > 0 )); then
   "$binary" enroll "${enrollment[@]}"
-  install -m 0644 "$src/$connector_unit" "/etc/systemd/system/$connector_unit"
-  systemctl daemon-reload >&2
   systemctl enable --now "$connector_unit" >&2
+fi
+if [[ $maintenance == true ]]; then
+  systemctl enable --now papiliovpn-maint.path >&2
 fi
 if (( $# > 0 )); then
   exec "$binary" install "$@"

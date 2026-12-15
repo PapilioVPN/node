@@ -56,6 +56,13 @@ and `Stats` over mTLS to the private gRPC socket. `Info` includes host
 capacities, interfaces with addresses, and mounted filesystems. `Stats`
 reads the latest one-second CPU, memory, and network sample.
 
+The Maintenance service accepts an immutable request ID and exposes its
+saved outcome. It is available on the private sockets with a prepared
+maintenance directory. A connector additionally requires the explicitly
+configured Worker leaf certificate. See [remote maintenance](install.md#enable-remote-maintenance).
+Repeating an ID with the same request returns its existing record. An
+interrupted execution is recorded for reconciliation.
+
 The wire schema is [papiliovpn.host.v1](../internal/grpcapi/nodev1/host.proto)
 and ships in the Linux package as `host.proto`.
 Regenerate with protoc 32.1, protoc-gen-go 1.36.12 and

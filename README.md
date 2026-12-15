@@ -13,6 +13,16 @@
   </p>
 </div>
 
+## Install
+
+Install Main Node on Linux amd64 with systemd. Add engine names after the command to install them with Main Node.
+
+```sh
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/node/releases/download/v2.1.0/papiliovpn-node-linux-amd64-install.sh -o "$f" && sudo bash "$f")
+```
+
+See the [installation guide](docs/install.md) for enrollment, offline installation and maintenance.
+
 ## Quickstart
 
 Build with Go 1.27.3 or newer on Linux. Start Main Node with its socket in a private directory.
