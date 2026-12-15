@@ -5,7 +5,12 @@
   </picture>
   <h1>PapilioVPN Node</h1>
   <p lang="en">The main PapilioVPN node for host operations and installation of selected engine components.</p>
-  <p><a href="CONTRIBUTING.md">Contributing</a> · <strong lang="en">English</strong> · <a href="README.fa.md" lang="fa">فارسی</a> · <a href="README.ru.md" lang="ru">Русский</a> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
+  <p align="center">
+    <strong lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</strong> ·
+    <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
+    <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
+    <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
+  </p>
 </div>
 
 ## Quickstart

@@ -5,7 +5,12 @@
   </picture>
   <h1>PapilioVPN Node</h1>
   <p lang="fa" dir="rtl">نود اصلی PapilioVPN برای عملیات میزبان و نصب اجزای انتخاب‌شدهٔ هسته‌ها.</p>
-  <p><a href="CONTRIBUTING.md">مشارکت</a> · <a href="README.md" lang="en">English</a> · <strong lang="fa">فارسی</strong> · <a href="README.ru.md" lang="ru">Русский</a> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
+  <p align="center">
+    <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
+    <strong lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</strong> ·
+    <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
+    <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
+  </p>
 </div>
 
 <div dir="rtl" lang="fa">

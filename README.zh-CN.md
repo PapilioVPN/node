@@ -5,7 +5,12 @@
   </picture>
   <h1>PapilioVPN Node</h1>
   <p lang="zh-CN">PapilioVPN 的主节点，负责主机操作和安装选定的核心组件。</p>
-  <p><a href="CONTRIBUTING.md">贡献指南</a> · <a href="README.md" lang="en">English</a> · <a href="README.fa.md" lang="fa">فارسی</a> · <a href="README.ru.md" lang="ru">Русский</a> · <strong lang="zh-CN">简体中文</strong></p>
+  <p align="center">
+    <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
+    <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
+    <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
+    <strong lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</strong>
+  </p>
 </div>
 
 ## 快速开始
