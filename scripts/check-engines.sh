@@ -67,5 +67,6 @@ printf 'invalid geoip payload\n' >"$work/bad"
 bad=$(stage "$work/bad")
 apply failed "$(jq -nc --arg id "$(openssl rand -hex 16)" --arg ip "$bad" --arg site "$site" \
   '{id:$id,kind:"geodata",geoip:$ip,geosite:$site}')"
-observed=$(sudo docker exec "$(xray_container)" sha256sum /usr/local/share/xray/geoip.dat | cut -d' ' -f1)
+sudo docker cp "$(xray_container):/usr/local/share/xray/geoip.dat" "$work/restored-geoip.dat"
+observed=$(sudo sha256sum "$work/restored-geoip.dat" | cut -d' ' -f1)
 test "$observed" = "$ip"
